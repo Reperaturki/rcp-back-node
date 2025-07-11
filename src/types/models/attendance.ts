@@ -1,0 +1,159 @@
+import { JsonValue } from "@prisma/client/runtime/library";
+import { PassThrough } from "stream";
+
+export interface RegisterAttendanceRequest {
+  cardKey: string;
+  readerId: string;
+  dateTimeRead: number;
+}
+
+export interface RegisterAttendanceResponse {
+  id: string;
+  timestamp: Date;
+  card: {
+    id: string;
+    metadata?: JsonValue;
+    key: string;
+  };
+  reader: {
+    id: string;
+    type: string;
+    metadata?: JsonValue;
+    name: string;
+  };
+  employee: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    metadata?: JsonValue;
+  } | null;
+  metadata?: JsonValue;
+}
+
+export interface DeleteAttendanceResponse {
+  message: string;
+}
+
+export interface GetAttendanceForEmployeeResponse {
+  attendances: {
+    id: string;
+    timestamp: Date;
+    card: {
+      id: string;
+      key: string;
+      metadata?: JsonValue;
+    };
+    reader: {
+      id: string;
+      name: string;
+      type: string;
+      metadata?: JsonValue;
+    };
+    metadata?: JsonValue;
+  }[];
+  count: number;
+  offset: number;
+  limit: number;
+}
+
+export interface GetMonthlyAttendanceForEmployeeResponse {
+  attendances: {
+    id: string;
+    timestamp: Date;
+    card: {
+      id: string;
+      key: string;
+      metadata?: JsonValue;
+    };
+    reader: {
+      id: string;
+      name: string;
+      type: string;
+      metadata?: JsonValue;
+    };
+    metadata?: JsonValue;
+  }[];
+  count: number;
+  offset: number;
+  limit: number;
+}
+
+export interface CalculateWorkHoursResponse {
+  entry: string;
+  exit: string;
+  hoursWorked: number;
+  minutesWorked: number;
+  shortBreakMinutes: number;
+  missingMinutes: number;
+  projectedExitTime: string;
+  normStatus: string;
+  normMessage: string;
+  adjustedEndTime: string;
+}
+
+export interface CalculateDailyNormResponse {
+  requiredMinutes: number;
+  requiredHours: number;
+  adjustedStartTime: string;
+  adjustedEndTime: string;
+  isHoliday: boolean;
+  isWeekend: boolean;
+  totalLeaveMinutes: number;
+}
+
+export interface CalculateMonthlyNormResponse {
+  requiredMonthlyHours: number;
+  requiredMonthlyMinutes: number;
+  days: Record<string, any>;
+}
+
+export interface GetMonthlySummaryResponse {
+  totalWorkedHours: number;
+  totalRequiredHours: number;
+  overtimeHours: number;
+}
+
+export interface GenerateMonthlyReportResponse {
+  // reportData: Record<string, any>;
+  reportData: {
+    date: string;
+    type: string;
+    requiredHours: number;
+    requiredMinutes: number;
+    workedHours: number;
+    workedMinutes: number;
+    shortBreakTime: number;
+    startTime: string;
+    endTime: string;
+    leaveHours: number;
+    leaveMinutes: number;
+  }[];
+  totalWorkedHours: number;
+  totalWorkedMinutes: number;
+  requiredMonthlyHours: number;
+  requiredMonthlyMinutes: number;
+  totalDeficitHours: number;
+  totalDeficitMinutes: number;
+  overtimeWeekdaysHours: number;
+  overtimeWeekdaysMinutes: number;
+  overtimeSaturdaysHours: number;
+  overtimeSaturdaysMinutes: number;
+  finalOvertimeHours: number;
+  finalOvertimeMinutes: number;
+  missingNormHours: number;
+  missingNormMinutes: number;
+  totalLeaveHours: number;
+  totalLeaveMinutes: number;
+}
+
+export interface DownloadMonthlyReportResponse {
+  fileName: string;
+  stream: PassThrough;
+}
+
+export interface GetUnregisteredCardReadsResponse {
+  cardKey: string;
+  readerId: string;
+  timestamp: number;
+  reason: string;
+}

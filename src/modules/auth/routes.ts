@@ -1,0 +1,408 @@
+import { Router } from "express";
+import { AuthController } from "./controllers/AuthController";
+import passport from "passport";
+import { isAuthenticated } from "../../middlewares/authMiddleware";
+import { isAdmin } from "../../middlewares/isAdmin";
+import { InviteController } from "./controllers/InviteController";
+
+const router = Router();
+
+router.post(
+  "/login",
+  /*
+  #swagger.tags = ['Auth']
+  #swagger.summary = 'Log in to the system'
+  #swagger.description = 'Authenticate a user using local strategy (username/password).'
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          required: ["email", "password"],
+          properties: {
+            email: { type: "string", example: "admin@example.com" },
+            password: { type: "string", example: "admin123" }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[200] = {
+    description: 'Logged in successfully',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            user: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                username: { type: "string" },
+                email: { type: "string" },
+                role: { type: "string" },
+                isActive: { type: "boolean" },
+                createdAt: { type: "string", format: "date-time" },
+                updatedAt: { type: "string", format: "date-time" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+*/
+  passport.authenticate("local"),
+  AuthController.login
+);
+router.post(
+  "/logout",
+  /*
+  #swagger.tags = ['Auth']
+  #swagger.summary = 'Log out'
+  #swagger.description = 'Logs the current user out by destroying the session.'
+  #swagger.responses[200] = {
+    description: 'Logged out successfully',
+    schema: { type: "string", example: "Logged out" }
+  }
+*/
+  isAuthenticated,
+  AuthController.logout
+);
+router.post(
+  "/change-password",
+  /*
+  #swagger.tags = ['Auth']
+  #swagger.summary = 'Change password'
+  #swagger.description = 'Allows an authenticated user to change their password.'
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          required: ["oldPassword", "newPassword"],
+          properties: {
+            oldPassword: { type: "string", example: "oldPass123" },
+            newPassword: { type: "string", example: "newSecurePass456" }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[200] = {
+    description: 'Password changed successfully',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            message: { type: "string", example: "Password changed successfully." }
+          }
+        }
+      }
+    }
+  }
+*/
+  isAuthenticated,
+  AuthController.changePassword
+);
+router.post(
+  "/request-password-reset",
+  /*
+  #swagger.tags = ['Auth']
+  #swagger.summary = 'Request password reset'
+  #swagger.description = 'Initiates password reset and sends an email with reset link if user exists.'
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          required: ["email"],
+          properties: {
+            email: { type: "string", example: "user@example.com" }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[200] = {
+    description: 'Reset request accepted',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            message: { type: "string", example: "Password reset email sent." },
+            retryAfterSeconds: { type: "number", example: 3600, nullable: true }
+          }
+        }
+      }
+    }
+  }
+*/
+  AuthController.requestPasswordReset
+);
+router.post(
+  "/reset-password",
+  /*
+  #swagger.tags = ['Auth']
+  #swagger.summary = 'Reset password'
+  #swagger.description = 'Resets user password using token provided in the email.'
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          required: ["token", "newPassword"],
+          properties: {
+            token: { type: "string", example: "abcd1234efgh5678" },
+            newPassword: { type: "string", example: "myNewPassword123" }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[200] = {
+    description: 'Password reset successful',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            message: { type: "string", example: "Password has been reset." }
+          }
+        }
+      }
+    }
+  }
+*/
+  AuthController.resetPassword
+);
+router.post(
+  "/invite",
+  /*
+  #swagger.tags = ['Auth']
+  #swagger.summary = 'Create new invitation'
+  #swagger.description = 'Allows an admin to invite a new user to the system.'
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          required: ["email", "role"],
+          properties: {
+            email: { type: "string", example: "newuser@example.com" },
+            role: { type: "string", example: "admin" }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[200] = {
+    description: 'Invitation created',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            message: { type: "string", example: "Invite sent." }
+          }
+        }
+      }
+    }
+  }
+*/
+  isAuthenticated,
+  isAdmin,
+  InviteController.createInvite
+);
+router.post(
+  "/invite/resend",
+  /*
+  #swagger.tags = ['Auth']
+  #swagger.summary = 'Resend invitation'
+  #swagger.description = 'Resends an invitation email to a user.'
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          required: ["email"],
+          properties: {
+            email: { type: "string", example: "user@example.com" }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[200] = {
+    description: 'Invitation resent',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            message: { type: "string", example: "Invitation resent." }
+          }
+        }
+      }
+    }
+  }
+*/
+  isAuthenticated,
+  isAdmin,
+  InviteController.resendInvite
+);
+router.post(
+  "/invite/accept",
+  /*
+  #swagger.tags = ['Auth']
+  #swagger.summary = 'Accept invitation'
+  #swagger.description = 'Accepts invitation and creates user account.'
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          required: ["token", "password"],
+          properties: {
+            token: { type: "string", example: "invite-token-1234" },
+            password: { type: "string", example: "securePassword123" }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[200] = {
+    description: 'Invitation accepted',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            message: { type: "string", example: "Account created successfully." }
+          }
+        }
+      }
+    }
+  }
+*/
+  InviteController.acceptInvite
+);
+router.delete(
+  "/invite/remove",
+  /*
+  #swagger.tags = ['Auth']
+  #swagger.summary = 'Remove invitation'
+  #swagger.description = 'Deletes an existing pending invitation.'
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          required: ["email"],
+          properties: {
+            email: { type: "string", example: "user@example.com" }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[200] = {
+    description: 'Invitation removed',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            message: { type: "string", example: "Invitation removed." }
+          }
+        }
+      }
+    }
+  }
+*/
+  isAuthenticated,
+  isAdmin,
+  InviteController.deleteInvite
+);
+router.get(
+  "/invite/list",
+  /*
+  #swagger.tags = ['Auth']
+  #swagger.summary = 'List all invites'
+  #swagger.description = 'Returns a list of all created invitations.'
+  #swagger.responses[200] = {
+    description: 'List of invites',
+    content: {
+      "application/json": {
+        schema: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              accepted: { type: "boolean", example: false },
+              acceptedAt: { type: "string", format: "date-time", nullable: true },
+              email: { type: "string" },
+              role: { type: "string" },
+              expiresAt: { type: "string", format: "date-time" },
+              createdAt: { type: "string", format: "date-time" },
+              updatedAt: { type: "string", format: "date-time" }
+            }
+          }
+        }
+      }
+    }
+  }
+*/
+  isAuthenticated,
+  isAdmin,
+  InviteController.listInvites
+);
+router.get(
+  "/invite/:id",
+  /*
+  #swagger.tags = ['Auth']
+  #swagger.summary = 'Get invite by ID'
+  #swagger.description = 'Returns a specific invitation by its ID.'
+  #swagger.parameters["id"] = {
+    in: "path",
+    required: true,
+    type: "string"
+  }
+  #swagger.responses[200] = {
+    description: 'Invite found',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            accepted: { type: "boolean" },
+            acceptedAt: { type: "string", format: "date-time", nullable: true },
+            email: { type: "string" },
+            role: { type: "string" },
+            expiresAt: { type: "string", format: "date-time" },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" }
+          }
+        }
+      }
+    }
+  }
+*/
+  isAuthenticated,
+  isAdmin,
+  InviteController.getInviteById
+);
+
+export default router;

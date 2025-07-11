@@ -1,0 +1,179 @@
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model User {
+    id        String     @id @default(uuid())
+    username  String     @unique
+    email     String     @unique
+    role      String     @default("user") // "admin", "user", "manager"
+    isActive  Boolean    @default(true)
+    passwords Password[]
+    createdAt DateTime   @default(now())
+    updatedAt DateTime   @updatedAt
+    token     Token[]
+}
+
+model Password {
+    id        String   @id @default(uuid())
+    user      User     @relation(fields: [userId], references: [id])
+    userId    String
+    hash      String
+    salt      String
+    createdAt DateTime @default(now())
+}
+
+model Token {
+    id        String   @id @default(uuid())
+    user      User?    @relation(fields: [userId], references: [id])
+    userId    String?
+    email     String? // Dla zaproszeń, jeśli użytkownik jeszcze nie istnieje
+    token     String   @unique
+    type      String // "password_reset", "invite"
+    expiresAt DateTime
+    createdAt DateTime @default(now())
+}
+
+model Employee {
+    id                    String                  @id @default(uuid())
+    firstName             String
+    middleName            String?
+    lastName              String
+    cards                 Card[]
+    employmentRecords     EmploymentRecord[]
+    timestamps            Attendance[]
+    leaves                Leave[]
+    preferredWorkingHours PreferredWorkingHours[]
+    metadata              Json?
+    createdAt             DateTime                @default(now())
+    updatedAt             DateTime                @updatedAt
+    deletedAt             DateTime?
+}
+
+model Card {
+    id         String       @id @default(uuid())
+    key        String
+    employeeId String
+    employee   Employee     @relation(fields: [employeeId], references: [id])
+    timestamps Attendance[]
+    metadata   Json?
+    createdAt  DateTime     @default(now())
+    updatedAt  DateTime     @updatedAt
+    deletedAt  DateTime?
+}
+
+model Attendance {
+    id         String     @id @default(uuid())
+    timestamp  DateTime
+    cardId     String
+    card       Card       @relation(fields: [cardId], references: [id])
+    readerId   String
+    reader     CardReader @relation(fields: [readerId], references: [id])
+    metadata   Json?
+    createdAt  DateTime   @default(now())
+    updatedAt  DateTime   @updatedAt
+    deletedAt  DateTime?
+    employee   Employee?  @relation(fields: [employeeId], references: [id])
+    employeeId String?
+}
+
+model CardReader {
+    id        String       @id @default(uuid())
+    name      String
+    type      String // ENTRY, EXIT, BOTH
+    readings  Attendance[]
+    metadata  Json?
+    createdAt DateTime     @default(now())
+    updatedAt DateTime     @updatedAt
+    deletedAt DateTime?
+}
+
+model EmploymentType {
+    id               String             @id @default(uuid())
+    name             String
+    workingHours     Int
+    breakTimeMinutes Int                @default(0)
+    employees        EmploymentRecord[]
+    metadata         Json?
+    createdAt        DateTime           @default(now())
+    updatedAt        DateTime           @updatedAt
+    deletedAt        DateTime?
+}
+
+model EmploymentRecord {
+    id               String         @id @default(uuid())
+    employeeId       String
+    employmentTypeId String
+    startDate        DateTime
+    endDate          DateTime?
+    employee         Employee       @relation(fields: [employeeId], references: [id])
+    employmentType   EmploymentType @relation(fields: [employmentTypeId], references: [id])
+    metadata         Json?
+    createdAt        DateTime       @default(now())
+    updatedAt        DateTime       @updatedAt
+    deletedAt        DateTime?
+}
+
+model PreferredWorkingHours {
+    id         String    @id @default(uuid())
+    employeeId String
+    startTime  String // Example: "08:00"
+    startDate  DateTime
+    endDate    DateTime?
+    employee   Employee  @relation(fields: [employeeId], references: [id])
+    metadata   Json?
+    createdAt  DateTime  @default(now())
+    updatedAt  DateTime  @updatedAt
+    deletedAt  DateTime?
+}
+
+model Leave {
+    id         String    @id @default(uuid())
+    employeeId String
+    employee   Employee  @relation(fields: [employeeId], references: [id])
+    date       DateTime
+    hours      Int
+    metadata   Json?
+    createdAt  DateTime  @default(now())
+    updatedAt  DateTime  @updatedAt
+    deletedAt  DateTime?
+}
+
+model Holiday {
+    id        String    @id @default(uuid())
+    name      String
+    date      DateTime
+    isFixed   Boolean // true = stałe święto (np. Boże Narodzenie), false = ruchome święto (np. Wielkanoc)
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
+    deletedAt DateTime?
+}
+
+model SpecialWorkdayAdjustment {
+    id        String    @id @default(uuid())
+    date      DateTime
+    type      String // "LATE_START" lub "EARLY_END"
+    time      String // Godzina rozpoczęcia lub zakończenia np. "12:00"
+    reason    String?
+    metadata  Json?
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
+    deletedAt DateTime?
+}
+
+model Invite {
+    id         String    @id @default(uuid())
+    email      String    @unique
+    token      String    @unique
+    role       String    @default("user")
+    accepted   Boolean   @default(false)
+    expiresAt  DateTime
+    acceptedAt DateTime?
+    createdAt  DateTime  @default(now())
+    updatedAt  DateTime  @updatedAt
+}

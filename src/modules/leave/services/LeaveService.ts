@@ -1,0 +1,328 @@
+import { prisma } from "../../../config/database";
+import { AppError, ErrorNames } from "../../../errors/errorHandler";
+import {
+  AddLeaveResponse,
+  GetLeavesForEmployeeResponse,
+  GetRemainingLeaveForEmployeeResponse,
+  RemoveLeaveResponse,
+  UpdateLeaveResponse,
+  GetLeaveByIdResponse,
+} from "../../../types/models/leave";
+
+export class LeaveService {
+  // 🟢 Dodawanie nowego urlopu
+  static async addLeave(
+    employeeId: string,
+    date: string,
+    hours: number
+  ): Promise<AddLeaveResponse> {
+    const result = await Promise.allSettled([
+      prisma.leave.findFirst({
+        where: { employeeId, date: new Date(date), deletedAt: null },
+      }),
+      prisma.employmentRecord.findFirst({
+        where: {
+          employeeId,
+          deletedAt: null,
+          OR: [{ endDate: null }, { endDate: { gte: new Date(date) } }],
+        },
+        select: {
+          id: true,
+          employmentType: {
+            select: {
+              workingHours: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    if (result[0].status === "rejected") {
+      throw new AppError(
+        ErrorNames.DATABASE_ERROR,
+        400,
+        `Error fetching leaves, promise rejected: ${result[0].reason}`
+      );
+    }
+
+    const existingLeave = result[0].value;
+
+    if (result[1].status === "rejected") {
+      throw new AppError(
+        ErrorNames.DATABASE_ERROR,
+        400,
+        `Error fetching employment record, promise rejected: ${result[1].reason}`
+      );
+    }
+
+    const employmentRecord = result[1].value;
+
+    if (existingLeave) {
+      throw new AppError(
+        ErrorNames.CONFLICT,
+        409,
+        "Leave already exists for this date."
+      );
+    }
+
+    if (!employmentRecord) {
+      throw new AppError(
+        ErrorNames.FORBIDDEN,
+        403,
+        "No active employment for employee, can't assign leave"
+      );
+    }
+
+    if (hours > employmentRecord.employmentType.workingHours) {
+      throw new AppError(
+        ErrorNames.FORBIDDEN,
+        403,
+        "Cannot assign more leave hours than daily work hours for employee"
+      );
+    }
+
+    return await prisma.leave.create({
+      data: {
+        employeeId,
+        date: new Date(date),
+        hours,
+      },
+      select: {
+        id: true,
+        date: true,
+        hours: true,
+        metadata: true,
+        employee: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  // 🟢 Pobieranie urlopów pracownika w danym zakresie dat
+  static async getLeaves(
+    employeeId: string,
+    startDate: string,
+    endDate: string
+  ): Promise<GetLeavesForEmployeeResponse[]> {
+    return await prisma.leave.findMany({
+      where: {
+        employeeId,
+        date: {
+          gte: new Date(startDate),
+          lte: new Date(endDate),
+        },
+        deletedAt: null,
+      },
+      orderBy: { date: "asc" },
+      select: {
+        id: true,
+        date: true,
+        hours: true,
+        metadata: true,
+        employee: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  static async getById(leaveId: string): Promise<GetLeaveByIdResponse> {
+    const leave = await prisma.leave.findUnique({
+      where: { id: leaveId, deletedAt: null },
+      select: {
+        id: true,
+        date: true,
+        hours: true,
+        metadata: true,
+        employee: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!leave) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        "Leave of provided ID not found"
+      );
+    }
+
+    return leave;
+  }
+
+  // 🟢 Usuwanie urlopu
+  static async removeLeave(leaveId: string): Promise<RemoveLeaveResponse> {
+    const leave = await prisma.leave.findUnique({
+      where: { id: leaveId, deletedAt: null },
+    });
+
+    if (!leave) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        "Leave not found."
+      );
+    }
+
+    await prisma.leave.update({
+      where: { id: leaveId },
+      data: {
+        deletedAt: new Date(),
+      },
+    });
+
+    return { message: "Leave deleted successfully" };
+  }
+
+  // 🟢 Aktualizacja (np. zmiana godzin urlopu)
+  static async updateLeave(
+    leaveId: string,
+    hours: number
+  ): Promise<UpdateLeaveResponse> {
+    const leave = await prisma.leave.findUnique({
+      where: { id: leaveId, deletedAt: null },
+    });
+
+    if (!leave) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        "Leave not found."
+      );
+    }
+
+    const employmentRecord = await prisma.employmentRecord.findFirst({
+      where: {
+        employeeId: leave.employeeId,
+        deletedAt: null,
+        OR: [{ endDate: null }, { endDate: { gte: new Date(leave.date) } }],
+      },
+      select: {
+        id: true,
+        employmentType: {
+          select: {
+            workingHours: true,
+          },
+        },
+      },
+    });
+
+    if (!employmentRecord) {
+      throw new AppError(
+        ErrorNames.FORBIDDEN,
+        403,
+        "No active employment for employee, can't assign leave"
+      );
+    }
+
+    if (hours > employmentRecord.employmentType.workingHours) {
+      throw new AppError(
+        ErrorNames.FORBIDDEN,
+        403,
+        "Cannot assign more leave hours than daily work hours for employee"
+      );
+    }
+
+    return await prisma.leave.update({
+      where: { id: leaveId },
+      data: { hours },
+      select: {
+        id: true,
+        date: true,
+        hours: true,
+        metadata: true,
+        employee: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  // 🟢 Sprawdzenie pozostałych dni urlopu
+  static async getRemainingLeave(
+    employeeId: string
+  ): Promise<GetRemainingLeaveForEmployeeResponse> {
+    const usedLeave = await prisma.leave.aggregate({
+      _sum: { hours: true },
+      where: { employeeId, deletedAt: null },
+    });
+
+    // to do przerobienia bo kazdy pracownik ma to jednak inaczej
+    const totalLeaveDays = 26 * 8; // Przykładowo 26 dni rocznie * 8h
+
+    return {
+      usedHours: usedLeave._sum.hours || 0,
+      remainingHours: totalLeaveDays - (usedLeave._sum.hours || 0),
+    };
+  }
+
+  static async getLeavesForMonth(
+    employeeId: string,
+    year: number,
+    month: number
+  ) {
+    const startOfMonth = new Date(
+      `${year}-${month < 10 ? "0" + month : month}-01T00:00:00.000Z`
+    );
+    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+
+    return await prisma.leave.findMany({
+      where: {
+        employeeId,
+        date: {
+          gte: startOfMonth,
+          lte: endOfMonth,
+        },
+        deletedAt: null,
+      },
+    });
+  }
+
+  static async getLeaveForDate(employeeId: string, date: string) {
+    const startOfDay = new Date(date + "T00:00:00.000Z");
+    const endOfDay = new Date(date + "T23:59:59.999Z");
+
+    return await prisma.leave.findMany({
+      where: {
+        employeeId,
+        date: {
+          gte: startOfDay,
+          lte: endOfDay,
+        },
+        deletedAt: null,
+      },
+    });
+  }
+
+  // 🟢 Ręczne dodanie / odjęcie dni urlopu przez admina
+  //   static async modifyLeaveBalance(employeeId: string, hoursChange: number) {
+  //     // Można tutaj zapisać historię zmian, jeśli chcesz audytować takie operacje
+  //     return { message: `Leave balance modified by ${hoursChange} hours.` };
+  //   }
+}

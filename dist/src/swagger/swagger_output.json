@@ -1,0 +1,3825 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "RCP Api",
+        "description": "API for RCP system",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://192.168.2.32:4000/"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Attendance",
+            "description": "Routes for attendance API"
+        },
+        {
+            "name": "Auth",
+            "description": "Routes for auth API"
+        },
+        {
+            "name": "Card",
+            "description": "Routes for card API"
+        },
+        {
+            "name": "Card Reader",
+            "description": "Routes for card reader API"
+        },
+        {
+            "name": "Employee",
+            "description": "Routes for employee API"
+        },
+        {
+            "name": "Employment",
+            "description": "Routes for employment API"
+        },
+        {
+            "name": "Holiday",
+            "description": "Routes for holiday API"
+        },
+        {
+            "name": "Leave",
+            "description": "Routes for leave API"
+        },
+        {
+            "name": "Statistics",
+            "description": "Routes for statistics API"
+        },
+        {
+            "name": "User",
+            "description": "Routes for user API"
+        },
+        {
+            "name": "Workday adjustment",
+            "description": "Routes for workday adjustment API"
+        }
+    ],
+    "paths": {
+        "/attendance/read": {
+            "post": {
+                "tags": ["Attendance"],
+                "summary": "Registers an attendance by reading card data",
+                "description": "Endpoint to save a card reading from a specific reader. Used for calculating attendance and working hours.",
+                "parameters": [
+                    {
+                        "name": "x-reader-id",
+                        "in": "header",
+                        "description": "UUID of the reader making the request",
+                        "type": "string",
+                        "example": "b9220257-51ac-4973-926a-96a42d0c7a47"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Attendance successfully registered",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "example": "8df4c8b6-bb62-4b2a-9a1e-39c99132c0de"
+                                        },
+                                        "timestamp": {
+                                            "type": "integer",
+                                            "example": 1714321231231
+                                        },
+                                        "card": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "key": {
+                                                    "type": "string"
+                                                },
+                                                "metadata": {
+                                                    "type": "object"
+                                                }
+                                            }
+                                        },
+                                        "reader": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "type": {
+                                                    "type": "string",
+                                                    "enum": ["ENTRY", "EXIT", "BOTH"]
+                                                },
+                                                "metadata": {
+                                                    "type": "object"
+                                                }
+                                            }
+                                        },
+                                        "employee": {
+                                            "type": "object",
+                                            "nullable": true,
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "firstName": {
+                                                    "type": "string"
+                                                },
+                                                "lastName": {
+                                                    "type": "string"
+                                                },
+                                                "metadata": {
+                                                    "type": "object"
+                                                }
+                                            }
+                                        },
+                                        "metadata": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "cardKey": {
+                                        "type": "string",
+                                        "example": "123"
+                                    },
+                                    "readerId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "example": "b9220257-51ac-4973-926a-96a42d0c7a47"
+                                    },
+                                    "dateTimeRead": {
+                                        "type": "integer",
+                                        "format": "timestamp",
+                                        "example": 1714321231231
+                                    }
+                                },
+                                "required": ["cardKey", "readerId", "dateTimeRead"]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/attendance/monthly/{employeeId}/{year}/{month}": {
+            "get": {
+                "tags": ["Attendance"],
+                "summary": "Get employee's monthly attendance",
+                "description": "Used to display data about monthly attendance of the employee",
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "type": "number",
+                        "example": 2025
+                    },
+                    {
+                        "name": "month",
+                        "in": "path",
+                        "required": true,
+                        "type": "number",
+                        "example": 4
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "type": "number",
+                        "example": 100
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "type": "number",
+                        "example": 0
+                    },
+                    {
+                        "name": "orderBy",
+                        "in": "query",
+                        "required": false,
+                        "type": "string",
+                        "example": "timestamp"
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "required": false,
+                        "type": "string",
+                        "enum": ["asc", "desc"],
+                        "example": "desc"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "attendances": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "timestamp": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "card": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "format": "uuid"
+                                                            },
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "metadata": {
+                                                                "type": "object",
+                                                                "nullable": true
+                                                            }
+                                                        }
+                                                    },
+                                                    "reader": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "format": "uuid"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "type": {
+                                                                "type": "string"
+                                                            },
+                                                            "metadata": {
+                                                                "type": "object",
+                                                                "nullable": true
+                                                            }
+                                                        }
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "number",
+                                            "example": 123
+                                        },
+                                        "offset": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "limit": {
+                                            "type": "number",
+                                            "example": 100
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/attendance/work-hours/{employeeId}/{date}": {
+            "get": {
+                "tags": ["Attendance"],
+                "summary": "Get employee worked hours for the day",
+                "description": "Used mainly by card readers to display information to employee about his day at work.",
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+                    },
+                    {
+                        "name": "date",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "2025-04-30"
+                    },
+                    {
+                        "name": "x-reader-id",
+                        "in": "header",
+                        "description": "UUID of the reader making the request",
+                        "type": "string",
+                        "example": "b9220257-51ac-4973-926a-96a42d0c7a47"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "entry": {
+                                            "type": "string",
+                                            "example": "08:00"
+                                        },
+                                        "exit": {
+                                            "type": "string",
+                                            "example": "16:18"
+                                        },
+                                        "hoursWorked": {
+                                            "type": "number",
+                                            "example": 8
+                                        },
+                                        "minutesWorked": {
+                                            "type": "number",
+                                            "example": 15
+                                        },
+                                        "shortBreakMinutes": {
+                                            "type": "number",
+                                            "example": 3
+                                        },
+                                        "missingMinutes": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "projectedExitTime": {
+                                            "type": "string",
+                                            "example": "16:18",
+                                            "description": "If employee reads Exit before making the daily norm, this will show him the estimated time he should leave, in order to fulfill the daily working norm."
+                                        },
+                                        "normStatus": {
+                                            "type": "string",
+                                            "example": "Norma spełniona"
+                                        },
+                                        "normMessage": {
+                                            "type": "string",
+                                            "example": "Etat 8h"
+                                        },
+                                        "adjustedEndTime": {
+                                            "type": "string",
+                                            "example": "Norma spełniona co do joty"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/attendance/daily-norm/{employeeId}/{date}": {
+            "get": {
+                "tags": ["Attendance"],
+                "summary": "Get employee daily norm for the day",
+                "description": "Used maily by card reader to display information to employee about how much work does he has that day",
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+                    },
+                    {
+                        "name": "date",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "2025-04-30"
+                    },
+                    {
+                        "name": "x-reader-id",
+                        "in": "header",
+                        "description": "UUID of the reader making the request",
+                        "type": "string",
+                        "example": "b9220257-51ac-4973-926a-96a42d0c7a47"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "requiredMinutes": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "requiredHours": {
+                                            "type": "number",
+                                            "example": 6
+                                        },
+                                        "adjustedStartTime": {
+                                            "type": "string",
+                                            "example": "08:00",
+                                            "description": "Estimated start time, based on preferred start time of the employee, and different day adjustments"
+                                        },
+                                        "adjustedEndTime": {
+                                            "type": "string",
+                                            "example": "14:00",
+                                            "description": "Estimated end time, based on preferred start time and employment type hours of the employee, also different day adjustments"
+                                        },
+                                        "isHoliday": {
+                                            "type": "boolean",
+                                            "example": false
+                                        },
+                                        "isWeekend": {
+                                            "type": "boolean",
+                                            "example": false
+                                        },
+                                        "totalLeaveMinutes": {
+                                            "type": "number",
+                                            "example": 120,
+                                            "description": "Leave minutes assigned to employee for the date"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/monthly-norm/{employeeId}/{year}/{month}": {
+            "get": {
+                "tags": ["Attendance"],
+                "summary": "Get monthly norm for employee",
+                "description": "Returns expected working time for each day of the month, considering holidays, leaves, and special adjustments.",
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "type": "number",
+                        "example": 2025
+                    },
+                    {
+                        "name": "month",
+                        "in": "path",
+                        "required": true,
+                        "type": "number",
+                        "example": 4
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "requiredMonthlyHours": {
+                                            "type": "number",
+                                            "example": 160
+                                        },
+                                        "requiredMonthlyMinutes": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "days": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "day": {
+                                                        "type": "number",
+                                                        "example": 1
+                                                    },
+                                                    "type": {
+                                                        "type": "string",
+                                                        "example": "Workday"
+                                                    },
+                                                    "requiredMinutes": {
+                                                        "type": "number",
+                                                        "example": 480
+                                                    },
+                                                    "requiredHours": {
+                                                        "type": "string",
+                                                        "example": "8.00"
+                                                    },
+                                                    "leaveMinutes": {
+                                                        "type": "number",
+                                                        "example": 0
+                                                    },
+                                                    "adjustment": {
+                                                        "type": "object",
+                                                        "nullable": true,
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string",
+                                                                "example": "LATE_START"
+                                                            },
+                                                            "time": {
+                                                                "type": "string",
+                                                                "example": "10:00"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/monthly-report/{employeeId}/{year}/{month}": {
+            "get": {
+                "tags": ["Attendance"],
+                "summary": "Get full monthly attendance report",
+                "description": "Returns a detailed summary of the employee's attendance for the specified month.",
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "type": "number"
+                    },
+                    {
+                        "name": "month",
+                        "in": "path",
+                        "required": true,
+                        "type": "number"
+                    },
+                    {
+                        "name": "x-reader-id",
+                        "in": "header",
+                        "description": "UUID of the reader making the request",
+                        "type": "string",
+                        "example": "b9220257-51ac-4973-926a-96a42d0c7a47"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Report data with statistics",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "reportData": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "date": {
+                                                        "type": "string",
+                                                        "example": "01.04.2025"
+                                                    },
+                                                    "type": {
+                                                        "type": "string",
+                                                        "example": "Workday"
+                                                    },
+                                                    "requiredHours": {
+                                                        "type": "number",
+                                                        "example": 8
+                                                    },
+                                                    "requiredMinutes": {
+                                                        "type": "number",
+                                                        "example": 0
+                                                    },
+                                                    "workedHours": {
+                                                        "type": "number",
+                                                        "example": 7
+                                                    },
+                                                    "workedMinutes": {
+                                                        "type": "number",
+                                                        "example": 30
+                                                    },
+                                                    "shortBreakTime": {
+                                                        "type": "number",
+                                                        "example": "0"
+                                                    },
+                                                    "startTime": {
+                                                        "type": "string",
+                                                        "example": "08:05"
+                                                    },
+                                                    "endTime": {
+                                                        "type": "string",
+                                                        "example": "15:35"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "totalWorkedHours": {
+                                            "type": "number",
+                                            "example": 160
+                                        },
+                                        "totalWorkedMinutes": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "requiredMonthlyHours": {
+                                            "type": "number",
+                                            "example": 160
+                                        },
+                                        "requiredMonthlyMinutes": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "totalDeficitHours": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "totalDeficitMinutes": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "overtimeWeekdaysHours": {
+                                            "type": "number",
+                                            "example": 2
+                                        },
+                                        "overtimeWeekdaysMinutes": {
+                                            "type": "number",
+                                            "example": 30
+                                        },
+                                        "overtimeSaturdaysHours": {
+                                            "type": "number",
+                                            "example": 4
+                                        },
+                                        "overtimeSaturdaysMinutes": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "finalOvertimeHours": {
+                                            "type": "number",
+                                            "example": 4
+                                        },
+                                        "finalOvertimeMinutes": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "missingNormHours": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "missingNormMinutes": {
+                                            "type": "number",
+                                            "example": 0
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/monthly-report/csv/{employeeId}/{year}/{month}": {
+            "get": {
+                "tags": ["Attendance"],
+                "summary": "Download monthly CSV report",
+                "description": "Returns a CSV stream for employee's monthly attendance.",
+                "produces": ["text/csv"],
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "type": "number"
+                    },
+                    {
+                        "name": "month",
+                        "in": "path",
+                        "required": true,
+                        "type": "number"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "CSV report stream",
+                        "content": {
+                            "text/csv": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/monthly-report/pdf/{employeeId}/{year}/{month}": {
+            "get": {
+                "tags": ["Attendance"],
+                "summary": "Download monthly PDF report",
+                "description": "Returns a PDF stream with employee's attendance report for printing or preview.",
+                "produces": ["application/pdf"],
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "type": "number"
+                    },
+                    {
+                        "name": "month",
+                        "in": "path",
+                        "required": true,
+                        "type": "number"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PDF report stream",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/unregistered": {
+            "get": {
+                "tags": ["Attendance"],
+                "summary": "Get unregistered card reads",
+                "description": "Returns card reads which failed due to missing card or employee, stored temporarily in Redis.",
+                "responses": {
+                    "200": {
+                        "description": "List of unregistered card reads",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "cardKey": {
+                                                "type": "string",
+                                                "example": "ABC123"
+                                            },
+                                            "readerId": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            },
+                                            "timestamp": {
+                                                "type": "number",
+                                                "example": 1714321231231
+                                            },
+                                            "reason": {
+                                                "type": "string",
+                                                "example": "Card not assigned to any employee"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/{employeeId}": {
+            "get": {
+                "tags": ["Attendance"],
+                "summary": "Get all attendance records for an employee",
+                "description": "Returns all attendance records for an employee, paginated and optionally sorted.",
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "type": "number",
+                        "example": 100
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "type": "number",
+                        "example": 0
+                    },
+                    {
+                        "name": "orderBy",
+                        "in": "query",
+                        "required": false,
+                        "type": "string",
+                        "example": "timestamp"
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "required": false,
+                        "type": "string",
+                        "enum": ["asc", "desc"],
+                        "example": "desc"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated attendance list",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "attendances": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "timestamp": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "card": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "metadata": {
+                                                                "type": "object",
+                                                                "nullable": true
+                                                            }
+                                                        }
+                                                    },
+                                                    "reader": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "type": {
+                                                                "type": "string"
+                                                            },
+                                                            "metadata": {
+                                                                "type": "object",
+                                                                "nullable": true
+                                                            }
+                                                        }
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "number",
+                                            "example": 200
+                                        },
+                                        "offset": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "limit": {
+                                            "type": "number",
+                                            "example": 100
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": ["Employee"],
+                "summary": "Update employee",
+                "description": "Updates details of an existing employee.",
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Employee updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "firstName": {
+                                            "type": "string"
+                                        },
+                                        "middleName": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "lastName": {
+                                            "type": "string"
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "firstName": {
+                                        "type": "string",
+                                        "example": "Jan"
+                                    },
+                                    "middleName": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "Adam"
+                                    },
+                                    "lastName": {
+                                        "type": "string",
+                                        "example": "Nowak"
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "nullable": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/login": {
+            "post": {
+                "tags": ["Auth"],
+                "summary": "Log in to the system",
+                "description": "Authenticate a user using local strategy (username/password).",
+                "responses": {
+                    "200": {
+                        "description": "Logged in successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "username": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "role": {
+                                                    "type": "string"
+                                                },
+                                                "isActive": {
+                                                    "type": "boolean"
+                                                },
+                                                "createdAt": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "updatedAt": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["email", "password"],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "example": "admin@example.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "admin123"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/logout": {
+            "post": {
+                "tags": ["Auth"],
+                "summary": "Log out",
+                "description": "Logs the current user out by destroying the session.",
+                "responses": {
+                    "200": {
+                        "description": "Logged out successfully",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "example": "string"
+                                },
+                                "example": {
+                                    "type": "string",
+                                    "example": "Logged out"
+                                }
+                            },
+                            "xml": {
+                                "name": "main"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/change-password": {
+            "post": {
+                "tags": ["Auth"],
+                "summary": "Change password",
+                "description": "Allows an authenticated user to change their password.",
+                "responses": {
+                    "200": {
+                        "description": "Password changed successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Password changed successfully."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["oldPassword", "newPassword"],
+                                "properties": {
+                                    "oldPassword": {
+                                        "type": "string",
+                                        "example": "oldPass123"
+                                    },
+                                    "newPassword": {
+                                        "type": "string",
+                                        "example": "newSecurePass456"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/request-password-reset": {
+            "post": {
+                "tags": ["Auth"],
+                "summary": "Request password reset",
+                "description": "Initiates password reset and sends an email with reset link if user exists.",
+                "responses": {
+                    "200": {
+                        "description": "Reset request accepted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Password reset email sent."
+                                        },
+                                        "retryAfterSeconds": {
+                                            "type": "number",
+                                            "example": 3600,
+                                            "nullable": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["email"],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "example": "user@example.com"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/reset-password": {
+            "post": {
+                "tags": ["Auth"],
+                "summary": "Reset password",
+                "description": "Resets user password using token provided in the email.",
+                "responses": {
+                    "200": {
+                        "description": "Password reset successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Password has been reset."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["token", "newPassword"],
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "example": "abcd1234efgh5678"
+                                    },
+                                    "newPassword": {
+                                        "type": "string",
+                                        "example": "myNewPassword123"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/invite": {
+            "post": {
+                "tags": ["Auth"],
+                "summary": "Create new invitation",
+                "description": "Allows an admin to invite a new user to the system.",
+                "responses": {
+                    "200": {
+                        "description": "Invitation created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Invite sent."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["email", "role"],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "example": "newuser@example.com"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "example": "admin"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/invite/resend": {
+            "post": {
+                "tags": ["Auth"],
+                "summary": "Resend invitation",
+                "description": "Resends an invitation email to a user.",
+                "responses": {
+                    "200": {
+                        "description": "Invitation resent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Invitation resent."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["email"],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "example": "user@example.com"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/invite/accept": {
+            "post": {
+                "tags": ["Auth"],
+                "summary": "Accept invitation",
+                "description": "Accepts invitation and creates user account.",
+                "responses": {
+                    "200": {
+                        "description": "Invitation accepted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Account created successfully."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["token", "password"],
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "example": "invite-token-1234"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "securePassword123"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/invite/remove": {
+            "delete": {
+                "tags": ["Auth"],
+                "summary": "Remove invitation",
+                "description": "Deletes an existing pending invitation.",
+                "responses": {
+                    "200": {
+                        "description": "Invitation removed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Invitation removed."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "204": {
+                        "description": "No Content"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["email"],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "example": "user@example.com"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/invite/list": {
+            "get": {
+                "tags": ["Auth"],
+                "summary": "List all invites",
+                "description": "Returns a list of all created invitations.",
+                "responses": {
+                    "200": {
+                        "description": "List of invites",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": "string"
+                                            },
+                                            "accepted": {
+                                                "type": "boolean",
+                                                "example": false
+                                            },
+                                            "acceptedAt": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "nullable": true
+                                            },
+                                            "email": {
+                                                "type": "string"
+                                            },
+                                            "role": {
+                                                "type": "string"
+                                            },
+                                            "expiresAt": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            },
+                                            "createdAt": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            },
+                                            "updatedAt": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/invite/{id}": {
+            "get": {
+                "tags": ["Auth"],
+                "summary": "Get invite by ID",
+                "description": "Returns a specific invitation by its ID.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Invite found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "accepted": {
+                                            "type": "boolean"
+                                        },
+                                        "acceptedAt": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "nullable": true
+                                        },
+                                        "email": {
+                                            "type": "string"
+                                        },
+                                        "role": {
+                                            "type": "string"
+                                        },
+                                        "expiresAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/": {
+            "get": {
+                "tags": ["Workday adjustment"],
+                "summary": "Get all workday adjustments",
+                "description": "Returns a paginated list of all workday adjustments.",
+                "responses": {
+                    "200": {
+                        "description": "List of workday adjustments",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cards": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "employee": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "firstName": {
+                                                                "type": "string"
+                                                            },
+                                                            "lastName": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    },
+                                                    "createdAt": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "updatedAt": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "number",
+                                            "example": 2
+                                        },
+                                        "offset": {
+                                            "type": "number",
+                                            "example": 0
+                                        },
+                                        "limit": {
+                                            "type": "number",
+                                            "example": 100
+                                        },
+                                        "employees": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "firstName": {
+                                                        "type": "string"
+                                                    },
+                                                    "middleName": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "lastName": {
+                                                        "type": "string"
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    },
+                                                    "createdAt": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "updatedAt": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "adjustments": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "date": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "time": {
+                                                        "type": "string",
+                                                        "example": "08:00"
+                                                    },
+                                                    "type": {
+                                                        "type": "string",
+                                                        "example": "EARLY"
+                                                    },
+                                                    "reason": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    },
+                                                    "createdAt": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "updatedAt": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": "string"
+                                            },
+                                            "date": {
+                                                "type": "string",
+                                                "format": "date"
+                                            },
+                                            "hours": {
+                                                "type": "number"
+                                            },
+                                            "metadata": {
+                                                "type": "object",
+                                                "nullable": true
+                                            },
+                                            "employee": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "firstName": {
+                                                        "type": "string"
+                                                    },
+                                                    "lastName": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "createdAt": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            },
+                                            "updatedAt": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": ["Workday adjustment"],
+                "summary": "Create a new workday adjustment",
+                "description": "Adds a new adjustment to the employee workday calendar.",
+                "responses": {
+                    "201": {
+                        "description": "Adjustment created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "firstName": {
+                                            "type": "string"
+                                        },
+                                        "middleName": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "lastName": {
+                                            "type": "string"
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "date": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "hours": {
+                                            "type": "number"
+                                        },
+                                        "employee": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "firstName": {
+                                                    "type": "string"
+                                                },
+                                                "lastName": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "time": {
+                                            "type": "string",
+                                            "example": "07:45"
+                                        },
+                                        "type": {
+                                            "type": "string",
+                                            "example": "EARLY"
+                                        },
+                                        "reason": {
+                                            "type": "string",
+                                            "nullable": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["date", "time", "type"],
+                                "properties": {
+                                    "firstName": {
+                                        "type": "string",
+                                        "example": "Jan"
+                                    },
+                                    "middleName": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "Adam"
+                                    },
+                                    "lastName": {
+                                        "type": "string",
+                                        "example": "Kowalski"
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "nullable": true
+                                    },
+                                    "employeeId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "example": "f713efde-1fd0-4f7b-9bcf-725703c6fda1"
+                                    },
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-05-15"
+                                    },
+                                    "hours": {
+                                        "type": "number",
+                                        "example": 8
+                                    },
+                                    "time": {
+                                        "type": "string",
+                                        "example": "07:45"
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "example": "EARLY"
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "Zmiana godzin pracy"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/assign": {
+            "post": {
+                "tags": ["Card"],
+                "summary": "Assign a card",
+                "description": "Assigns a card to an employee.",
+                "responses": {
+                    "200": {
+                        "description": "Card assigned successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "key": {
+                                            "type": "string"
+                                        },
+                                        "employeeId": {
+                                            "type": "string"
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Created"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["key", "employeeId"],
+                                "properties": {
+                                    "key": {
+                                        "type": "string",
+                                        "example": "abc123"
+                                    },
+                                    "employeeId": {
+                                        "type": "string",
+                                        "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "nullable": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/employee/{employeeId}": {
+            "get": {
+                "tags": ["Card"],
+                "summary": "Get cards assigned to employee",
+                "description": "Returns all cards assigned to a specific employee.",
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Employee cards",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cards": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "createdAt": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "number"
+                                        },
+                                        "offset": {
+                                            "type": "number"
+                                        },
+                                        "limit": {
+                                            "type": "number"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/{cardId}": {
+            "get": {
+                "tags": ["Card"],
+                "summary": "Get card by ID",
+                "description": "Returns a single card with assigned employee and metadata.",
+                "parameters": [
+                    {
+                        "name": "cardId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "123e4567-e89b-12d3-a456-426614174000"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Card data",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "key": {
+                                            "type": "string"
+                                        },
+                                        "employee": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "firstName": {
+                                                    "type": "string"
+                                                },
+                                                "lastName": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": ["Card"],
+                "summary": "Delete card",
+                "description": "Deletes a card by its ID.",
+                "parameters": [
+                    {
+                        "name": "cardId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "123e4567-e89b-12d3-a456-426614174000"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Card deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Card deleted successfully."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/create": {
+            "post": {
+                "tags": ["Card Reader"],
+                "summary": "Create a new card reader",
+                "description": "Creates a new card reader and stores it in the system.",
+                "responses": {
+                    "200": {
+                        "description": "Card reader created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "type": {
+                                            "type": "string"
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "deletedAt": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "nullable": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Created"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["name", "type"],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Wejście główne"
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "enum": ["ENTRY", "EXIT", "BOTH"],
+                                        "example": "ENTRY"
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "nullable": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/list": {
+            "get": {
+                "tags": ["Card Reader"],
+                "summary": "Get all card readers",
+                "description": "Returns a list of all card readers in the system.",
+                "responses": {
+                    "200": {
+                        "description": "List of card readers",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "readers": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "type": {
+                                                        "type": "string",
+                                                        "enum": ["ENTRY", "EXIT", "BOTH"]
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    },
+                                                    "createdAt": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "number"
+                                        },
+                                        "offset": {
+                                            "type": "number"
+                                        },
+                                        "limit": {
+                                            "type": "number"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/{readerId}": {
+            "get": {
+                "tags": ["Card Reader"],
+                "summary": "Get card reader by ID",
+                "description": "Fetches details of a specific card reader by its ID.",
+                "parameters": [
+                    {
+                        "name": "readerId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "b9220257-51ac-4973-926a-96a42d0c7a47"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Card reader details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "type": {
+                                            "type": "string",
+                                            "enum": ["ENTRY", "EXIT", "BOTH"]
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": ["Card Reader"],
+                "summary": "Delete card reader",
+                "description": "Marks the card reader as deleted in the system.",
+                "parameters": [
+                    {
+                        "name": "readerId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "b9220257-51ac-4973-926a-96a42d0c7a47"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Card reader deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Card reader deleted successfully."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/{id}": {
+            "get": {
+                "tags": ["Employee"],
+                "summary": "Get one employee",
+                "description": "Returns full employee details by ID, including cards, leaves, employment records, and preferred hours.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Employee details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "firstName": {
+                                            "type": "string"
+                                        },
+                                        "middleName": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "lastName": {
+                                            "type": "string"
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "cards": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "leaves": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "hours": {
+                                                        "type": "number"
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "employmentRecords": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "startDate": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "endDate": {
+                                                        "type": "string",
+                                                        "format": "date",
+                                                        "nullable": true
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    },
+                                                    "employmentType": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "workingHours": {
+                                                                "type": "number"
+                                                            },
+                                                            "metadata": {
+                                                                "type": "object",
+                                                                "nullable": true
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "preferredWorkingHours": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "startDate": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "endDate": {
+                                                        "type": "string",
+                                                        "format": "date",
+                                                        "nullable": true
+                                                    },
+                                                    "startTime": {
+                                                        "type": "string",
+                                                        "example": "08:00"
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": ["Workday adjustment"],
+                "summary": "Delete workday adjustment",
+                "description": "Removes a specific workday adjustment by ID.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "d7dcb4f2-324e-4970-baaa-dde0a5a9f0f2"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Adjustment deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Adjustment deleted successfully"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/employment-type": {
+            "post": {
+                "tags": ["Employment"],
+                "summary": "Create new employment type",
+                "description": "Creates a new employment type with defined working hours and optional metadata.",
+                "responses": {
+                    "201": {
+                        "description": "Employment type created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "workingHours": {
+                                            "type": "number"
+                                        },
+                                        "breakTimeMinutes": {
+                                            "type": "number"
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["name", "workingHours", "breakTimeMinutes"],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Pełny etat"
+                                    },
+                                    "workingHours": {
+                                        "type": "number",
+                                        "example": 8
+                                    },
+                                    "breakTimeMinutes": {
+                                        "type": "number",
+                                        "example": 30
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "example": {
+                                            "note": "dla programistów"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/employment-types": {
+            "get": {
+                "tags": ["Employment"],
+                "summary": "Get all employment types",
+                "description": "",
+                "responses": {
+                    "200": {
+                        "description": "List of employment types",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "employmentTypes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "workingHours": {
+                                                        "type": "number"
+                                                    },
+                                                    "breakTimeMinutes": {
+                                                        "type": "number"
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    },
+                                                    "createdAt": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "updatedAt": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "number"
+                                        },
+                                        "offset": {
+                                            "type": "number"
+                                        },
+                                        "limit": {
+                                            "type": "number"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/employment-types/{employmentTypeId}": {
+            "get": {
+                "tags": ["Employment"],
+                "summary": "Get employment type by ID",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "employmentTypeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "c4208f0b-ffb6-4d92-aace-f5bbf65fba32"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Employment type details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "workingHours": {
+                                            "type": "number"
+                                        },
+                                        "breakTimeMinutes": {
+                                            "type": "number"
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/assign-employment": {
+            "post": {
+                "tags": ["Employment"],
+                "summary": "Assign employment type to employee",
+                "description": "",
+                "responses": {
+                    "201": {
+                        "description": "Employment assigned",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "employmentType": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "workingHours": {
+                                                    "type": "number"
+                                                },
+                                                "breakTimeMinutes": {
+                                                    "type": "number"
+                                                },
+                                                "metadata": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                },
+                                                "createdAt": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "updatedAt": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                }
+                                            }
+                                        },
+                                        "employee": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "firstName": {
+                                                    "type": "string"
+                                                },
+                                                "lastName": {
+                                                    "type": "string"
+                                                },
+                                                "metadata": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                }
+                                            }
+                                        },
+                                        "startDate": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "endDate": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "nullable": true
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["employeeId", "employmentTypeId", "startDate"],
+                                "properties": {
+                                    "employeeId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "employmentTypeId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "startDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-04-01"
+                                    },
+                                    "endDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "nullable": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/employee-employment/{employeeId}": {
+            "get": {
+                "tags": ["Employment"],
+                "summary": "Get employee's employment records",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "9d149849-861c-4c34-bb07-27546c9a6a40"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Employee employment history",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "employmentType": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "workingHours": {
+                                                    "type": "number"
+                                                },
+                                                "breakTimeMinutes": {
+                                                    "type": "number"
+                                                },
+                                                "metadata": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                },
+                                                "createdAt": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "updatedAt": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                }
+                                            }
+                                        },
+                                        "employee": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "firstName": {
+                                                    "type": "string"
+                                                },
+                                                "lastName": {
+                                                    "type": "string"
+                                                },
+                                                "metadata": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                }
+                                            }
+                                        },
+                                        "startDate": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "endDate": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "nullable": true
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/preferred-working-hours": {
+            "post": {
+                "tags": ["Employment"],
+                "summary": "Set preferred working hours",
+                "description": "",
+                "responses": {
+                    "201": {
+                        "description": "Preferred hours set",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "startTime": {
+                                            "type": "string"
+                                        },
+                                        "startDate": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "endDate": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "nullable": true
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "employee": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "firstName": {
+                                                    "type": "string"
+                                                },
+                                                "lastName": {
+                                                    "type": "string"
+                                                },
+                                                "metadata": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                }
+                                            }
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["employeeId", "startTime", "startDate"],
+                                "properties": {
+                                    "employeeId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "startTime": {
+                                        "type": "string",
+                                        "example": "08:00"
+                                    },
+                                    "startDate": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "endDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "nullable": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/preferred-working-hours/{employeeId}": {
+            "get": {
+                "tags": ["Employment"],
+                "summary": "Get employee's preferred working hours",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "example": "17392cc9-30f1-4e5c-b0d2-3ebf06dc1698"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Preferred working hours",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "startTime": {
+                                            "type": "string"
+                                        },
+                                        "startDate": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "endDate": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "nullable": true
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "employee": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "firstName": {
+                                                    "type": "string"
+                                                },
+                                                "lastName": {
+                                                    "type": "string"
+                                                },
+                                                "metadata": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                }
+                                            }
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/{year}": {
+            "get": {
+                "tags": ["Holiday"],
+                "summary": "Get holidays for a given year",
+                "description": "Returns a list of holidays defined for a specific year.",
+                "parameters": [
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "type": "integer",
+                        "example": 2025,
+                        "description": "The year for which holidays are returned"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of holidays for the year",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "nullable": true
+                                            },
+                                            "name": {
+                                                "type": "string",
+                                                "example": "Nowy Rok"
+                                            },
+                                            "date": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "example": "2025-01-01"
+                                            },
+                                            "isFixed": {
+                                                "type": "boolean",
+                                                "example": true
+                                            },
+                                            "createdAt": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "nullable": true
+                                            },
+                                            "updatedAt": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "nullable": true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/add": {
+            "post": {
+                "tags": ["Holiday"],
+                "summary": "Add a new holiday",
+                "description": "Adds a new holiday to the calendar. Used to define non-working days.",
+                "responses": {
+                    "201": {
+                        "description": "Holiday successfully added",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "name": {
+                                            "type": "string",
+                                            "example": "Boże Narodzenie"
+                                        },
+                                        "isFixed": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "date": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "example": "2025-12-25"
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["name", "date", "isFixed"],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Boże Narodzenie"
+                                    },
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-12-25"
+                                    },
+                                    "isFixed": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/remaining/{employeeId}": {
+            "get": {
+                "tags": ["Leave"],
+                "summary": "Get remaining leave hours for an employee",
+                "description": "Returns how many leave hours the employee has used and how many are left.",
+                "parameters": [
+                    {
+                        "name": "employeeId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "88dc2853-1144-4cd0-81fb-6b91c09c7cbe"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Remaining leave data",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "usedHours": {
+                                            "type": "number",
+                                            "example": 16
+                                        },
+                                        "remainingHours": {
+                                            "type": "number",
+                                            "example": 104
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/{leaveId}": {
+            "get": {
+                "tags": ["Leave"],
+                "summary": "Get leave by ID",
+                "description": "Returns the details of a specific leave.",
+                "parameters": [
+                    {
+                        "name": "leaveId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "d841a3e0-1cde-4e45-bd9c-999d25e6ed94"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Leave record details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "date": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "hours": {
+                                            "type": "number"
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "employee": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "firstName": {
+                                                    "type": "string"
+                                                },
+                                                "lastName": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": ["Leave"],
+                "summary": "Delete a leave record",
+                "description": "Removes a specific leave from the system.",
+                "parameters": [
+                    {
+                        "name": "leaveId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "fae98f54-eabb-4a53-b0e9-768de962fe3a"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Leave successfully removed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Leave removed successfully"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": ["Leave"],
+                "summary": "Update a leave record",
+                "description": "Updates the date, hours, or metadata of a leave.",
+                "parameters": [
+                    {
+                        "name": "leaveId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "be21f6e6-89c6-4e0f-b24f-3b1749ae3e7d"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Leave updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "date": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "hours": {
+                                            "type": "number"
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "employee": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "firstName": {
+                                                    "type": "string"
+                                                },
+                                                "lastName": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-06-20"
+                                    },
+                                    "hours": {
+                                        "type": "number",
+                                        "example": 4
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "nullable": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/summary": {
+            "get": {
+                "tags": ["Statistics"],
+                "summary": "Get summary statistics",
+                "description": "Returns an overview of system statistics including employee count, attendance count, active cards, and attendance days.",
+                "responses": {
+                    "200": {
+                        "description": "System summary data",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "employeeCount": {
+                                            "type": "number",
+                                            "example": 42
+                                        },
+                                        "attendanceCount": {
+                                            "type": "number",
+                                            "example": 1053
+                                        },
+                                        "activeCardsCount": {
+                                            "type": "number",
+                                            "example": 37
+                                        },
+                                        "daysWithAttendance": {
+                                            "type": "number",
+                                            "example": 25
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/attendance-chart-data": {
+            "get": {
+                "tags": ["Statistics"],
+                "summary": "Get attendance chart data",
+                "description": "Returns a list of labels (e.g., dates) and attendance counts for charting purposes.",
+                "responses": {
+                    "200": {
+                        "description": "Chart data for attendance",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "labels": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "example": ["2025-04-01", "2025-04-02", "2025-04-03"]
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "number"
+                                            },
+                                            "example": [10, 15, 8]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/me": {
+            "get": {
+                "tags": ["User"],
+                "summary": "Get current user",
+                "description": "Returns details of the currently authenticated user.",
+                "responses": {
+                    "200": {
+                        "description": "User data retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "example": "c762a442-38d6-4f4c-b2cf-c34f52dfd088"
+                                        },
+                                        "email": {
+                                            "type": "string",
+                                            "example": "admin@example.com"
+                                        },
+                                        "role": {
+                                            "type": "string",
+                                            "example": "admin"
+                                        },
+                                        "username": {
+                                            "type": "string",
+                                            "example": "adminuser"
+                                        },
+                                        "isActive": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "example": "2024-01-10T12:30:45.000Z"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "example": "2024-04-28T08:22:10.000Z"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/me/update": {
+            "put": {
+                "tags": ["User"],
+                "summary": "Update current user",
+                "description": "Allows the currently authenticated user to update their own account details.",
+                "responses": {
+                    "200": {
+                        "description": "User updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "example": "c762a442-38d6-4f4c-b2cf-c34f52dfd088"
+                                        },
+                                        "email": {
+                                            "type": "string",
+                                            "example": "newemail@example.com"
+                                        },
+                                        "role": {
+                                            "type": "string",
+                                            "example": "admin"
+                                        },
+                                        "username": {
+                                            "type": "string",
+                                            "example": "newUsername"
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "example": "2024-01-10T12:30:45.000Z"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "example": "2025-04-29T09:45:00.000Z"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "username": {
+                                        "type": "string",
+                                        "example": "newUsername"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "example": "newemail@example.com"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/{year}/{month}": {
+            "get": {
+                "tags": ["Workday adjustment"],
+                "summary": "Get workday adjustments by year and month",
+                "description": "Returns adjustments for the given year and month.",
+                "parameters": [
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "type": "number",
+                        "example": 2025
+                    },
+                    {
+                        "name": "month",
+                        "in": "path",
+                        "required": true,
+                        "type": "number",
+                        "example": 5
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of adjustments for the month",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            },
+                                            "date": {
+                                                "type": "string",
+                                                "format": "date"
+                                            },
+                                            "time": {
+                                                "type": "string"
+                                            },
+                                            "type": {
+                                                "type": "string"
+                                            },
+                                            "reason": {
+                                                "type": "string",
+                                                "nullable": true
+                                            },
+                                            "metadata": {
+                                                "type": "object",
+                                                "nullable": true
+                                            },
+                                            "createdAt": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            },
+                                            "updatedAt": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/{adjustmentId}": {
+            "get": {
+                "tags": ["Workday adjustment"],
+                "summary": "Get workday adjustment by ID",
+                "description": "Fetch details of a specific workday adjustment.",
+                "parameters": [
+                    {
+                        "name": "adjustmentId",
+                        "in": "path",
+                        "required": true,
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "d7dcb4f2-324e-4970-baaa-dde0a5a9f0f2"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Adjustment details retrieved",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "date": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "time": {
+                                            "type": "string"
+                                        },
+                                        "type": {
+                                            "type": "string"
+                                        },
+                                        "reason": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "createdAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updatedAt": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

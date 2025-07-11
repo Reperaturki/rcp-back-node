@@ -1,0 +1,517 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const AttendanceController_1 = require("./controllers/AttendanceController");
+const isAdmin_1 = require("../../middlewares/isAdmin");
+const authMiddleware_1 = require("../../middlewares/authMiddleware");
+const isAdminOrReader_1 = require("../../middlewares/isAdminOrReader");
+const router = (0, express_1.Router)();
+router.post("/read", 
+/*
+#swagger.tags = ['Attendance']
+#swagger.summary = 'Registers an attendance by reading card data'
+#swagger.description = 'Endpoint to save a card reading from a specific reader. Used for calculating attendance and working hours.'
+#swagger.path = '/attendance/read',
+#swagger.parameters['x-reader-id'] = {
+  in: 'header',
+  description: 'UUID of the reader making the request',
+  type: 'string',
+  example: 'b9220257-51ac-4973-926a-96a42d0c7a47'
+}
+#swagger.requestBody = {
+  required: true,
+  content: {
+    "application/json": {
+      schema: {
+        type: "object",
+        properties: {
+          cardKey: { type: "string", example: "123" },
+          readerId: { type: "string", format: "uuid", example: "b9220257-51ac-4973-926a-96a42d0c7a47" },
+          dateTimeRead: { type: "integer", format: "timestamp", example: 1714321231231 }
+        },
+        required: ["cardKey", "readerId", "dateTimeRead"]
+      }
+    }
+  }
+}
+#swagger.responses[201] = {
+  description: 'Attendance successfully registered',
+  content: {
+    "application/json": {
+      schema: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid", example: "8df4c8b6-bb62-4b2a-9a1e-39c99132c0de" },
+          timestamp: { type: "integer", example: 1714321231231 },
+          card: {
+            type: "object",
+            properties: {
+              id: { type: "string", format: "uuid" },
+              key: { type: "string" },
+              metadata: { type: "object" }
+            }
+          },
+          reader: {
+            type: "object",
+            properties: {
+              id: { type: "string", format: "uuid" },
+              name: { type: "string" },
+              type: { type: "string", enum: ["ENTRY", "EXIT", "BOTH"] },
+              metadata: { type: "object" }
+            }
+          },
+          employee: {
+            type: "object",
+            nullable: true,
+            properties: {
+              id: { type: "string", format: "uuid" },
+              firstName: { type: "string" },
+              lastName: { type: "string" },
+              metadata: { type: "object" }
+            }
+          },
+          metadata: { type: "object" }
+        }
+      }
+    }
+  }
+}
+  */
+isAdminOrReader_1.isAdminOrReader, AttendanceController_1.AttendanceController.registerAttendance);
+router.delete("/:attendanceId", authMiddleware_1.isAuthenticated, isAdmin_1.isAdmin, AttendanceController_1.AttendanceController.deleteAttendance);
+router.get("/monthly/:employeeId/:year/:month", 
+/*
+  #swagger.tags = ['Attendance']
+  #swagger.summary = "Get employee's monthly attendance"
+  #swagger.description = "Used to display data about monthly attendance of the employee"
+  #swagger.path = "/attendance/monthly/{employeeId}/{year}/{month}"
+  #swagger.parameters["employeeId"] = {
+    in: "path",
+    type: "string",
+    required: true,
+    example: "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+  }
+  #swagger.parameters["year"] = {
+    in: "path",
+    type: "number",
+    required: true,
+    example: 2025
+  }
+  #swagger.parameters["month"] = {
+    in: "path",
+    type: "number",
+    required: true,
+    example: 4
+  }
+  #swagger.parameters["limit"] = {
+    in: "query", required: false, type: "number", example: 100
+  }
+  #swagger.parameters["offset"] = {
+    in: "query", required: false, type: "number", example: 0
+  }
+  #swagger.parameters["orderBy"] = {
+    in: "query", required: false, type: "string", example: "timestamp"
+  }
+  #swagger.parameters["sort"] = {
+    in: "query", required: false, type: "string", enum: ["asc", "desc"], example: "desc"
+  }
+  #swagger.responses[200] = {
+    description: "Successful response",
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            attendances: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "string", format: "uuid" },
+                  timestamp: { type: "string", format: "date-time" },
+                  card: {
+                    type: "object",
+                    properties: {
+                      id: { type: "string", format: "uuid" },
+                      key: { type: "string" },
+                      metadata: { type: "object", nullable: true }
+                    }
+                  },
+                  reader: {
+                    type: "object",
+                    properties: {
+                      id: { type: "string", format: "uuid" },
+                      name: { type: "string" },
+                      type: { type: "string" },
+                      metadata: { type: "object", nullable: true }
+                    }
+                  },
+                  metadata: { type: "object", nullable: true }
+                }
+              }
+            },
+            count: { type: "number", example: 123 },
+            offset: { type: "number", example: 0 },
+            limit: { type: "number", example: 100 }
+          }
+        }
+      }
+    }
+  }
+*/
+authMiddleware_1.isAuthenticated, isAdmin_1.isAdmin, AttendanceController_1.AttendanceController.getMonthlyAttendanceForEmployee);
+router.get("/work-hours/:employeeId/:date", 
+/*
+  #swagger.tags = ['Attendance']
+  #swagger.summary = 'Get employee worked hours for the day'
+  #swagger.description = 'Used mainly by card readers to display information to employee about his day at work.'
+  #swagger.path = '/attendance/work-hours/{employeeId}/{date}'
+  #swagger.parameters['x-reader-id'] = {
+    in: 'header',
+    description: 'UUID of the reader making the request',
+    type: 'string',
+    example: 'b9220257-51ac-4973-926a-96a42d0c7a47'
+  }
+  #swagger.parameters['employeeId'] = {
+    in: 'path',
+    type: 'string',
+    required: true,
+    example: 'e9bed270-80fc-4420-8dfe-192e4f92fe47'
+  }
+  #swagger.parameters['date'] = {
+    in: 'path',
+    type: 'string',
+    required: true,
+    example: '2025-04-30'
+  }
+  #swagger.responses[200] = {
+    description: 'Successful response',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            entry: {type: "string", example: "08:00"},
+            exit: {type: "string", example: "16:18"},
+            hoursWorked: {type: "number", example: 8},
+            minutesWorked: {type: "number", example: 15},
+            shortBreakMinutes: {type: "number", example: 3},
+            missingMinutes: {type: "number", example: 0},
+            projectedExitTime: {
+              type: "string",
+              example: "16:18",
+              description: "If employee reads Exit before making the daily norm, this will show him the estimated time he should leave, in order to fulfill the daily working norm."
+            },
+            normStatus: {type: "string", example: "Norma spełniona"},
+            normMessage: {type: "string", example: "Etat 8h"},
+            adjustedEndTime: {type: "string", example: "Norma spełniona co do joty"}
+          }
+        }
+      }
+    }
+  }
+*/
+isAdminOrReader_1.isAdminOrReader, AttendanceController_1.AttendanceController.getWorkHours);
+router.get("/daily-norm/:employeeId/:date", 
+/*
+  #swagger.tags = ['Attendance']
+  #swagger.summary = 'Get employee daily norm for the day'
+  #swagger.description = 'Used maily by card reader to display information to employee about how much work does he has that day'
+  #swagger.path = '/attendance/daily-norm/{employeeId}/{date}'
+  #swagger.parameters['x-reader-id'] = {
+    in: 'header',
+    description: 'UUID of the reader making the request',
+    type: 'string',
+    example: 'b9220257-51ac-4973-926a-96a42d0c7a47'
+  }
+  #swagger.parameters['employeeId'] = {
+    in: 'path',
+    type: 'string',
+    required: true,
+    example: 'e9bed270-80fc-4420-8dfe-192e4f92fe47'
+  }
+  #swagger.parameters['date'] = {
+    in: 'path',
+    type: 'string',
+    required: true,
+    example: '2025-04-30'
+  }
+  #swagger.responses[200] = {
+    description: 'Successful response',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            requiredMinutes: {type: 'number', example: 0},
+            requiredHours: {type: "number", example: 6},
+            adjustedStartTime: {type: "string", example: "08:00", description: "Estimated start time, based on preferred start time of the employee, and different day adjustments"},
+            adjustedEndTime: {type: "string", example: "14:00", description: "Estimated end time, based on preferred start time and employment type hours of the employee, also different day adjustments"},
+            isHoliday: {type: "boolean", example: false},
+            isWeekend: {type: "boolean", example: false},
+            totalLeaveMinutes: {type: "number", example: 120, description: "Leave minutes assigned to employee for the date"}
+          }
+        }
+      }
+    }
+  }
+*/
+isAdminOrReader_1.isAdminOrReader, AttendanceController_1.AttendanceController.calculateDailyNorm);
+router.get("/monthly-norm/:employeeId/:year/:month", 
+/*
+#swagger.tags = ['Attendance']
+#swagger.summary = "Get monthly norm for employee"
+#swagger.description = "Returns expected working time for each day of the month, considering holidays, leaves, and special adjustments."
+#swagger.parameters["employeeId"] = {
+  in: "path", required: true, type: "string", example: "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+}
+#swagger.parameters["year"] = {
+  in: "path", required: true, type: "number", example: 2025
+}
+#swagger.parameters["month"] = {
+  in: "path", required: true, type: "number", example: 4
+}
+#swagger.responses[200] = {
+  description: "Successful response",
+  content: {
+    "application/json": {
+      schema: {
+        type: "object",
+        properties: {
+          requiredMonthlyHours: { type: "number", example: 160 },
+          requiredMonthlyMinutes: { type: "number", example: 0 },
+          days: {
+            type: "object",
+            additionalProperties: {
+              type: "object",
+              properties: {
+                day: { type: "number", example: 1 },
+                type: { type: "string", example: "Workday" },
+                requiredMinutes: { type: "number", example: 480 },
+                requiredHours: { type: "string", example: "8.00" },
+                leaveMinutes: { type: "number", example: 0 },
+                adjustment: {
+                  type: "object",
+                  nullable: true,
+                  properties: {
+                    type: { type: "string", example: "LATE_START" },
+                    time: { type: "string", example: "10:00" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+*/
+authMiddleware_1.isAuthenticated, isAdmin_1.isAdmin, AttendanceController_1.AttendanceController.getMonthlyNorm);
+router.get("/monthly-report/:employeeId/:year/:month", 
+/*
+#swagger.tags = ['Attendance']
+#swagger.summary = "Get full monthly attendance report"
+#swagger.description = "Returns a detailed summary of the employee's attendance for the specified month."
+#swagger.parameters["employeeId"] = {
+  in: "path", required: true, type: "string"
+}
+#swagger.parameters["year"] = {
+  in: "path", required: true, type: "number"
+}
+#swagger.parameters["month"] = {
+  in: "path", required: true, type: "number"
+}
+#swagger.parameters['x-reader-id'] = {
+  in: 'header',
+  description: 'UUID of the reader making the request',
+  type: 'string',
+  example: 'b9220257-51ac-4973-926a-96a42d0c7a47'
+}
+#swagger.responses[200] = {
+  description: "Report data with statistics",
+  content: {
+    "application/json": {
+      schema: {
+        type: "object",
+        properties: {
+          reportData: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                date: { type: "string", example: "01.04.2025" },
+                type: { type: "string", example: "Workday" },
+                requiredHours: { type: "number", example: 8 },
+                requiredMinutes: { type: "number", example: 0 },
+                workedHours: { type: "number", example: 7 },
+                workedMinutes: { type: "number", example: 30 },
+                shortBreakTime: { type: "number", example: "0" },
+                startTime: { type: "string", example: "08:05" },
+                endTime: { type: "string", example: "15:35" }
+              }
+            }
+          },
+          totalWorkedHours: { type: "number", example: 160 },
+          totalWorkedMinutes: { type: "number", example: 0 },
+          requiredMonthlyHours: { type: "number", example: 160 },
+          requiredMonthlyMinutes: { type: "number", example: 0 },
+          totalDeficitHours: { type: "number", example: 0 },
+          totalDeficitMinutes: { type: "number", example: 0 },
+          overtimeWeekdaysHours: { type: "number", example: 2 },
+          overtimeWeekdaysMinutes: { type: "number", example: 30 },
+          overtimeSaturdaysHours: { type: "number", example: 4 },
+          overtimeSaturdaysMinutes: { type: "number", example: 0 },
+          finalOvertimeHours: { type: "number", example: 4 },
+          finalOvertimeMinutes: { type: "number", example: 0 },
+          missingNormHours: { type: "number", example: 0 },
+          missingNormMinutes: { type: "number", example: 0 }
+        }
+      }
+    }
+  }
+}
+*/
+isAdminOrReader_1.isAdminOrReader, AttendanceController_1.AttendanceController.generateMonthlyReport);
+router.get("/monthly-report/csv/:employeeId/:year/:month", 
+/*
+#swagger.tags = ['Attendance']
+#swagger.summary = "Download monthly CSV report"
+#swagger.description = "Returns a CSV stream for employee's monthly attendance."
+#swagger.produces = ["text/csv"]
+#swagger.parameters["employeeId"] = {
+  in: "path", required: true, type: "string"
+}
+#swagger.parameters["year"] = {
+  in: "path", required: true, type: "number"
+}
+#swagger.parameters["month"] = {
+  in: "path", required: true, type: "number"
+}
+#swagger.responses[200] = {
+  description: "CSV report stream",
+  content: {
+    "text/csv": {
+      schema: { type: "string", format: "binary" }
+    }
+  }
+}
+*/
+authMiddleware_1.isAuthenticated, isAdmin_1.isAdmin, AttendanceController_1.AttendanceController.downloadMonthlyCsvReport);
+router.get("/monthly-report/pdf/:employeeId/:year/:month", 
+/*
+#swagger.tags = ['Attendance']
+#swagger.summary = "Download monthly PDF report"
+#swagger.description = "Returns a PDF stream with employee's attendance report for printing or preview."
+#swagger.produces = ["application/pdf"]
+#swagger.parameters["employeeId"] = {
+  in: "path", required: true, type: "string"
+}
+#swagger.parameters["year"] = {
+  in: "path", required: true, type: "number"
+}
+#swagger.parameters["month"] = {
+  in: "path", required: true, type: "number"
+}
+#swagger.responses[200] = {
+  description: "PDF report stream",
+  content: {
+    "application/pdf": {
+      schema: { type: "string", format: "binary" }
+    }
+  }
+}
+*/
+authMiddleware_1.isAuthenticated, isAdmin_1.isAdmin, AttendanceController_1.AttendanceController.downloadMonthlyPdfReport);
+router.get("/unregistered", 
+/*
+#swagger.tags = ['Attendance']
+#swagger.summary = "Get unregistered card reads"
+#swagger.description = "Returns card reads which failed due to missing card or employee, stored temporarily in Redis."
+#swagger.responses[200] = {
+  description: "List of unregistered card reads",
+  content: {
+    "application/json": {
+      schema: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            cardKey: { type: "string", example: "ABC123" },
+            readerId: { type: "string", format: "uuid" },
+            timestamp: { type: "number", example: 1714321231231 },
+            reason: { type: "string", example: "Card not assigned to any employee" }
+          }
+        }
+      }
+    }
+  }
+}
+*/
+authMiddleware_1.isAuthenticated, isAdmin_1.isAdmin, AttendanceController_1.AttendanceController.getUnregisteredCardReads);
+router.get("/:employeeId", 
+/*
+#swagger.tags = ['Attendance']
+#swagger.summary = "Get all attendance records for an employee"
+#swagger.description = "Returns all attendance records for an employee, paginated and optionally sorted."
+#swagger.parameters["employeeId"] = {
+  in: "path", required: true, type: "string"
+}
+#swagger.parameters["limit"] = {
+  in: "query", required: false, type: "number", example: 100
+}
+#swagger.parameters["offset"] = {
+  in: "query", required: false, type: "number", example: 0
+}
+#swagger.parameters["orderBy"] = {
+  in: "query", required: false, type: "string", example: "timestamp"
+}
+#swagger.parameters["sort"] = {
+  in: "query", required: false, type: "string", enum: ["asc", "desc"], example: "desc"
+}
+#swagger.responses[200] = {
+  description: "Paginated attendance list",
+  content: {
+    "application/json": {
+      schema: {
+        type: "object",
+        properties: {
+          attendances: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                timestamp: { type: "string", format: "date-time" },
+                card: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string" },
+                    key: { type: "string" },
+                    metadata: { type: "object", nullable: true }
+                  }
+                },
+                reader: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string" },
+                    name: { type: "string" },
+                    type: { type: "string" },
+                    metadata: { type: "object", nullable: true }
+                  }
+                },
+                metadata: { type: "object", nullable: true }
+              }
+            }
+          },
+          count: { type: "number", example: 200 },
+          offset: { type: "number", example: 0 },
+          limit: { type: "number", example: 100 }
+        }
+      }
+    }
+  }
+}
+*/
+authMiddleware_1.isAuthenticated, isAdmin_1.isAdmin, AttendanceController_1.AttendanceController.getAttendance);
+exports.default = router;

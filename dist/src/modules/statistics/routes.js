@@ -1,0 +1,60 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const isAdmin_1 = require("../../middlewares/isAdmin");
+const authMiddleware_1 = require("../../middlewares/authMiddleware");
+const StatisticsController_1 = require("./controllers/StatisticsController");
+const router = (0, express_1.Router)();
+router.get("/summary", 
+/*
+#swagger.tags = ['Statistics']
+#swagger.summary = 'Get summary statistics'
+#swagger.description = 'Returns an overview of system statistics including employee count, attendance count, active cards, and attendance days.'
+#swagger.responses[200] = {
+  description: 'System summary data',
+  content: {
+    "application/json": {
+      schema: {
+        type: "object",
+        properties: {
+          employeeCount: { type: "number", example: 42 },
+          attendanceCount: { type: "number", example: 1053 },
+          activeCardsCount: { type: "number", example: 37 },
+          daysWithAttendance: { type: "number", example: 25 }
+        }
+      }
+    }
+  }
+}
+*/
+authMiddleware_1.isAuthenticated, isAdmin_1.isAdmin, StatisticsController_1.StatisticsController.getSummary);
+router.get("/attendance-chart-data", 
+/*
+#swagger.tags = ['Statistics']
+#swagger.summary = 'Get attendance chart data'
+#swagger.description = 'Returns a list of labels (e.g., dates) and attendance counts for charting purposes.'
+#swagger.responses[200] = {
+  description: 'Chart data for attendance',
+  content: {
+    "application/json": {
+      schema: {
+        type: "object",
+        properties: {
+          labels: {
+            type: "array",
+            items: { type: "string" },
+            example: ["2025-04-01", "2025-04-02", "2025-04-03"]
+          },
+          data: {
+            type: "array",
+            items: { type: "number" },
+            example: [10, 15, 8]
+          }
+        }
+      }
+    }
+  }
+}
+*/
+authMiddleware_1.isAuthenticated, isAdmin_1.isAdmin, StatisticsController_1.StatisticsController.getAttendanceChartData);
+exports.default = router;

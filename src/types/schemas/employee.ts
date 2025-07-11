@@ -1,0 +1,54 @@
+import { z } from "zod";
+
+export const GetAllEmployeesSchema = z.object({
+  limit: z
+    .string()
+    .optional()
+    .transform((val) => (val !== undefined ? Number(val) : undefined))
+    .pipe(
+      z.number().min(50, "Minimal limit is 50").max(200, "Maximal limit is 200")
+    )
+    .optional(),
+
+  offset: z
+    .string()
+    .optional()
+    .transform((val) => (val !== undefined ? Number(val) : undefined))
+    .pipe(z.number().min(0, "Minimal offset is 0"))
+    .optional(),
+  orderBy: z.string().optional(),
+  sort: z.string().optional(),
+});
+
+export type GetAllEmployeesRequest = z.infer<typeof GetAllEmployeesSchema>;
+
+export const GetOneEmployeeSchema = z.object({
+  id: z.string().uuid("Employee ID must be UUID"),
+});
+
+export type GetOneEmployeeRequest = z.infer<typeof GetOneEmployeeSchema>;
+
+export const CreateEmployeeSchema = z.object({
+  firstName: z.string().min(2, "Firts name is required"),
+  middleName: z.string().nullable(),
+  lastName: z.string().min(2, "Last name is required"),
+});
+
+export type CreateEmployeeRequest = z.infer<typeof CreateEmployeeSchema>;
+
+export const UpdateEmployeeSchema = z.object({
+  employeeId: z
+    .string({ message: "Employee ID is required" })
+    .uuid("Employee ID must be UUID"),
+  firstName: z.string().min(2, "Firts name is required"),
+  middleName: z.string().nullable(),
+  lastName: z.string().min(2, "Last name is required"),
+});
+
+export type UpdateEmployeeRequest = z.infer<typeof UpdateEmployeeSchema>;
+
+export const DeleteEmployeeSchema = z.object({
+  id: z.string().uuid("Employee ID must be UUID"),
+});
+
+export type DeleteEmployeeRequest = z.infer<typeof DeleteEmployeeSchema>;
