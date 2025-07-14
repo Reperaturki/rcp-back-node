@@ -171,5 +171,18 @@ class AttendanceController {
             }
         });
     }
+    static getAttendanceForDate(req, res, next) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                const validateData = attendance_1.GetAttendanceForDateSchema.parse(req.query);
+                const attendances = yield AttendanceService_1.AttendanceService.getAttendanceForDate(validateData.date);
+                res.status(200).json(attendances);
+            }
+            catch (e) {
+                next(e);
+                return;
+            }
+        });
+    }
 }
 exports.AttendanceController = AttendanceController;

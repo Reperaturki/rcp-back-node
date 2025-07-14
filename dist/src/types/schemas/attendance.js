@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GenerateMonthlyReportSchema = exports.GetMonthlySummarySchema = exports.GetMonthlyNormSchema = exports.CalculateDaliyNormSchema = exports.CalculateWorkHoursSchema = exports.GetMonthlyAttendanceForEmployeeSchema = exports.GetAttendanceSchema = exports.DeleteAttendanceSchema = exports.RegisterAttendanceSchema = void 0;
+exports.GetAttendanceForDateSchema = exports.GenerateMonthlyReportSchema = exports.GetMonthlySummarySchema = exports.GetMonthlyNormSchema = exports.CalculateDaliyNormSchema = exports.CalculateWorkHoursSchema = exports.GetMonthlyAttendanceForEmployeeSchema = exports.GetAttendanceSchema = exports.DeleteAttendanceSchema = exports.RegisterAttendanceSchema = void 0;
 const zod_1 = require("zod");
 exports.RegisterAttendanceSchema = zod_1.z.object({
     cardKey: zod_1.z.string().min(1, "Card key is required"),
@@ -96,4 +96,11 @@ exports.GenerateMonthlyReportSchema = zod_1.z.object({
     month: zod_1.z
         .string()
         .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), "Invalid month format, must have two digits"),
+});
+exports.GetAttendanceForDateSchema = zod_1.z.object({
+    date: zod_1.z
+        .string({ message: "Date is required" })
+        .min(10, "Date it too short")
+        .max(10, "Date is too long")
+        .regex(new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/), "Invalid date format, expected: YYYY-MM-DD"),
 });

@@ -14,6 +14,7 @@ import {
   GetMonthlyAttendanceForEmployeeResponse,
   DownloadMonthlyReportResponse,
   GetUnregisteredCardReadsResponse,
+  GetAttendanceForDateResponse,
 } from "../../../types/models/attendance";
 import { createObjectCsvStringifier } from "csv-writer";
 import path from "path";
@@ -1634,5 +1635,65 @@ export class AttendanceService {
     parsed.sort((a, b) => b.timestamp - a.timestamp);
 
     return parsed;
+  }
+
+  static async getAttendanceForDate(
+    date: string
+  ): Promise<GetAttendanceForDateResponse> {
+    const utcStart = new Date(date + "T00:00:00.000Z");
+    const StartDate = new Date(utcStart.getTime() - 12 * 60 * 60 * 1000);
+    const EndDate = new Date(utcStart.getTime() + 38 * 60 * 60 * 1000 - 1);
+
+    const result = await Promise.allSettled([
+      prisma.attendance.findMany({
+        where: {
+          timestamp: {
+            gte: StartDate,
+            lte: EndDate,
+          },
+        },
+        select: {
+          id: true,
+          timestamp: true,
+          card: {
+            select: {
+              id: true,
+              key: true,
+              metadata: true,
+            },
+          },
+          employee: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+          reader: {
+            select: {
+              id: true,
+              name: true,
+              type: true,
+              metadata: true,
+            },
+          },
+          metadata: true,
+        },
+      }),
+    ]);
+
+    if (result[0].status === "rejected") {
+      throw new AppError(
+        ErrorNames.DATABASE_ERROR,
+        400,
+        `Error fetching attendances, promise rejected: ${result[0].reason}`
+      );
+    }
+
+    const attendances = result[0].value;
+
+    return {
+      attendances,
+    };
   }
 }

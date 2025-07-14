@@ -449,6 +449,7 @@ router.get("/unregistered",
 }
 */
 authMiddleware_1.isAuthenticated, isAdmin_1.isAdmin, AttendanceController_1.AttendanceController.getUnregisteredCardReads);
+router.get("/daily", authMiddleware_1.isAuthenticated, isAdmin_1.isAdmin, AttendanceController_1.AttendanceController.getAttendanceForDate);
 router.get("/:employeeId", 
 /*
 #swagger.tags = ['Attendance']

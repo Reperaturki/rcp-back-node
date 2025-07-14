@@ -489,6 +489,12 @@ router.get(
   AttendanceController.getUnregisteredCardReads
 );
 router.get(
+  "/daily",
+  isAuthenticated,
+  isAdmin,
+  AttendanceController.getAttendanceForDate
+);
+router.get(
   "/:employeeId",
   /*
   #swagger.tags = ['Attendance']

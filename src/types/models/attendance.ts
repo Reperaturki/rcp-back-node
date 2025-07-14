@@ -157,3 +157,27 @@ export interface GetUnregisteredCardReadsResponse {
   timestamp: number;
   reason: string;
 }
+
+export interface GetAttendanceForDateResponse {
+  attendances: {
+    id: string;
+    timestamp: Date;
+    employee: {
+      id: string;
+      firstName: string;
+      lastName: string;
+    } | null;
+    card: {
+      id: string;
+      key: string;
+      metadata?: JsonValue;
+    };
+    reader: {
+      id: string;
+      name: string;
+      type: string;
+      metadata?: JsonValue;
+    };
+    metadata?: JsonValue;
+  }[];
+}

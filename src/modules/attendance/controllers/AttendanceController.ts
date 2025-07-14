@@ -9,7 +9,9 @@ import {
   GetMonthlyNormSchema,
   GetMonthlyAttendanceForEmployeeSchema,
   GenerateMonthlyReportSchema,
+  GetAttendanceForDateSchema,
 } from "../../../types/schemas/attendance";
+import { date } from "zod";
 
 export class AttendanceController {
   static async registerAttendance(
@@ -248,6 +250,25 @@ export class AttendanceController {
 
       res.status(200).json(reads);
       return;
+    } catch (e) {
+      next(e);
+      return;
+    }
+  }
+
+  static async getAttendanceForDate(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) {
+    try {
+      const validateData = GetAttendanceForDateSchema.parse(req.query);
+
+      const attendances = await AttendanceService.getAttendanceForDate(
+        validateData.date
+      );
+
+      res.status(200).json(attendances);
     } catch (e) {
       next(e);
       return;

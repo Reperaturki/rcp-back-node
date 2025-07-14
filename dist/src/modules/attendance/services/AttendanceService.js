@@ -1197,5 +1197,56 @@ class AttendanceService {
             return parsed;
         });
     }
+    static getAttendanceForDate(date) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const utcStart = new Date(date + "T00:00:00.000Z");
+            const StartDate = new Date(utcStart.getTime() - 12 * 60 * 60 * 1000);
+            const EndDate = new Date(utcStart.getTime() + 38 * 60 * 60 * 1000 - 1);
+            const result = yield Promise.allSettled([
+                database_1.prisma.attendance.findMany({
+                    where: {
+                        timestamp: {
+                            gte: StartDate,
+                            lte: EndDate,
+                        },
+                    },
+                    select: {
+                        id: true,
+                        timestamp: true,
+                        card: {
+                            select: {
+                                id: true,
+                                key: true,
+                                metadata: true,
+                            },
+                        },
+                        employee: {
+                            select: {
+                                id: true,
+                                firstName: true,
+                                lastName: true,
+                            },
+                        },
+                        reader: {
+                            select: {
+                                id: true,
+                                name: true,
+                                type: true,
+                                metadata: true,
+                            },
+                        },
+                        metadata: true,
+                    },
+                }),
+            ]);
+            if (result[0].status === "rejected") {
+                throw new errorHandler_1.AppError(errorHandler_1.ErrorNames.DATABASE_ERROR, 400, `Error fetching attendances, promise rejected: ${result[0].reason}`);
+            }
+            const attendances = result[0].value;
+            return {
+                attendances,
+            };
+        });
+    }
 }
 exports.AttendanceService = AttendanceService;
