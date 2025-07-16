@@ -1,5 +1,5 @@
-import { JsonValue } from "@prisma/client/runtime/library";
-import { PassThrough } from "stream";
+import { JsonValue } from '@prisma/client/runtime/library';
+import { PassThrough } from 'stream';
 
 export interface RegisterAttendanceRequest {
   cardKey: string;

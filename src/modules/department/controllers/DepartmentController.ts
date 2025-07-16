@@ -1,0 +1,42 @@
+import { NextFunction, Request, Response } from 'express';
+import { DepartmentService } from '../services/DepartmentService';
+import { CreateDepartmentSchema, DeleteDepartmentSchema } from '../../../types/schemas/department';
+
+export class DepartmentController {
+  static async GetAllDepartments(req: Request, res: Response, next: NextFunction) {
+    try {
+      const departments = await DepartmentService.GetAllDepartments();
+
+      res.status(200).json(departments);
+      return;
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  static async CreateDepartment(req: Request, res: Response, next: NextFunction) {
+    try {
+      const validatedData = CreateDepartmentSchema.parse(req.body);
+
+      const newDepartment = await DepartmentService.CreateDepartment(validatedData.name);
+
+      res.status(201).json(newDepartment);
+      return;
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  static async DeleteDepartment(req: Request, res: Response, next: NextFunction) {
+    try {
+      const validatedData = DeleteDepartmentSchema.parse(req.params);
+
+      const result = await DepartmentService.DeleteDepartment(validatedData.departmentId);
+
+      res.status(201).json(result);
+      return;
+    } catch (e) {
+      next(e);
+    }
+  }
+}
