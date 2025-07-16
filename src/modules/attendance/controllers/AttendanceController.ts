@@ -10,6 +10,7 @@ import {
   GetMonthlyAttendanceForEmployeeSchema,
   GenerateMonthlyReportSchema,
   GetAttendanceForDateSchema,
+  GenerateMonthlyAttendanceListSchema,
 } from "../../../types/schemas/attendance";
 import { date } from "zod";
 
@@ -236,6 +237,37 @@ export class AttendanceController {
       return;
     } catch (error) {
       next(error);
+      return;
+    }
+  }
+
+  static async downloadMonthlyAttendanceList(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) {
+    try {
+      const validatedData = GenerateMonthlyAttendanceListSchema.parse(
+        req.params
+      );
+
+      const { fileName, stream } =
+        await AttendanceService.generateMonthlyAttendanceListPDF(
+          validatedData.employeeId,
+          parseInt(validatedData.year),
+          parseInt(validatedData.month)
+        );
+
+      res.setHeader("Content-Type", "text/pdf; charset=utf-8");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${fileName}"`
+      );
+
+      stream.pipe(res);
+      return;
+    } catch (e) {
+      next(e);
       return;
     }
   }

@@ -15,6 +15,7 @@ import {
   DownloadMonthlyReportResponse,
   GetUnregisteredCardReadsResponse,
   GetAttendanceForDateResponse,
+  DownloadMonthlyAttendanceListResponse,
 } from "../../../types/models/attendance";
 import { createObjectCsvStringifier } from "csv-writer";
 import path from "path";
@@ -1317,15 +1318,15 @@ export class AttendanceService {
                 minute: "2-digit",
                 timeZone: "Europe/Warsaw",
               }).format(attendanceRecords[0].timestamp)
-            : "N/A",
+            : "-",
         endTime:
           attendanceRecords.length >= 2
             ? new Intl.DateTimeFormat("pl-PL", {
                 hour: "2-digit",
                 minute: "2-digit",
                 timeZone: "Europe/Warsaw",
-              }).format(adjustedEndTime) || "N/A"
-            : "N/A",
+              }).format(adjustedEndTime) || "-"
+            : "-",
         leaveHours: Math.floor(leaveMinutes / 60),
         leaveMinutes: leaveMinutes % 60,
       });
@@ -1408,9 +1409,6 @@ export class AttendanceService {
 
     const missingNorm = Math.max(totalRequiredMinutes - totalWorkedMinutes, 0); // TODO: Send fix to server and check it
 
-    console.log("CZAS WYMAGFANY TOTAL: ", totalRequiredMinutes);
-    console.log("CZAS PRZEPRACOWNY TOTAL: ", totalWorkedMinutes);
-
     return {
       reportData,
       totalWorkedHours: Math.floor(totalWorkedMinutes / 60),
@@ -1482,6 +1480,12 @@ export class AttendanceService {
     );
     // const startOfMonth = new Date(`${year}-${month}-01T00:00:00.000Z`);
     const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+    const currentMonth = endOfMonth.toLocaleDateString("pl-PL", {
+      month: "long",
+    });
+    const currentYear = endOfMonth.toLocaleDateString("default", {
+      year: "numeric",
+    });
     const report = await this.generateMonthlyReport(employeeId, year, month);
     const employee = await prisma.employee.findUnique({
       where: { id: employeeId },
@@ -1523,7 +1527,11 @@ export class AttendanceService {
     doc.font("OpenSans");
 
     // **Nagłówek**
-    doc.fontSize(18).text(`Miesięczny raport czasu pracy`, { align: "center" });
+    doc
+      .fontSize(18)
+      .text(`Miesięczny raport czasu pracy\n${currentMonth} ${currentYear}`, {
+        align: "center",
+      });
     doc.moveDown();
 
     doc
@@ -1587,8 +1595,16 @@ export class AttendanceService {
           row.date,
           row.startTime,
           row.endTime,
-          row.requiredHours + "h " + row.requiredMinutes + "min",
-          row.workedHours + "h " + row.workedMinutes + "min",
+          row.requiredHours !== 0
+            ? String(row.requiredHours).padStart(2, "0") +
+              ":" +
+              String(row.requiredMinutes).padStart(2, "0")
+            : "-",
+          row.workedHours !== 0
+            ? String(row.workedHours).padStart(2, "0") +
+              ":" +
+              String(row.workedMinutes).padStart(2, "0")
+            : "-",
           row.shortBreakTime.toString(),
         ]),
       },
@@ -1596,6 +1612,110 @@ export class AttendanceService {
         prepareHeader: () => doc.font("OpenSans").fontSize(10),
         prepareRow: () => doc.font("OpenSans").fontSize(9),
         columnsSize: [80, 80, 80, 100, 100, 100], // szerokości kolumn
+        padding: [5, 5, 5, 5],
+        columnSpacing: 5,
+        divider: {
+          header: { disabled: false, width: 1, opacity: 1 },
+          horizontal: { disabled: false, width: 0.5, opacity: 0.5 },
+        },
+      }
+    );
+
+    doc.end();
+
+    return {
+      fileName: `monthly_report_${employeeId}_${year}_${month}.pdf`,
+      stream,
+    };
+  }
+
+  static async generateMonthlyAttendanceListPDF(
+    employeeId: string,
+    year: number,
+    month: number
+  ): Promise<DownloadMonthlyAttendanceListResponse> {
+    const startOfMonth = new Date(
+      `${year}-${month < 10 ? "0" + month : month}-01T00:00:00.000Z`
+    );
+    // const startOfMonth = new Date(`${year}-${month}-01T00:00:00.000Z`);
+    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+    const currentMonth = endOfMonth.toLocaleDateString("pl-PL", {
+      month: "long",
+    });
+    const currentYear = endOfMonth.toLocaleDateString("pl-PL", {
+      year: "numeric",
+    });
+    const report = await this.generateMonthlyReport(employeeId, year, month);
+    const employee = await prisma.employee.findUnique({
+      where: { id: employeeId },
+      include: {
+        preferredWorkingHours: {
+          where: {
+            startDate: { lte: endOfMonth },
+            OR: [{ endDate: null }, { endDate: { gte: startOfMonth } }],
+          },
+        },
+        employmentRecords: {
+          where: {
+            startDate: { lte: endOfMonth },
+            OR: [{ endDate: null }, { endDate: { gte: startOfMonth } }],
+          },
+          include: { employmentType: true },
+        },
+      },
+    });
+
+    if (!employee) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        "Employee not found."
+      );
+    }
+
+    const doc = new PDFDocument({ margin: 30 });
+
+    const stream = new PassThrough();
+
+    doc.pipe(stream);
+
+    doc.registerFont(
+      "OpenSans",
+      path.join(__dirname, "../../../assets/fonts/Roboto-Regular.ttf")
+    );
+    doc.font("OpenSans");
+
+    // **Nagłówek**
+    doc.fontSize(18).text(`Lista obecności\n${currentMonth} ${currentYear}`, {
+      align: "center",
+    });
+    doc.moveDown();
+
+    doc
+      .fontSize(12)
+      .text(`Pracownik: ${employee.firstName} ${employee.lastName}`);
+    doc.moveDown();
+
+    await doc.table(
+      {
+        headers: ["Data", "Dzień tygodnia", "Czy obecny?"],
+        rows: report.reportData.map((row) => {
+          const [day, month, year] = row.date.split(".");
+          const isoDate = `${year}-${month.padStart(2, "0")}-${day.padStart(
+            2,
+            "0"
+          )}`;
+          const weekday = new Date(isoDate).toLocaleDateString("pl-PL", {
+            weekday: "long",
+          });
+
+          return [row.date, weekday, row.startTime === "-" ? "NIE" : "| TAK |"];
+        }),
+      },
+      {
+        prepareHeader: () => doc.font("OpenSans").fontSize(10),
+        prepareRow: () => doc.font("OpenSans").fontSize(9),
+        columnsSize: [180, 180, 180], // szerokości kolumn
         padding: [5, 5, 5, 5],
         columnSpacing: 5,
         divider: {
@@ -1652,6 +1772,11 @@ export class AttendanceService {
             lte: EndDate,
           },
         },
+        orderBy: [
+          {
+            timestamp: "asc",
+          },
+        ],
         select: {
           id: true,
           timestamp: true,

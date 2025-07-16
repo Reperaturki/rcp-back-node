@@ -459,6 +459,12 @@ router.get(
   AttendanceController.downloadMonthlyPdfReport
 );
 router.get(
+  "/monthly-report/attendance-list/pdf/:employeeId/:year/:month",
+  isAuthenticated,
+  isAdmin,
+  AttendanceController.downloadMonthlyAttendanceList
+);
+router.get(
   "/unregistered",
   /*
   #swagger.tags = ['Attendance']
