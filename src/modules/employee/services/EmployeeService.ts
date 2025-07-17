@@ -1,20 +1,20 @@
-import { prisma } from "../../../config/database";
-import { AppError } from "../../../errors/errorHandler";
-import { ErrorNames } from "../../../errors/errorHandler";
+import { prisma } from '../../../config/database';
+import { AppError } from '../../../errors/errorHandler';
+import { ErrorNames } from '../../../errors/errorHandler';
 import {
   CreateEmployeeResponse,
   DeleteEmployeeResponse,
   GetAllEmployeesResponse,
   GetOneEmployeeResponse,
   UpdateEmployeeResponse,
-} from "../../../types/models/employee";
+} from '../../../types/models/employee';
 
 export class EmployeeService {
   static async getAll(
     limit: number = 100,
     offset: number = 0,
-    _orderBy: string = "lastName",
-    sort: string = "asc"
+    _orderBy: string = 'lastName',
+    sort: string = 'asc'
   ): Promise<GetAllEmployeesResponse> {
     const result = await Promise.allSettled([
       prisma.employee.findMany({
@@ -27,6 +27,12 @@ export class EmployeeService {
           metadata: true,
           createdAt: true,
           updatedAt: true,
+          department: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
         skip: offset,
         take: limit,
@@ -35,7 +41,7 @@ export class EmployeeService {
       prisma.employee.count({ where: { deletedAt: null } }),
     ]);
 
-    if (result[0].status === "rejected") {
+    if (result[0].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -45,7 +51,7 @@ export class EmployeeService {
 
     const employees = result[0].value;
 
-    if (result[1].status === "rejected") {
+    if (result[1].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -78,6 +84,12 @@ export class EmployeeService {
         metadata: true,
         createdAt: true,
         updatedAt: true,
+        department: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
         cards: {
           where: {
             deletedAt: null,
@@ -119,7 +131,7 @@ export class EmployeeService {
             },
           },
           orderBy: {
-            createdAt: "desc",
+            createdAt: 'desc',
           },
           take: 5,
         },
@@ -135,7 +147,7 @@ export class EmployeeService {
             metadata: true,
           },
           orderBy: {
-            createdAt: "desc",
+            createdAt: 'desc',
           },
           take: 5,
         },
@@ -143,11 +155,7 @@ export class EmployeeService {
     });
 
     if (!employee) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Employee not found"
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee not found');
     }
 
     return { ...employee };
@@ -156,19 +164,22 @@ export class EmployeeService {
   static async create(
     firstName: string,
     lastName: string,
-    middleName: string | null
+    middleName: string | null,
+    departmentId: string
   ): Promise<CreateEmployeeResponse> {
     return prisma.employee.create({
       data: {
         firstName,
         lastName,
         middleName,
+        departmentId,
       },
       select: {
         id: true,
         firstName: true,
         middleName: true,
         lastName: true,
+        departmentId: true,
         metadata: true,
         createdAt: true,
         updatedAt: true,
@@ -180,7 +191,8 @@ export class EmployeeService {
     id: string,
     firstName: string,
     lastName: string,
-    middleName: string | null
+    middleName: string | null,
+    departmentId: string
   ): Promise<UpdateEmployeeResponse> {
     const employee = await prisma.employee.findUnique({
       where: { id, deletedAt: null },
@@ -196,11 +208,7 @@ export class EmployeeService {
     });
 
     if (!employee) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Employee of provided ID not found"
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee of provided ID not found');
     }
 
     return await prisma.employee.update({
@@ -209,12 +217,14 @@ export class EmployeeService {
         firstName,
         lastName,
         middleName,
+        departmentId,
       },
       select: {
         id: true,
         firstName: true,
         middleName: true,
         lastName: true,
+        departmentId: true,
         metadata: true,
         createdAt: true,
         updatedAt: true,
@@ -228,11 +238,7 @@ export class EmployeeService {
     });
 
     if (!employee) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Employee not found"
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee not found');
     }
 
     // await prisma.employee.delete({ where: { id } });
@@ -250,6 +256,6 @@ export class EmployeeService {
       },
     });
 
-    return { message: "Employee deleted successfully" };
+    return { message: 'Employee deleted successfully' };
   }
 }

@@ -8,5 +8,6 @@ const router = Router();
 router.get('/', isAuthenticated, isAdmin, DepartmentController.GetAllDepartments);
 router.post('/', isAuthenticated, isAdmin, DepartmentController.CreateDepartment);
 router.delete('/:departmentId', isAuthenticated, isAdmin, DepartmentController.DeleteDepartment);
+router.patch('/:departmentId', isAuthenticated, isAdmin);
 
 export default router;

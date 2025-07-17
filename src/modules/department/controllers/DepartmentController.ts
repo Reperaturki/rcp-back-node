@@ -39,4 +39,21 @@ export class DepartmentController {
       next(e);
     }
   }
+
+  static async UpdateDepartment(req: Request, res: Response, next: NextFunction) {
+    try {
+      const departmentData = {
+        ...req.body,
+        departmentId: req.params.departmentId || undefined,
+      };
+      const validatedData = DeleteDepartmentSchema.parse(departmentData);
+
+      const result = await DepartmentService.DeleteDepartment(validatedData.departmentId);
+
+      res.status(201).json(result);
+      return;
+    } catch (e) {
+      next(e);
+    }
+  }
 }

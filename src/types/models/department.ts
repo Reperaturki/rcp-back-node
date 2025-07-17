@@ -13,14 +13,16 @@ export interface CreateDepartmentResponse {
   id: string;
   name: string;
   createdAt: Date;
-  updatedAt: Date | null;
+  updatedAt: Date;
   deletedAt: Date | null;
 }
 
 export interface UpdateDepartmentResponse {
-  departmentId: string;
+  id: string;
   name: string;
   createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
 }
 
 export interface DeleteDepartmentResponse {

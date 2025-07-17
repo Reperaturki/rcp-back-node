@@ -2,6 +2,7 @@ import {
   CreateDepartmentResponse,
   DeleteDepartmentResponse,
   GetAllDepartmentsResponse,
+  UpdateDepartmentResponse,
 } from 'types/models/department';
 import { prisma } from '../../../config/database';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
@@ -44,7 +45,7 @@ export class DepartmentService {
       data: { name },
     });
 
-    return { ...department };
+    return department;
   }
 
   static async DeleteDepartment(departmentId: string): Promise<DeleteDepartmentResponse> {
@@ -55,7 +56,11 @@ export class DepartmentService {
     });
 
     if (!existingDepartment) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Department not found');
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        'Department with provided id not found'
+      );
     }
 
     await prisma.department.update({
@@ -68,5 +73,31 @@ export class DepartmentService {
     });
 
     return { message: 'Department deleted successfully' };
+  }
+
+  static async UpdateDepartment(
+    departmentId: string,
+    name: string
+  ): Promise<UpdateDepartmentResponse> {
+    const existingDepartment = await prisma.department.findUnique({
+      where: {
+        id: departmentId,
+      },
+    });
+
+    if (!existingDepartment) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        'Department  with provided id  not found'
+      );
+    }
+
+    const department = await prisma.department.update({
+      where: { id: departmentId },
+      data: { name: name },
+    });
+
+    return department;
   }
 }

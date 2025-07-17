@@ -1,4 +1,4 @@
-import { JsonValue } from "@prisma/client/runtime/library";
+import { JsonValue } from '@prisma/client/runtime/library';
 
 export interface GetAllEmployeesResponse {
   employees: {
@@ -6,6 +6,10 @@ export interface GetAllEmployeesResponse {
     firstName: string;
     middleName: string | null;
     lastName: string;
+    department: {
+      id: string;
+      name: string;
+    } | null;
     metadata?: JsonValue;
     createdAt: Date;
     updatedAt: Date;
@@ -23,6 +27,10 @@ export interface GetOneEmployeeResponse {
   metadata?: JsonValue;
   createdAt: Date;
   updatedAt: Date;
+  department: {
+    id: string;
+    name: string;
+  } | null;
   cards: {
     id: string;
     key: string;
@@ -60,6 +68,7 @@ export interface CreateEmployeeResponse {
   firstName: string;
   middleName: string | null;
   lastName: string;
+  departmentId: string | null;
   metadata?: JsonValue;
   createdAt: Date;
   updatedAt: Date;
@@ -70,6 +79,7 @@ export interface UpdateEmployeeResponse {
   firstName: string;
   middleName: string | null;
   lastName: string;
+  departmentId: string | null;
   metadata?: JsonValue;
   createdAt: Date;
   updatedAt: Date;

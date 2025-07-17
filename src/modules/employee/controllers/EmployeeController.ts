@@ -1,12 +1,12 @@
-import { Request, Response, NextFunction } from "express";
-import { EmployeeService } from "../services/EmployeeService";
+import { Request, Response, NextFunction } from 'express';
+import { EmployeeService } from '../services/EmployeeService';
 import {
   CreateEmployeeSchema,
   DeleteEmployeeSchema,
   GetAllEmployeesSchema,
   GetOneEmployeeSchema,
   UpdateEmployeeSchema,
-} from "../../../types/schemas/employee";
+} from '../../../types/schemas/employee';
 
 export class EmployeeController {
   static async getAll(req: Request, res: Response, next: NextFunction) {
@@ -46,7 +46,8 @@ export class EmployeeController {
       const employee = await EmployeeService.create(
         validatedData.firstName,
         validatedData.lastName,
-        validatedData.middleName
+        validatedData.middleName,
+        validatedData.departmentId
       );
       res.status(201).json(employee);
       return;
@@ -67,7 +68,8 @@ export class EmployeeController {
         validatedData.employeeId,
         validatedData.firstName,
         validatedData.lastName,
-        validatedData.middleName
+        validatedData.middleName,
+        validatedData.departmentId
       );
 
       res.status(200).json(employee);
