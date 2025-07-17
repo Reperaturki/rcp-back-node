@@ -1,6 +1,6 @@
-import { Prisma } from "@prisma/client";
-import { prisma } from "../../../config/database";
-import { AppError, ErrorNames } from "../../../errors/errorHandler";
+import { Prisma } from '@prisma/client';
+import { prisma } from '../../../config/database';
+import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import {
   CreateEmploymentTypeResponse,
   GetAllEmploymentTypesResponse,
@@ -9,7 +9,7 @@ import {
   GetEmploymentTypeByIdResponse,
   DeleteEmploymentTypeResponse,
   UnassignEmploymentResponse,
-} from "../../../types/models/employment";
+} from '../../../types/models/employment';
 
 export class EmploymentService {
   static async createEmploymentType(
@@ -31,24 +31,19 @@ export class EmploymentService {
     });
   }
 
-  static async deleteEmploymentType(
-    employmentId: string
-  ): Promise<DeleteEmploymentTypeResponse> {
+  static async deleteEmploymentType(employmentId: string): Promise<DeleteEmploymentTypeResponse> {
     const employment = await prisma.employmentType.findUnique({
       where: { id: employmentId },
     });
     if (!employment) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Employment type not found"
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employment type not found');
     }
 
     // Pobierz powiązane rekordy EmploymentRecord wraz z Employee
     const relatedRecords = await prisma.employmentRecord.findMany({
       where: {
         employmentTypeId: employmentId,
+        deletedAt: null,
       },
       include: {
         employee: true,
@@ -56,37 +51,41 @@ export class EmploymentService {
     });
 
     // Sprawdź, czy któryś employee ma deleted != null
-    const hasActiveEmployee = relatedRecords.some(
-      (record) => record.employee?.deletedAt === null
-    );
+    const hasActiveEmployee = relatedRecords.some((record) => record.employee?.deletedAt === null);
 
     if (hasActiveEmployee) {
       throw new AppError(
         ErrorNames.CONFLICT,
         400,
-        "Cannot delete employment type because there is at least one employee using this type."
+        'Cannot delete employment type because there is at least one employee using this type.'
       );
     } else {
       // Jeśli nie ma employee.deleted != null → usuń EmploymentRecord-y
-      await prisma.employmentRecord.deleteMany({
+      await prisma.employmentRecord.updateMany({
         where: {
           employmentTypeId: employmentId,
+        },
+        data: {
+          deletedAt: new Date(),
         },
       });
     }
 
-    await prisma.employmentType.delete({ where: { id: employmentId } });
+    await prisma.employmentType.update({
+      where: { id: employmentId },
+      data: { deletedAt: new Date() },
+    });
 
     return {
-      message: "Employment type deleted successfully.",
+      message: 'Employment type deleted successfully.',
     };
   }
 
   static async getEmploymentTypes(
     limit: number = 100,
     offset: number = 0,
-    _orderBy: string = "createdAt",
-    sort: string = "desc"
+    _orderBy: string = 'createdAt',
+    sort: string = 'desc'
   ): Promise<GetAllEmploymentTypesResponse> {
     const result = await Promise.allSettled([
       prisma.employmentType.findMany({
@@ -109,7 +108,7 @@ export class EmploymentService {
       }),
     ]);
 
-    if (result[0].status === "rejected") {
+    if (result[0].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -119,7 +118,7 @@ export class EmploymentService {
 
     const employmentTypes = result[0].value;
 
-    if (result[1].status === "rejected") {
+    if (result[1].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -137,9 +136,7 @@ export class EmploymentService {
     };
   }
 
-  static async getEmploymentTypeById(
-    id: string
-  ): Promise<GetEmploymentTypeByIdResponse> {
+  static async getEmploymentTypeById(id: string): Promise<GetEmploymentTypeByIdResponse> {
     const employmentType = await prisma.employmentType.findUnique({
       where: { id, deletedAt: null },
       select: {
@@ -157,7 +154,7 @@ export class EmploymentService {
       throw new AppError(
         ErrorNames.RESOURCE_NOT_FOUND,
         404,
-        "Employment type of provided ID not found"
+        'Employment type of provided ID not found'
       );
     }
 
@@ -237,11 +234,14 @@ export class EmploymentService {
       throw new AppError(
         ErrorNames.RESOURCE_NOT_FOUND,
         404,
-        "Employment type with ID X is not assigned to employee with ID Y."
+        'Employment type with ID X is not assigned to employee with ID Y.'
       );
     }
 
-    await prisma.employmentRecord.delete({ where: { id: record.id } });
+    await prisma.employmentRecord.update({
+      where: { id: record.id },
+      data: { deletedAt: new Date() },
+    });
 
     return {
       message: `Employment type (ID ${employmentId}) successfully unassigned from employee (ID ${employeeId})`,
@@ -252,9 +252,9 @@ export class EmploymentService {
     employeeId: string
   ): Promise<GetEmployeeEmploymentResponse | null> {
     return await prisma.employmentRecord.findFirst({
-      where: { employeeId },
+      where: { employeeId, deletedAt: null },
       // include: { employmentType: true },
-      orderBy: { startDate: "desc" },
+      orderBy: { startDate: 'desc' },
       select: {
         id: true,
         employmentType: {
