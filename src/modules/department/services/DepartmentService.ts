@@ -2,7 +2,7 @@ import {
   CreateDepartmentResponse,
   DeleteDepartmentResponse,
   GetAllDepartmentsResponse,
-  GetDepartmentDetails,
+  GetDepartmentDetailsResponse,
   UpdateDepartmentResponse,
 } from 'types/models/department';
 import { prisma } from '../../../config/database';
@@ -97,7 +97,7 @@ export class DepartmentService {
       throw new AppError(
         ErrorNames.RESOURCE_NOT_FOUND,
         404,
-        'Department  with provided id  not found'
+        'Department with provided id not found'
       );
     }
 
@@ -111,7 +111,7 @@ export class DepartmentService {
 
   static async GetDepartmentDetails(
     departmentId: string
-  ): Promise<GetDepartmentDetails> {
+  ): Promise<GetDepartmentDetailsResponse> {
     const department = await prisma.department.findFirst({
       where: {
         id: departmentId,

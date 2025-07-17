@@ -4,6 +4,7 @@ import {
   CreateDepartmentSchema,
   DeleteDepartmentSchema,
   GetDepartmentDetailsSchema,
+  UpdateDepartmentSchema,
 } from '../../../types/schemas/department';
 
 export class DepartmentController {
@@ -54,10 +55,11 @@ export class DepartmentController {
         ...req.body,
         departmentId: req.params.departmentId || undefined,
       };
-      const validatedData = DeleteDepartmentSchema.parse(departmentData);
+      const validatedData = UpdateDepartmentSchema.parse(departmentData);
 
-      const result = await DepartmentService.DeleteDepartment(
-        validatedData.departmentId
+      const result = await DepartmentService.UpdateDepartment(
+        validatedData.departmentId,
+        validatedData.name
       );
 
       res.status(201).json(result);

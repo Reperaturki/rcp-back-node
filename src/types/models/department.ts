@@ -27,7 +27,7 @@ export interface DeleteDepartmentResponse {
   message: string;
 }
 
-export interface GetDepartmentDetails {
+export interface GetDepartmentDetailsResponse {
   id: string;
   name: string;
   createdAt: Date;

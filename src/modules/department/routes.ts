@@ -19,6 +19,11 @@ router.delete(
   isAdmin,
   DepartmentController.DeleteDepartment
 );
-router.patch('/:departmentId', isAuthenticated, isAdmin);
+router.patch(
+  '/:departmentId',
+  isAuthenticated,
+  isAdmin,
+  DepartmentController.UpdateDepartment
+);
 
 export default router;
