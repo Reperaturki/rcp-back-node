@@ -2,6 +2,7 @@ import {
   CreateDepartmentResponse,
   DeleteDepartmentResponse,
   GetAllDepartmentsResponse,
+  GetDepartmentDetails,
   UpdateDepartmentResponse,
 } from 'types/models/department';
 import { prisma } from '../../../config/database';
@@ -20,6 +21,7 @@ export class DepartmentService {
         id: true,
         name: true,
         createdAt: true,
+        updatedAt: true,
       },
       orderBy: {
         [_orderBy]: sort,
@@ -38,7 +40,11 @@ export class DepartmentService {
     });
 
     if (existingDepartment) {
-      throw new AppError(ErrorNames.CONFLICT, 409, 'Department with this name already exists');
+      throw new AppError(
+        ErrorNames.CONFLICT,
+        409,
+        'Department with this name already exists'
+      );
     }
 
     const department = await prisma.department.create({
@@ -48,7 +54,9 @@ export class DepartmentService {
     return department;
   }
 
-  static async DeleteDepartment(departmentId: string): Promise<DeleteDepartmentResponse> {
+  static async DeleteDepartment(
+    departmentId: string
+  ): Promise<DeleteDepartmentResponse> {
     const existingDepartment = await prisma.department.findUnique({
       where: {
         id: departmentId,
@@ -97,6 +105,29 @@ export class DepartmentService {
       where: { id: departmentId },
       data: { name: name },
     });
+
+    return department;
+  }
+
+  static async GetDepartmentDetails(
+    departmentId: string
+  ): Promise<GetDepartmentDetails> {
+    const department = await prisma.department.findFirst({
+      where: {
+        id: departmentId,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        name: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!department) {
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Card not found');
+    }
 
     return department;
   }

@@ -1,11 +1,9 @@
-import { JsonValue } from '@prisma/client/runtime/library';
-import { PassThrough } from 'stream';
-
 export interface GetAllDepartmentsResponse {
   departments: {
     id: string;
     name: string;
     createdAt: Date;
+    updatedAt: Date;
   }[];
 }
 
@@ -27,4 +25,11 @@ export interface UpdateDepartmentResponse {
 
 export interface DeleteDepartmentResponse {
   message: string;
+}
+
+export interface GetDepartmentDetails {
+  id: string;
+  name: string;
+  createdAt: Date;
+  updatedAt: Date;
 }

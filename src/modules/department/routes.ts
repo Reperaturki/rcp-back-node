@@ -6,8 +6,19 @@ import { isAdmin } from '../../middlewares/isAdmin';
 const router = Router();
 
 router.get('/', isAuthenticated, isAdmin, DepartmentController.GetAllDepartments);
+router.get(
+  '/:departmentId',
+  isAuthenticated,
+  isAdmin,
+  DepartmentController.GetDepartmentDetails
+);
 router.post('/', isAuthenticated, isAdmin, DepartmentController.CreateDepartment);
-router.delete('/:departmentId', isAuthenticated, isAdmin, DepartmentController.DeleteDepartment);
+router.delete(
+  '/:departmentId',
+  isAuthenticated,
+  isAdmin,
+  DepartmentController.DeleteDepartment
+);
 router.patch('/:departmentId', isAuthenticated, isAdmin);
 
 export default router;

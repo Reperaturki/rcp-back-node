@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GetAdjustmentByIdSchema } from './workdayAdjustment';
 
 export const CreateDepartmentSchema = z.object({
   name: z.string().min(1, 'Department name is required'),
@@ -18,3 +19,9 @@ export const UpdateDepartmentSchema = z.object({
 });
 
 export type UpdateDepartmentRequest = z.infer<typeof UpdateDepartmentSchema>;
+
+export const GetDepartmentDetailsSchema = z.object({
+  departmentId: z.string().uuid('Department id must be UUID'),
+});
+
+export type GetDepartmentDetailsRequest = z.infer<typeof GetAdjustmentByIdSchema>;

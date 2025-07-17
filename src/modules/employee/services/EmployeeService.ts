@@ -167,6 +167,19 @@ export class EmployeeService {
     middleName: string | null,
     departmentId: string
   ): Promise<CreateEmployeeResponse> {
+    const department = await prisma.department.findFirst({
+      where: {
+        id: departmentId,
+      },
+    });
+
+    if (!department) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        'Department with provided ID not found'
+      );
+    }
     return prisma.employee.create({
       data: {
         firstName,
@@ -209,6 +222,20 @@ export class EmployeeService {
 
     if (!employee) {
       throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee of provided ID not found');
+    }
+
+    const department = await prisma.department.findFirst({
+      where: {
+        id: departmentId,
+      },
+    });
+
+    if (!department) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        'Department with provided ID not found'
+      );
     }
 
     return await prisma.employee.update({
