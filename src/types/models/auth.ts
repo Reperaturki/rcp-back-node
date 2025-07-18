@@ -2,7 +2,10 @@ export interface LoginUser {
   id: string;
   username: string;
   email: string;
-  role: string;
+  role: {
+    id: string;
+    name: string;
+  };
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -46,7 +49,10 @@ export interface ListInvitesResponse {
   accepted: boolean;
   acceptedAt: Date | null;
   email: string;
-  role: string;
+  role: {
+    id: String;
+    name: String;
+  };
   expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;

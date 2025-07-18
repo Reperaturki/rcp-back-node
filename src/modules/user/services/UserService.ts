@@ -1,12 +1,12 @@
-import { prisma } from "../../../config/database";
-import { hashPassword, verifyPassword } from "../../../utils/passwordUtils";
-import { AppError, ErrorNames } from "../../../errors/errorHandler";
-import { GetMeResponse, UpdateMeResponse } from "../../../types/models/user";
+import { prisma } from '../../../config/database';
+import { hashPassword, verifyPassword } from '../../../utils/passwordUtils';
+import { AppError, ErrorNames } from '../../../errors/errorHandler';
+import { GetMeResponse, UpdateMeResponse } from '../../../types/models/user';
 
 export class UserService {
   // Pobiera użytkownika na podstawie ID
   static async getUserById(userId: string): Promise<GetMeResponse> {
-    const user = await prisma.user.findUnique({
+    const user = await prisma.user.findFirst({
       where: { id: userId, isActive: true },
       select: {
         id: true,
@@ -20,7 +20,7 @@ export class UserService {
     });
 
     if (!user) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, "User not found");
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'User not found');
     }
 
     return user;
@@ -29,20 +29,22 @@ export class UserService {
   // Aktualizuje dane użytkownika (np. username, email)
   static async updateUser(
     userId: string,
-    data: { username: string }
+    username: string
   ): Promise<UpdateMeResponse> {
     const user = await prisma.user.findUnique({
       where: { id: userId, isActive: true },
     });
 
     if (!user) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, "User not found");
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'User not found');
     }
 
     // Aktualizacja użytkownika
     const updatedUser = await prisma.user.update({
       where: { id: userId },
-      data,
+      data: {
+        username,
+      },
       select: {
         id: true,
         email: true,

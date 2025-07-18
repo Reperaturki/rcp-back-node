@@ -1,49 +1,58 @@
-import passport from "passport";
-import { Strategy as LocalStrategy } from "passport-local";
-import { prisma } from "./database";
-import { verifyPassword } from "../utils/passwordUtils";
-import { AppError, ErrorNames } from "../errors/errorHandler";
-import { logger } from "./logger";
+import passport from 'passport';
+import { Strategy as LocalStrategy } from 'passport-local';
+import { prisma } from './database';
+import { verifyPassword } from '../utils/passwordUtils';
+import { AppError, ErrorNames } from '../errors/errorHandler';
 
 passport.use(
   new LocalStrategy(
     {
-      usernameField: "email", // Używamy emaila zamiast username
-      passwordField: "password",
+      usernameField: 'email', // Używamy emaila zamiast username
+      passwordField: 'password',
     },
     async (email, password, done) => {
       try {
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await prisma.user.findUnique({
+          where: { email },
+          select: {
+            id: true,
+            username: true,
+            email: true,
+            isActive: true,
+            createdAt: true,
+            updatedAt: true,
+            role: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        });
 
         if (!user) {
           return done(
-            new AppError(ErrorNames.UNAUTHORIZED, 401, "Invalid credentials")
+            new AppError(ErrorNames.UNAUTHORIZED, 401, 'Invalid credentials')
           );
         }
 
         // Pobieramy ostatnie hasło użytkownika
         const lastPassword = await prisma.password.findFirst({
           where: { userId: user.id },
-          orderBy: { createdAt: "desc" },
+          orderBy: { createdAt: 'desc' },
         });
 
         if (
           !lastPassword ||
-          !(await verifyPassword(
-            password,
-            lastPassword.hash,
-            lastPassword.salt
-          ))
+          !(await verifyPassword(password, lastPassword.hash, lastPassword.salt))
         ) {
           return done(
-            new AppError(ErrorNames.UNAUTHORIZED, 401, "Invalid credentials")
+            new AppError(ErrorNames.UNAUTHORIZED, 401, 'Invalid credentials')
           );
         }
 
         if (!user.isActive) {
-          return done(
-            new AppError(ErrorNames.FORBIDDEN, 403, "User is inactive")
-          );
+          return done(new AppError(ErrorNames.FORBIDDEN, 403, 'User is inactive'));
         }
 
         return done(null, user);
@@ -62,7 +71,16 @@ passport.serializeUser((user: any, done) => {
 // Deserializacja użytkownika (pobieranie z sesji)
 passport.deserializeUser(async (id: string, done) => {
   try {
-    const user = await prisma.user.findUnique({ where: { id } });
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        role: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    });
     done(null, user);
   } catch (error) {
     done(error);

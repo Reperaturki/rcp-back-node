@@ -1,26 +1,37 @@
-import { TokenService } from "./TokenService";
-import { EmailService } from "../../notification/services/EmailService";
-import { AppError } from "../../../errors/errorHandler";
-import { ErrorNames } from "../../../errors/errorHandler";
-import { hashPassword, verifyPassword } from "../../../utils/passwordUtils";
-import { prisma } from "../../../config/database";
-import crypto from "crypto";
-import { ListInvitesResponse } from "../../../types/models/auth";
+import { TokenService } from './TokenService';
+import { EmailService } from '../../notification/services/EmailService';
+import { AppError } from '../../../errors/errorHandler';
+import { ErrorNames } from '../../../errors/errorHandler';
+import { hashPassword, verifyPassword } from '../../../utils/passwordUtils';
+import { prisma } from '../../../config/database';
+import crypto from 'crypto';
+import { ListInvitesResponse } from '../../../types/models/auth';
 
 export class InviteService {
   static async createInvite(
     email: string,
-    role: string = "admin"
+    roleId: string
   ): Promise<{ token: string }> {
+    const selectedRole = await prisma.role.findFirst({
+      where: {
+        id: roleId,
+        deletedAt: null,
+      },
+    });
+
+    if (!selectedRole) {
+      throw new AppError(ErrorNames.CONFLICT, 409, 'Provided role does not exist');
+    }
+
     const existingInvite = await prisma.invite.findUnique({
       where: { email },
     });
 
     if (existingInvite) {
-      throw new AppError(ErrorNames.CONFLICT, 409, "Invite already exists");
+      throw new AppError(ErrorNames.CONFLICT, 409, 'Invite already exists');
     }
 
-    const token = crypto.randomBytes(32).toString("hex");
+    const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7d
 
     const invite = await prisma.invite.create({
@@ -28,20 +39,15 @@ export class InviteService {
         email,
         token,
         expiresAt,
-        role,
+        roleId: selectedRole.id,
       },
     });
 
     const link = `${process.env.FRONTEND_URL}/accept-invite?token=${token}`;
 
-    await EmailService.sendEmail(
-      email,
-      "Zaproszenie do systemu RCP",
-      "invite",
-      {
-        inviteLink: link,
-      }
-    );
+    await EmailService.sendEmail(email, 'Zaproszenie do systemu RCP', 'invite', {
+      inviteLink: link,
+    });
 
     return { token };
   }
@@ -52,14 +58,10 @@ export class InviteService {
     }); // Będzie dostępne ID zaproszenia więc może lepiej po id poprostu
 
     if (!invite) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Invite not found"
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Invite not found');
     }
 
-    const token = crypto.randomBytes(32).toString("hex");
+    const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
 
     await prisma.invite.update({
@@ -74,8 +76,8 @@ export class InviteService {
 
     await EmailService.sendEmail(
       invite.email,
-      "Ponowne zaproszenie do systemu RCP",
-      "invite",
+      'Ponowne zaproszenie do systemu RCP',
+      'invite',
       {
         inviteLink: link,
       }
@@ -90,15 +92,11 @@ export class InviteService {
     });
 
     if (!invite || invite.expiresAt < new Date()) {
-      throw new AppError(
-        ErrorNames.BAD_REQUEST,
-        400,
-        "Invalid or expired token"
-      );
+      throw new AppError(ErrorNames.BAD_REQUEST, 400, 'Invalid or expired token');
     }
 
     if (invite.acceptedAt) {
-      throw new AppError(ErrorNames.FORBIDDEN, 403, "Invite already accepted");
+      throw new AppError(ErrorNames.FORBIDDEN, 403, 'Invite already accepted');
     }
 
     const existingUser = await prisma.user.findUnique({
@@ -106,18 +104,18 @@ export class InviteService {
     });
 
     if (existingUser) {
-      throw new AppError(ErrorNames.CONFLICT, 409, "User already exists");
+      throw new AppError(ErrorNames.CONFLICT, 409, 'User already exists');
     }
 
-    const { hash, salt } = await import("../../../utils/passwordUtils").then(
-      (m) => m.hashPassword(password)
+    const { hash, salt } = await import('../../../utils/passwordUtils').then((m) =>
+      m.hashPassword(password)
     );
 
     const user = await prisma.user.create({
       data: {
         username,
         email: invite.email,
-        role: invite.role,
+        roleId: invite.roleId,
         passwords: {
           create: { hash, salt },
         },
@@ -129,14 +127,9 @@ export class InviteService {
       data: { acceptedAt: new Date(), accepted: true },
     });
 
-    await EmailService.sendEmail(
-      invite.email,
-      "Witamy w systemie RCP",
-      "welcome",
-      {
-        username: user.username,
-      }
-    );
+    await EmailService.sendEmail(invite.email, 'Witamy w systemie RCP', 'welcome', {
+      username: user.username,
+    });
 
     return user;
   }
@@ -149,7 +142,12 @@ export class InviteService {
         accepted: true,
         acceptedAt: true,
         email: true,
-        role: true,
+        role: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
         expiresAt: true,
         createdAt: true,
         updatedAt: true,
@@ -157,11 +155,7 @@ export class InviteService {
     });
 
     if (!invite) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Invite not found"
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Invite not found');
     }
 
     return invite;
@@ -173,11 +167,7 @@ export class InviteService {
     });
 
     if (!invite) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Invite not found"
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Invite not found');
     }
 
     await prisma.invite.delete({
@@ -185,19 +175,24 @@ export class InviteService {
     });
 
     return {
-      message: "Invite deleted",
+      message: 'Invite deleted',
     };
   }
 
   static async listInvites(): Promise<ListInvitesResponse[]> {
     return prisma.invite.findMany({
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: 'desc' },
       select: {
         id: true,
         accepted: true,
         acceptedAt: true,
         email: true,
-        role: true,
+        role: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
         expiresAt: true,
         createdAt: true,
         updatedAt: true,

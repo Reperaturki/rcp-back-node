@@ -1,6 +1,6 @@
-import { Request, Response, NextFunction } from "express";
-import { UserService } from "../services/UserService";
-import { UpdateMeSchema } from "../../../types/schemas/user";
+import { Request, Response, NextFunction } from 'express';
+import { UserService } from '../services/UserService';
+import { UpdateMeSchema } from '../../../types/schemas/user';
 
 export class UserController {
   static async getMe(req: Request, res: Response, next: NextFunction) {
@@ -20,9 +20,10 @@ export class UserController {
       const validatedData = UpdateMeSchema.parse(req.body);
 
       const userId = (req.user as any).id;
-      const updatedUser = await UserService.updateUser(userId, {
-        username: validatedData.username,
-      });
+      const updatedUser = await UserService.updateUser(
+        userId,
+        validatedData.username
+      );
       res.status(200).json(updatedUser);
       return;
     } catch (error) {
