@@ -1,12 +1,12 @@
-import { Router } from "express";
-import { UserController } from "./controllers/UserController";
-import { isAdmin } from "../../middlewares/isAdmin";
-import { isAuthenticated } from "../../middlewares/authMiddleware";
+import { Router } from 'express';
+import { UserController } from './controllers/UserController';
+import { isAdmin } from '../../middlewares/isAdmin';
+import { isAuthenticated } from '../../middlewares/authMiddleware';
 
 const router = Router();
 
 router.get(
-  "/me",
+  '/me',
   /*
   #swagger.tags = ['User']
   #swagger.summary = 'Get current user'
@@ -32,11 +32,10 @@ router.get(
   }
 */
   isAuthenticated,
-  isAdmin,
   UserController.getMe
 );
 router.put(
-  "/me/update",
+  '/me/update',
   /*
   #swagger.tags = ['User']
   #swagger.summary = 'Update current user'

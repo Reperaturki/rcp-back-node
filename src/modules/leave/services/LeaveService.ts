@@ -1,5 +1,5 @@
-import { prisma } from "../../../config/database";
-import { AppError, ErrorNames } from "../../../errors/errorHandler";
+import { prisma } from '../../../config/database';
+import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import {
   AddLeaveResponse,
   GetLeavesForEmployeeResponse,
@@ -7,7 +7,7 @@ import {
   RemoveLeaveResponse,
   UpdateLeaveResponse,
   GetLeaveByIdResponse,
-} from "../../../types/models/leave";
+} from '../../../types/models/leave';
 
 export class LeaveService {
   // 🟢 Dodawanie nowego urlopu
@@ -37,7 +37,7 @@ export class LeaveService {
       }),
     ]);
 
-    if (result[0].status === "rejected") {
+    if (result[0].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -47,7 +47,7 @@ export class LeaveService {
 
     const existingLeave = result[0].value;
 
-    if (result[1].status === "rejected") {
+    if (result[1].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -61,7 +61,7 @@ export class LeaveService {
       throw new AppError(
         ErrorNames.CONFLICT,
         409,
-        "Leave already exists for this date."
+        'Leave already exists for this date.'
       );
     }
 
@@ -77,7 +77,7 @@ export class LeaveService {
       throw new AppError(
         ErrorNames.FORBIDDEN,
         403,
-        "Cannot assign more leave hours than daily work hours for employee"
+        'Cannot assign more leave hours than daily work hours for employee'
       );
     }
 
@@ -120,7 +120,7 @@ export class LeaveService {
         },
         deletedAt: null,
       },
-      orderBy: { date: "asc" },
+      orderBy: { date: 'asc' },
       select: {
         id: true,
         date: true,
@@ -163,7 +163,7 @@ export class LeaveService {
       throw new AppError(
         ErrorNames.RESOURCE_NOT_FOUND,
         404,
-        "Leave of provided ID not found"
+        'Leave of provided ID not found'
       );
     }
 
@@ -177,11 +177,7 @@ export class LeaveService {
     });
 
     if (!leave) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Leave not found."
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Leave not found.');
     }
 
     await prisma.leave.update({
@@ -191,7 +187,7 @@ export class LeaveService {
       },
     });
 
-    return { message: "Leave deleted successfully" };
+    return { message: 'Leave deleted successfully' };
   }
 
   // 🟢 Aktualizacja (np. zmiana godzin urlopu)
@@ -204,11 +200,7 @@ export class LeaveService {
     });
 
     if (!leave) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Leave not found."
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Leave not found.');
     }
 
     const employmentRecord = await prisma.employmentRecord.findFirst({
@@ -239,7 +231,7 @@ export class LeaveService {
       throw new AppError(
         ErrorNames.FORBIDDEN,
         403,
-        "Cannot assign more leave hours than daily work hours for employee"
+        'Cannot assign more leave hours than daily work hours for employee'
       );
     }
 
@@ -282,13 +274,9 @@ export class LeaveService {
     };
   }
 
-  static async getLeavesForMonth(
-    employeeId: string,
-    year: number,
-    month: number
-  ) {
+  static async getLeavesForMonth(employeeId: string, year: number, month: number) {
     const startOfMonth = new Date(
-      `${year}-${month < 10 ? "0" + month : month}-01T00:00:00.000Z`
+      `${year}-${month < 10 ? '0' + month : month}-01T00:00:00.000Z`
     );
     const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
 
@@ -305,8 +293,8 @@ export class LeaveService {
   }
 
   static async getLeaveForDate(employeeId: string, date: string) {
-    const startOfDay = new Date(date + "T00:00:00.000Z");
-    const endOfDay = new Date(date + "T23:59:59.999Z");
+    const startOfDay = new Date(date + 'T00:00:00.000Z');
+    const endOfDay = new Date(date + 'T23:59:59.999Z');
 
     return await prisma.leave.findMany({
       where: {

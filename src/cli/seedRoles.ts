@@ -7,8 +7,8 @@ async function main() {
   const roles = [
     { name: 'admin' },
     { name: 'user' },
-    { name: 'holidayManager' },
-    { name: 'holidayRequester' },
+    { name: 'leavesManager' },
+    { name: 'leavesRequester' },
   ];
 
   for (const role of roles) {

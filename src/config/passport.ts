@@ -73,7 +73,7 @@ passport.deserializeUser(async (id: string, done) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id },
-      select: {
+      include: {
         role: {
           select: {
             name: true,
