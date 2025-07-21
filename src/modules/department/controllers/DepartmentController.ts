@@ -24,7 +24,8 @@ export class DepartmentController {
       const validatedData = CreateDepartmentSchema.parse(req.body);
 
       const newDepartment = await DepartmentService.CreateDepartment(
-        validatedData.name
+        validatedData.name,
+        validatedData.userId
       );
 
       res.status(201).json(newDepartment);
@@ -59,7 +60,8 @@ export class DepartmentController {
 
       const result = await DepartmentService.UpdateDepartment(
         validatedData.departmentId,
-        validatedData.name
+        validatedData.name,
+        validatedData.userId
       );
 
       res.status(201).json(result);

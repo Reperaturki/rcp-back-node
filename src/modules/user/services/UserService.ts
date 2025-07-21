@@ -1,7 +1,11 @@
 import { prisma } from '../../../config/database';
 import { hashPassword, verifyPassword } from '../../../utils/passwordUtils';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
-import { GetMeResponse, UpdateMeResponse } from '../../../types/models/user';
+import {
+  GetMeResponse,
+  GetUsersByRoleResponse,
+  UpdateMeResponse,
+} from '../../../types/models/user';
 
 export class UserService {
   // Pobiera użytkownika na podstawie ID
@@ -11,11 +15,24 @@ export class UserService {
       select: {
         id: true,
         email: true,
-        role: true,
         username: true,
         isActive: true,
         createdAt: true,
         updatedAt: true,
+        role: {
+          select: {
+            id: true,
+            name: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
+        department: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
       },
     });
 
@@ -56,5 +73,49 @@ export class UserService {
     });
 
     return updatedUser;
+  }
+
+  static async getUserByRole(roleName: string): Promise<GetUsersByRoleResponse> {
+    const existingRole = await prisma.role.findFirst({
+      where: {
+        name: roleName,
+      },
+    });
+
+    if (!existingRole) {
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Role not found');
+    }
+
+    const users = await prisma.user.findMany({
+      where: {
+        role: {
+          name: roleName,
+        },
+        isActive: true,
+      },
+      select: {
+        id: true,
+        email: true,
+        role: {
+          select: {
+            id: true,
+            name: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
+        department: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        username: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return { users };
   }
 }

@@ -4,6 +4,7 @@ import {
   CreateEmployeeSchema,
   DeleteEmployeeSchema,
   GetAllEmployeesSchema,
+  GetEmployeesByDepartmentSchema,
   GetOneEmployeeSchema,
   UpdateEmployeeSchema,
 } from '../../../types/schemas/employee';
@@ -19,6 +20,22 @@ export class EmployeeController {
         validatedData.orderBy,
         validatedData.sort
       );
+      res.status(200).json(employees);
+      return;
+    } catch (e) {
+      next(e);
+      return;
+    }
+  }
+
+  static async getByDepartment(req: Request, res: Response, next: NextFunction) {
+    try {
+      const validatedData = GetEmployeesByDepartmentSchema.parse(req.params);
+
+      const employees = await EmployeeService.getByDepartment(
+        validatedData.departmentId
+      );
+
       res.status(200).json(employees);
       return;
     } catch (e) {

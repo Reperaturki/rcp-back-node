@@ -1,13 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
 import { AppError, ErrorNames } from '../errors/errorHandler';
 import { prisma } from '../config/database';
+import { Roles } from '../constants/roles';
 
 export async function isAdminOrReader(
   req: Request,
   res: Response,
   next: NextFunction
 ) {
-  if (!req.user || (req.user as any).role.name !== 'admin') {
+  if (!req.user || (req.user as any).role.name !== Roles.ADMIN) {
     // Check if it is reader
     const readerId: string | undefined = req.headers['x-reader-id'] as string;
     if (!readerId)

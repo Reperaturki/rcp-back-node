@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { UserController } from './controllers/UserController';
 import { isAdmin } from '../../middlewares/isAdmin';
 import { isAuthenticated } from '../../middlewares/authMiddleware';
+import route from 'modules/role/routes';
 
 const router = Router();
 
@@ -34,6 +35,7 @@ router.get(
   isAuthenticated,
   UserController.getMe
 );
+router.get('/', isAuthenticated, isAdmin, UserController.getUserByRole);
 router.put(
   '/me/update',
   /*

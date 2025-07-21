@@ -1,24 +1,18 @@
 // prisma/seed.ts
 import { PrismaClient } from '@prisma/client';
+import { Roles } from 'constants/roles';
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const roles = [
-    { name: 'admin' },
-    { name: 'user' },
-    { name: 'leavesManager' },
-    { name: 'leavesRequester' },
-  ];
-
-  for (const role of roles) {
+  for (const role of Object.values(Roles)) {
     await prisma.role.upsert({
-      where: { name: role.name },
+      where: { name: role },
       update: {},
-      create: role,
+      create: { name: role },
     });
 
-    console.log(`Role: ${role.name} added...`);
+    console.log(`Role: ${role} added...`);
   }
 
   console.log('✅ All roles created successfully');

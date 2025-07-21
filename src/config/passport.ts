@@ -27,6 +27,12 @@ passport.use(
                 name: true,
               },
             },
+            department: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
           },
         });
 
@@ -76,9 +82,11 @@ passport.deserializeUser(async (id: string, done) => {
       include: {
         role: {
           select: {
+            id: true,
             name: true,
           },
         },
+        department: true,
       },
     });
     done(null, user);

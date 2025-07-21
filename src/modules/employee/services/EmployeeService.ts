@@ -69,6 +69,33 @@ export class EmployeeService {
     };
   }
 
+  static async getByDepartment(departmentId: string) {
+    const existingDepartment = await prisma.department.findUnique({
+      where: {
+        id: departmentId,
+      },
+    });
+
+    if (!existingDepartment) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        'Department with provided id not found'
+      );
+    }
+
+    console.log(departmentId);
+
+    const employees = await prisma.employee.findMany({
+      where: {
+        departmentId,
+        deletedAt: null,
+      },
+    });
+
+    return employees;
+  }
+
   static async getOne(id: string): Promise<GetOneEmployeeResponse> {
     const dateGte = new Date();
     dateGte.setHours(0, 0, 0, 0);
@@ -221,7 +248,11 @@ export class EmployeeService {
     });
 
     if (!employee) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee of provided ID not found');
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        'Employee of provided ID not found'
+      );
     }
 
     const department = await prisma.department.findFirst({

@@ -7,6 +7,7 @@ import {
 } from 'types/models/department';
 import { prisma } from '../../../config/database';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
+import { Roles } from '../../../constants/roles';
 
 export class DepartmentService {
   static async GetAllDepartments(
@@ -22,6 +23,13 @@ export class DepartmentService {
         name: true,
         createdAt: true,
         updatedAt: true,
+        user: {
+          select: {
+            id: true,
+            email: true,
+            username: true,
+          },
+        },
       },
       orderBy: {
         [_orderBy]: sort,
@@ -31,7 +39,10 @@ export class DepartmentService {
     return { departments };
   }
 
-  static async CreateDepartment(name: string): Promise<CreateDepartmentResponse> {
+  static async CreateDepartment(
+    name: string,
+    userId: string
+  ): Promise<CreateDepartmentResponse> {
     const existingDepartment = await prisma.department.findFirst({
       where: {
         name: name,
@@ -47,8 +58,33 @@ export class DepartmentService {
       );
     }
 
+    const providedUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        role: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    });
+
+    if (!providedUser) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        'User with provided id not found'
+      );
+    } else if (providedUser?.role.name !== Roles.LEAVES_REQUESTER) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        403,
+        'User with provided id does not have permission to be assigned as department manager.'
+      );
+    }
+
     const department = await prisma.department.create({
-      data: { name },
+      data: { name, userId },
     });
 
     return department;
@@ -85,7 +121,8 @@ export class DepartmentService {
 
   static async UpdateDepartment(
     departmentId: string,
-    name: string
+    name: string,
+    userId: string
   ): Promise<UpdateDepartmentResponse> {
     const existingDepartment = await prisma.department.findUnique({
       where: {
@@ -101,9 +138,34 @@ export class DepartmentService {
       );
     }
 
+    const providedUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        role: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    });
+
+    if (!providedUser) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        'User with provided id not found'
+      );
+    } else if (providedUser?.role.name !== Roles.LEAVES_REQUESTER) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        403,
+        'User with provided id does not have permission to be assigned as department manager.'
+      );
+    }
+
     const department = await prisma.department.update({
       where: { id: departmentId },
-      data: { name: name },
+      data: { name, userId },
     });
 
     return department;
@@ -122,11 +184,18 @@ export class DepartmentService {
         name: true,
         createdAt: true,
         updatedAt: true,
+        user: {
+          select: {
+            id: true,
+            username: true,
+            email: true,
+          },
+        },
       },
     });
 
     if (!department) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Card not found');
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Department not found');
     }
 
     return department;

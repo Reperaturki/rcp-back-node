@@ -1,12 +1,12 @@
-import { Router } from "express";
-import { EmployeeController } from "./controllers/EmployeeController";
-import { isAuthenticated } from "../../middlewares/authMiddleware";
-import { isAdmin } from "../../middlewares/isAdmin";
+import { Router } from 'express';
+import { EmployeeController } from './controllers/EmployeeController';
+import { isAuthenticated } from '../../middlewares/authMiddleware';
+import { isAdmin } from '../../middlewares/isAdmin';
 
 const router = Router();
 
 router.get(
-  "/",
+  '/',
   /*
   #swagger.tags = ['Employee']
   #swagger.summary = 'Get all employees'
@@ -46,8 +46,13 @@ router.get(
   isAdmin,
   EmployeeController.getAll
 );
+router.get(
+  '/by-department/:departmentId',
+  isAuthenticated,
+  EmployeeController.getByDepartment
+);
 router.post(
-  "/",
+  '/',
   /*
   #swagger.tags = ['Employee']
   #swagger.summary = 'Create a new employee'
@@ -94,7 +99,7 @@ router.post(
   EmployeeController.create
 );
 router.get(
-  "/:id",
+  '/:id',
   /*
   #swagger.tags = ['Employee']
   #swagger.summary = 'Get one employee'
@@ -187,7 +192,7 @@ router.get(
   EmployeeController.getOne
 );
 router.patch(
-  "/:employeeId",
+  '/:employeeId',
   /*
   #swagger.tags = ['Employee']
   #swagger.summary = 'Update employee'
@@ -240,7 +245,7 @@ router.patch(
 );
 
 router.delete(
-  "/:id",
+  '/:id',
   /*
   #swagger.tags = ['Employee']
   #swagger.summary = 'Delete employee'

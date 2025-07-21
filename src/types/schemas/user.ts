@@ -12,3 +12,9 @@ export const UpdateMeSchema = z.object({
 });
 
 export type UpdateMeRequest = z.infer<typeof UpdateMeSchema>;
+
+export const GetUserByRoleSchema = z.object({
+  role: z.string({ message: 'Role must be string' }).min(1, 'Role is required'),
+});
+
+export type GetUserByRoleRequest = z.infer<typeof GetUserByRoleSchema>;
