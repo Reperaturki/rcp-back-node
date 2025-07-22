@@ -1,9 +1,10 @@
-import { JsonValue } from "@prisma/client/runtime/library";
+import { JsonValue } from '@prisma/client/runtime/library';
 
 export interface AddLeaveResponse {
   id: string;
-  date: Date;
-  hours: number;
+  startDate: Date;
+  endDate: Date;
+  isApproved: boolean;
   metadata?: JsonValue;
   employee: {
     id: string;
@@ -16,8 +17,8 @@ export interface AddLeaveResponse {
 
 export interface GetLeavesForEmployeeResponse {
   id: string;
-  date: Date;
-  hours: number;
+  startDate: Date;
+  endDate: Date;
   metadata?: JsonValue;
   employee: {
     id: string;
@@ -30,8 +31,8 @@ export interface GetLeavesForEmployeeResponse {
 
 export interface GetLeaveByIdResponse {
   id: string;
-  date: Date;
-  hours: number;
+  startDate: Date;
+  endDate: Date;
   metadata?: JsonValue;
   employee: {
     id: string;

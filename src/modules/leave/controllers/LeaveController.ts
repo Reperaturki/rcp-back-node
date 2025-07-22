@@ -1,5 +1,5 @@
-import { Request, Response, NextFunction } from "express";
-import { LeaveService } from "../services/LeaveService";
+import { Request, Response, NextFunction } from 'express';
+import { LeaveService } from '../services/LeaveService';
 import {
   AddLeaveSchema,
   GetLeavesForEmployeeSchema,
@@ -7,18 +7,17 @@ import {
   RemoveLeaveSchema,
   UpdateLeaveSchema,
   GetLeaveByIdSchema,
-} from "../../../types/schemas/leave";
+} from '../../../types/schemas/leave';
 
 export class LeaveController {
   static async addLeave(req: Request, res: Response, next: NextFunction) {
     try {
-      // Probably should also validate if the hours of leave are not greater than employment type hours
       const validatedData = AddLeaveSchema.parse(req.body);
 
       const result = await LeaveService.addLeave(
         validatedData.employeeId,
-        validatedData.date,
-        validatedData.hours
+        validatedData.startDate,
+        validatedData.endDate
       );
       res.status(201).json(result);
       return;
@@ -72,44 +71,44 @@ export class LeaveController {
     }
   }
 
-  static async updateLeave(req: Request, res: Response, next: NextFunction) {
-    try {
-      // Probably should also validate if the hours of leave are not greater than employment type hours
-      const validatedData = UpdateLeaveSchema.parse({
-        ...req.params,
-        ...req.body,
-      });
+  // static async updateLeave(req: Request, res: Response, next: NextFunction) {
+  //   try {
+  //     // Probably should also validate if the hours of leave are not greater than employment type hours
+  //     const validatedData = UpdateLeaveSchema.parse({
+  //       ...req.params,
+  //       ...req.body,
+  //     });
 
-      const result = await LeaveService.updateLeave(
-        validatedData.leaveId,
-        validatedData.hours
-      );
-      res.status(200).json(result);
-      return;
-    } catch (error) {
-      next(error);
-      return;
-    }
-  }
+  //     const result = await LeaveService.updateLeave(
+  //       validatedData.leaveId,
+  //       validatedData.hours
+  //     );
+  //     res.status(200).json(result);
+  //     return;
+  //   } catch (error) {
+  //     next(error);
+  //     return;
+  //   }
+  // }
 
-  static async getRemainingLeave(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ) {
-    try {
-      const validatedData = GetRemainingLeaveForEmployeeSchema.parse(
-        req.params
-      );
+  // static async getRemainingLeave(
+  //   req: Request,
+  //   res: Response,
+  //   next: NextFunction
+  // ) {
+  //   try {
+  //     const validatedData = GetRemainingLeaveForEmployeeSchema.parse(
+  //       req.params
+  //     );
 
-      const result = await LeaveService.getRemainingLeave(
-        validatedData.employeeId
-      );
-      res.status(200).json(result);
-      return;
-    } catch (error) {
-      next(error);
-      return;
-    }
-  }
+  //     const result = await LeaveService.getRemainingLeave(
+  //       validatedData.employeeId
+  //     );
+  //     res.status(200).json(result);
+  //     return;
+  //   } catch (error) {
+  //     next(error);
+  //     return;
+  //   }
+  // }
 }

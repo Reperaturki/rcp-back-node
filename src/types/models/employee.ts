@@ -53,8 +53,9 @@ export interface GetOneEmployeeResponse {
   }[];
   leaves: {
     id: string;
-    date: Date;
-    hours: number;
+    startDate: Date;
+    endDate: Date;
+    isApproved: boolean;
     metadata?: JsonValue;
   }[];
   employmentRecords: {

@@ -13,18 +13,26 @@ export class LeaveService {
   // 🟢 Dodawanie nowego urlopu
   static async addLeave(
     employeeId: string,
-    date: string,
-    hours: number
+    startDate: string,
+    endDate: string
   ): Promise<AddLeaveResponse> {
+    const startDateFormatted = new Date(startDate);
+    const endDateFormatted = new Date(endDate);
+
     const result = await Promise.allSettled([
-      prisma.leave.findFirst({
-        where: { employeeId, date: new Date(date), deletedAt: null },
+      await prisma.leave.findFirst({
+        where: {
+          employeeId,
+          deletedAt: null,
+          startDate: { lte: endDateFormatted },
+          endDate: { gte: startDateFormatted },
+        },
       }),
       prisma.employmentRecord.findFirst({
         where: {
           employeeId,
           deletedAt: null,
-          OR: [{ endDate: null }, { endDate: { gte: new Date(date) } }],
+          OR: [{ endDate: null }, { endDate: { gte: endDateFormatted } }],
         },
         select: {
           id: true,
@@ -73,24 +81,17 @@ export class LeaveService {
       );
     }
 
-    if (hours > employmentRecord.employmentType.workingHours) {
-      throw new AppError(
-        ErrorNames.FORBIDDEN,
-        403,
-        'Cannot assign more leave hours than daily work hours for employee'
-      );
-    }
-
     return await prisma.leave.create({
       data: {
         employeeId,
-        date: new Date(date),
-        hours,
+        startDate: startDateFormatted,
+        endDate: endDateFormatted, ///DO ZMIANY ZMIANY ZMIANY!!!!
       },
       select: {
         id: true,
-        date: true,
-        hours: true,
+        startDate: true,
+        endDate: true,
+        isApproved: true,
         metadata: true,
         employee: {
           select: {
@@ -114,17 +115,19 @@ export class LeaveService {
     return await prisma.leave.findMany({
       where: {
         employeeId,
-        date: {
+        startDate: {
           gte: new Date(startDate),
+        },
+        endDate: {
           lte: new Date(endDate),
         },
         deletedAt: null,
       },
-      orderBy: { date: 'asc' },
+      orderBy: { startDate: 'asc' },
       select: {
         id: true,
-        date: true,
-        hours: true,
+        startDate: true,
+        endDate: true,
         metadata: true,
         employee: {
           select: {
@@ -144,8 +147,8 @@ export class LeaveService {
       where: { id: leaveId, deletedAt: null },
       select: {
         id: true,
-        date: true,
-        hours: true,
+        startDate: true,
+        endDate: true,
         metadata: true,
         employee: {
           select: {
@@ -190,89 +193,89 @@ export class LeaveService {
     return { message: 'Leave deleted successfully' };
   }
 
-  // 🟢 Aktualizacja (np. zmiana godzin urlopu)
-  static async updateLeave(
-    leaveId: string,
-    hours: number
-  ): Promise<UpdateLeaveResponse> {
-    const leave = await prisma.leave.findUnique({
-      where: { id: leaveId, deletedAt: null },
-    });
+  // // 🟢 Aktualizacja (np. zmiana godzin urlopu)
+  // static async updateLeave(
+  //   leaveId: string,
+  //   hours: number
+  // ): Promise<UpdateLeaveResponse> {
+  //   const leave = await prisma.leave.findUnique({
+  //     where: { id: leaveId, deletedAt: null },
+  //   });
 
-    if (!leave) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Leave not found.');
-    }
+  //   if (!leave) {
+  //     throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Leave not found.');
+  //   }
 
-    const employmentRecord = await prisma.employmentRecord.findFirst({
-      where: {
-        employeeId: leave.employeeId,
-        deletedAt: null,
-        OR: [{ endDate: null }, { endDate: { gte: new Date(leave.date) } }],
-      },
-      select: {
-        id: true,
-        employmentType: {
-          select: {
-            workingHours: true,
-          },
-        },
-      },
-    });
+  //   const employmentRecord = await prisma.employmentRecord.findFirst({
+  //     where: {
+  //       employeeId: leave.employeeId,
+  //       deletedAt: null,
+  //       OR: [{ endDate: null }, { endDate: { gte: new Date(leave.date) } }],
+  //     },
+  //     select: {
+  //       id: true,
+  //       employmentType: {
+  //         select: {
+  //           workingHours: true,
+  //         },
+  //       },
+  //     },
+  //   });
 
-    if (!employmentRecord) {
-      throw new AppError(
-        ErrorNames.FORBIDDEN,
-        403,
-        "No active employment for employee, can't assign leave"
-      );
-    }
+  //   if (!employmentRecord) {
+  //     throw new AppError(
+  //       ErrorNames.FORBIDDEN,
+  //       403,
+  //       "No active employment for employee, can't assign leave"
+  //     );
+  //   }
 
-    if (hours > employmentRecord.employmentType.workingHours) {
-      throw new AppError(
-        ErrorNames.FORBIDDEN,
-        403,
-        'Cannot assign more leave hours than daily work hours for employee'
-      );
-    }
+  //   if (hours > employmentRecord.employmentType.workingHours) {
+  //     throw new AppError(
+  //       ErrorNames.FORBIDDEN,
+  //       403,
+  //       'Cannot assign more leave hours than daily work hours for employee'
+  //     );
+  //   }
 
-    return await prisma.leave.update({
-      where: { id: leaveId },
-      data: { hours },
-      select: {
-        id: true,
-        date: true,
-        hours: true,
-        metadata: true,
-        employee: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-          },
-        },
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-  }
+  //   return await prisma.leave.update({
+  //     where: { id: leaveId },
+  //     data: { hours },
+  //     select: {
+  //       id: true,
+  //       date: true,
+  //       hours: true,
+  //       metadata: true,
+  //       employee: {
+  //         select: {
+  //           id: true,
+  //           firstName: true,
+  //           lastName: true,
+  //         },
+  //       },
+  //       createdAt: true,
+  //       updatedAt: true,
+  //     },
+  //   });
+  // }
 
-  // 🟢 Sprawdzenie pozostałych dni urlopu
-  static async getRemainingLeave(
-    employeeId: string
-  ): Promise<GetRemainingLeaveForEmployeeResponse> {
-    const usedLeave = await prisma.leave.aggregate({
-      _sum: { hours: true },
-      where: { employeeId, deletedAt: null },
-    });
+  // // 🟢 Sprawdzenie pozostałych dni urlopu
+  // static async getRemainingLeave(
+  //   employeeId: string
+  // ): Promise<GetRemainingLeaveForEmployeeResponse> {
+  //   const usedLeave = await prisma.leave.aggregate({
+  //     _sum: { hours: true },
+  //     where: { employeeId, deletedAt: null },
+  //   });
 
-    // to do przerobienia bo kazdy pracownik ma to jednak inaczej
-    const totalLeaveDays = 26 * 8; // Przykładowo 26 dni rocznie * 8h
+  //   // to do przerobienia bo kazdy pracownik ma to jednak inaczej
+  //   const totalLeaveDays = 26 * 8; // Przykładowo 26 dni rocznie * 8h
 
-    return {
-      usedHours: usedLeave._sum.hours || 0,
-      remainingHours: totalLeaveDays - (usedLeave._sum.hours || 0),
-    };
-  }
+  //   return {
+  //     usedHours: usedLeave._sum.hours || 0,
+  //     remainingHours: totalLeaveDays - (usedLeave._sum.hours || 0),
+  //   };
+  // }
 
   static async getLeavesForMonth(employeeId: string, year: number, month: number) {
     const startOfMonth = new Date(
@@ -283,11 +286,10 @@ export class LeaveService {
     return await prisma.leave.findMany({
       where: {
         employeeId,
-        date: {
-          gte: startOfMonth,
-          lte: endOfMonth,
-        },
+        startDate: { lte: endOfMonth }, // zaczyna się przed lub w trakcie miesiąca
+        endDate: { gte: startOfMonth }, // kończy się po lub w trakcie miesiąca
         deletedAt: null,
+        isApproved: true,
       },
     });
   }
@@ -296,14 +298,13 @@ export class LeaveService {
     const startOfDay = new Date(date + 'T00:00:00.000Z');
     const endOfDay = new Date(date + 'T23:59:59.999Z');
 
-    return await prisma.leave.findMany({
+    return await prisma.leave.findFirst({
       where: {
         employeeId,
-        date: {
-          gte: startOfDay,
-          lte: endOfDay,
-        },
+        startDate: { lte: endOfDay },
+        endDate: { gte: startOfDay },
         deletedAt: null,
+        isApproved: true,
       },
     });
   }

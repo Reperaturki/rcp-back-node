@@ -1,12 +1,12 @@
-import { Router } from "express";
-import { LeaveController } from "./controllers/LeaveController";
-import { isAuthenticated } from "../../middlewares/authMiddleware";
-import { isAdmin } from "../../middlewares/isAdmin";
+import { Router } from 'express';
+import { LeaveController } from './controllers/LeaveController';
+import { isAuthenticated } from '../../middlewares/authMiddleware';
+import { isAdmin } from '../../middlewares/isAdmin';
 
 const router = Router();
 
 router.post(
-  "/",
+  '/',
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Add a leave record'
@@ -60,7 +60,7 @@ router.post(
   LeaveController.addLeave
 );
 router.get(
-  "/",
+  '/',
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Get all leaves'
@@ -100,7 +100,7 @@ router.get(
   LeaveController.getLeaves
 );
 router.get(
-  "/remaining/:employeeId",
+  '/remaining/:employeeId',
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Get remaining leave hours for an employee'
@@ -128,8 +128,8 @@ router.get(
   }
 */
   isAuthenticated,
-  isAdmin,
-  LeaveController.getRemainingLeave
+  isAdmin
+  //LeaveController.getRemainingLeave
 );
 router.get(
   `/:leaveId`,
@@ -176,7 +176,7 @@ router.get(
   LeaveController.getById
 );
 router.delete(
-  "/:leaveId",
+  '/:leaveId',
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Delete a leave record'
@@ -207,7 +207,7 @@ router.delete(
   LeaveController.removeLeave
 );
 router.patch(
-  "/:leaveId",
+  '/:leaveId',
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Update a leave record'
@@ -262,8 +262,8 @@ router.patch(
   }
 */
   isAuthenticated,
-  isAdmin,
-  LeaveController.updateLeave
+  isAdmin
+  //LeaveController.updateLeave
 );
 
 export default router;

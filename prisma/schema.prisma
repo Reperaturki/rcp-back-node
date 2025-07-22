@@ -140,8 +140,9 @@ model Leave {
   id         String    @id @default(uuid())
   employeeId String
   employee   Employee  @relation(fields: [employeeId], references: [id])
-  date       DateTime
-  hours      Int
+  startDate       DateTime
+  endDate   DateTime
+  isApproved Boolean @default(false)
   metadata   Json?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt

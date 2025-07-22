@@ -5,6 +5,7 @@ import {
   CreateEmployeeResponse,
   DeleteEmployeeResponse,
   GetAllEmployeesResponse,
+  GetEmployeesByDepartmentResponse,
   GetOneEmployeeResponse,
   UpdateEmployeeResponse,
 } from '../../../types/models/employee';
@@ -69,7 +70,9 @@ export class EmployeeService {
     };
   }
 
-  static async getByDepartment(departmentId: string) {
+  static async getByDepartment(
+    departmentId: string
+  ): Promise<GetEmployeesByDepartmentResponse> {
     const existingDepartment = await prisma.department.findUnique({
       where: {
         id: departmentId,
@@ -84,16 +87,22 @@ export class EmployeeService {
       );
     }
 
-    console.log(departmentId);
-
     const employees = await prisma.employee.findMany({
       where: {
         departmentId,
         deletedAt: null,
       },
+      include: {
+        department: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
     });
 
-    return employees;
+    return { employees };
   }
 
   static async getOne(id: string): Promise<GetOneEmployeeResponse> {
@@ -130,12 +139,13 @@ export class EmployeeService {
         leaves: {
           where: {
             deletedAt: null,
-            date: { gte: dateGte },
+            startDate: { gte: dateGte },
           },
           select: {
             id: true,
-            date: true,
-            hours: true,
+            startDate: true,
+            endDate: true,
+            isApproved: true,
             metadata: true,
           },
         },
