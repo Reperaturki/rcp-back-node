@@ -138,7 +138,6 @@ export class EmployeeService {
         },
         leaves: {
           where: {
-            deletedAt: null,
             startDate: { gte: dateGte },
           },
           select: {
@@ -146,6 +145,7 @@ export class EmployeeService {
             startDate: true,
             endDate: true,
             isApproved: true,
+            rejectedAt: true,
             metadata: true,
           },
         },

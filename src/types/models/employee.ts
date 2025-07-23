@@ -56,6 +56,7 @@ export interface GetOneEmployeeResponse {
     startDate: Date;
     endDate: Date;
     isApproved: boolean;
+    rejectedAt: Date | null;
     metadata?: JsonValue;
   }[];
   employmentRecords: {

@@ -3,7 +3,6 @@ import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import {
   AddLeaveResponse,
   GetLeavesForEmployeeResponse,
-  GetRemainingLeaveForEmployeeResponse,
   RemoveLeaveResponse,
   UpdateLeaveResponse,
   GetLeaveByIdResponse,
@@ -20,12 +19,13 @@ export class LeaveService {
   ): Promise<AddLeaveResponse> {
     const startDateFormatted = new Date(startDate);
     const endDateFormatted = new Date(endDate);
+    endDateFormatted.setHours(23, 59, 59, 999);
 
     const result = await Promise.allSettled([
       await prisma.leave.findFirst({
         where: {
           employeeId,
-          deletedAt: null,
+          rejectedAt: null,
           startDate: { lte: endDateFormatted },
           endDate: { gte: startDateFormatted },
         },
@@ -128,7 +128,7 @@ export class LeaveService {
         },
         createdAt: true,
         updatedAt: true,
-        deletedAt: true,
+        rejectedAt: true,
       },
       orderBy: {
         createdAt: 'desc',
@@ -150,7 +150,6 @@ export class LeaveService {
       employeeId,
       startDate: { gte: new Date(startDate) },
       endDate: { lte: new Date(endDate) },
-      deletedAt: null,
     };
 
     // Dodaj warunek isApproved tylko gdy parametr = true
@@ -177,13 +176,14 @@ export class LeaveService {
         },
         createdAt: true,
         updatedAt: true,
+        rejectedAt: true,
       },
     });
   }
 
   static async getById(leaveId: string): Promise<GetLeaveByIdResponse> {
     const leave = await prisma.leave.findUnique({
-      where: { id: leaveId, deletedAt: null },
+      where: { id: leaveId },
       select: {
         id: true,
         startDate: true,
@@ -199,6 +199,7 @@ export class LeaveService {
         },
         createdAt: true,
         updatedAt: true,
+        rejectedAt: true,
       },
     });
 
@@ -216,7 +217,7 @@ export class LeaveService {
   // 🟢 Usuwanie urlopu
   static async removeLeave(leaveId: string): Promise<RemoveLeaveResponse> {
     const leave = await prisma.leave.findUnique({
-      where: { id: leaveId, deletedAt: null },
+      where: { id: leaveId, rejectedAt: null },
     });
 
     if (!leave) {
@@ -226,7 +227,7 @@ export class LeaveService {
     await prisma.leave.update({
       where: { id: leaveId },
       data: {
-        deletedAt: new Date(),
+        rejectedAt: new Date(),
       },
     });
 
@@ -239,7 +240,7 @@ export class LeaveService {
     isApproved: boolean
   ): Promise<UpdateLeaveResponse> {
     const leave = await prisma.leave.findUnique({
-      where: { id: leaveId, deletedAt: null },
+      where: { id: leaveId },
     });
 
     if (!leave) {
@@ -321,7 +322,7 @@ export class LeaveService {
         employeeId,
         startDate: { lte: endOfMonth }, // zaczyna się przed lub w trakcie miesiąca
         endDate: { gte: startOfMonth }, // kończy się po lub w trakcie miesiąca
-        deletedAt: null,
+        rejectedAt: null,
         isApproved: true,
       },
     });
@@ -336,7 +337,7 @@ export class LeaveService {
         employeeId,
         startDate: { lte: endOfDay },
         endDate: { gte: startOfDay },
-        deletedAt: null,
+        rejectedAt: null,
         isApproved: true,
       },
     });

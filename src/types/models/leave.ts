@@ -28,6 +28,7 @@ export interface GetLeavesForEmployeeResponse {
   };
   createdAt: Date;
   updatedAt: Date;
+  rejectedAt: Date | null;
 }
 
 export interface GetLeaveByIdResponse {
@@ -43,6 +44,7 @@ export interface GetLeaveByIdResponse {
   };
   createdAt: Date;
   updatedAt: Date;
+  rejectedAt: Date | null;
 }
 
 export interface GetAllLeaves {
@@ -59,7 +61,7 @@ export interface GetAllLeaves {
     };
     createdAt: Date;
     updatedAt: Date;
-    deletedAt: Date | null;
+    rejectedAt: Date | null;
   }[];
 }
 
