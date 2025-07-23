@@ -56,11 +56,11 @@ router.post(
   }
 */
   isAuthenticated,
-  isAdmin,
   LeaveController.addLeave
 );
+router.get('/', isAuthenticated, LeaveController.getAll);
 router.get(
-  '/',
+  '/for-employee',
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Get all leaves'
@@ -203,7 +203,6 @@ router.delete(
   }
 */
   isAuthenticated,
-  isAdmin,
   LeaveController.removeLeave
 );
 router.patch(
@@ -262,8 +261,7 @@ router.patch(
   }
 */
   isAuthenticated,
-  isAdmin
-  //LeaveController.updateLeave
+  LeaveController.updateLeave
 );
 
 export default router;

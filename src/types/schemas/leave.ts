@@ -44,6 +44,11 @@ export const GetLeavesForEmployeeSchema = z.object({
       new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
       'Invalid start date format, expected: YYYY-MM-DD'
     ),
+  onlyApproved: z.preprocess((val) => {
+    if (val === 'true') return true;
+    if (val === 'false') return false;
+    return val; // zostawiamy inne wartości, żeby Zod wywalił błąd
+  }, z.boolean({ message: 'Approved status must be of values TRUE/FALSE' }).optional()),
 });
 
 export type GetLeavesForEmployeeRequest = z.infer<typeof GetLeavesForEmployeeSchema>;
@@ -55,6 +60,16 @@ export const GetLeaveByIdSchema = z.object({
 });
 
 export type GetLeaveByIdRequest = z.infer<typeof GetLeaveByIdSchema>;
+
+export const GetAllLeavesSchema = z.object({
+  onlyApproved: z.preprocess((val) => {
+    if (val === 'true') return true;
+    if (val === 'false') return false;
+    return val; // zostawiamy inne wartości, żeby Zod wywalił błąd
+  }, z.boolean({ message: 'Approved status must be of values TRUE/FALSE' }).optional()),
+});
+
+export type GetAllLeavesRequest = z.infer<typeof GetAllLeavesSchema>;
 
 export const RemoveLeaveSchema = z.object({
   leaveId: z
@@ -68,10 +83,7 @@ export const UpdateLeaveSchema = z.object({
   leaveId: z
     .string({ message: 'Leave id must be string' })
     .uuid('Leave id must be UUID'),
-  hours: z
-    .number({ message: 'Hours must be number' })
-    .min(1, 'Minimum hours is 1')
-    .max(24, 'Maximum hours is 24'),
+  isApproved: z.boolean({ message: 'Approved statust must be TRUE or FALSE' }),
 });
 
 export type UpdateLeaveRequest = z.infer<typeof UpdateLeaveSchema>;
