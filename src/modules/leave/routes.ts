@@ -61,46 +61,6 @@ router.post(
 );
 router.get('/', isAuthenticated, LeaveController.getAll);
 router.get(
-  '/for-employee',
-  /*
-  #swagger.tags = ['Leave']
-  #swagger.summary = 'Get all leaves'
-  #swagger.description = 'Returns a list of leave records.'
-  #swagger.responses[200] = {
-    description: 'List of leave records',
-    content: {
-      "application/json": {
-        schema: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              id: { type: "string" },
-              date: { type: "string", format: "date" },
-              hours: { type: "number" },
-              metadata: { type: "object", nullable: true },
-              employee: {
-                type: "object",
-                properties: {
-                  id: { type: "string" },
-                  firstName: { type: "string" },
-                  lastName: { type: "string" }
-                }
-              },
-              createdAt: { type: "string", format: "date-time" },
-              updatedAt: { type: "string", format: "date-time" }
-            }
-          }
-        }
-      }
-    }
-  }
-*/
-  isAuthenticated,
-  isAdmin,
-  LeaveController.getLeaves
-);
-router.get(
   `/:leaveId`,
   /*
   #swagger.tags = ['Leave']
@@ -231,6 +191,12 @@ router.patch(
 */
   isAuthenticated,
   LeaveController.updateLeave
+);
+router.patch(
+  '/admin/:leaveId',
+  isAuthenticated,
+  isAdmin,
+  LeaveController.updateLeaveAdmin
 );
 
 export default router;

@@ -2,7 +2,6 @@ import { Request, Response, NextFunction } from 'express';
 import { LeaveService } from '../services/LeaveService';
 import {
   RequestForLeaveSchema,
-  GetLeavesForEmployeeSchema,
   GetRemainingLeaveForEmployeeSchema,
   RemoveLeaveSchema,
   UpdateLeaveSchema,
@@ -10,6 +9,7 @@ import {
   GetAllLeavesRequest,
   GetAllLeavesSchema,
   AddLeaveSchema,
+  UpdateLeaveAdminSchema,
 } from '../../../types/schemas/leave';
 
 export class LeaveController {
@@ -51,25 +51,7 @@ export class LeaveController {
     try {
       const validatedData = GetAllLeavesSchema.parse(req.body);
 
-      const result = await LeaveService.getAllLeaves(validatedData.onlyApproved);
-      res.status(200).json(result);
-      return;
-    } catch (error) {
-      next(error);
-      return;
-    }
-  }
-
-  static async getLeaves(req: Request, res: Response, next: NextFunction) {
-    try {
-      const validatedData = GetLeavesForEmployeeSchema.parse(req.query);
-
-      const result = await LeaveService.getLeavesForEmployee(
-        validatedData.employeeId,
-        validatedData.startDate,
-        validatedData.endDate,
-        validatedData.onlyApproved
-      );
+      const result = await LeaveService.getAllLeaves();
       res.status(200).json(result);
       return;
     } catch (error) {
@@ -116,6 +98,28 @@ export class LeaveController {
       const result = await LeaveService.updateLeave(
         validatedData.leaveId,
         validatedData.isApproved
+      );
+      res.status(200).json(result);
+      return;
+    } catch (error) {
+      next(error);
+      return;
+    }
+  }
+
+  static async updateLeaveAdmin(req: Request, res: Response, next: NextFunction) {
+    try {
+      // Probably should also validate if the hours of leave are not greater than employment type hours
+      const validatedData = UpdateLeaveAdminSchema.parse({
+        ...req.params,
+        ...req.body,
+      });
+
+      const result = await LeaveService.updateLeaveAdmin(
+        validatedData.leaveId,
+        validatedData.startDate,
+        validatedData.endDate,
+        validatedData.newStatus
       );
       res.status(200).json(result);
       return;
