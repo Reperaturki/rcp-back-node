@@ -1,17 +1,115 @@
 import { prisma } from '../../../config/database';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import {
-  AddLeaveResponse,
+  RequestForLeaveResponse,
   GetLeavesForEmployeeResponse,
   RemoveLeaveResponse,
   UpdateLeaveResponse,
   GetLeaveByIdResponse,
   GetAllLeaves,
+  AddLeaveResponse,
 } from '../../../types/models/leave';
 import { Prisma } from '@prisma/client';
 
 export class LeaveService {
-  // 🟢 Dodawanie nowego urlopu
+  // 🟢 Prośba o nowy urlop (pracownik)
+  static async requestForLeave(
+    employeeId: string,
+    startDate: string,
+    endDate: string
+  ): Promise<RequestForLeaveResponse> {
+    const startDateFormatted = new Date(startDate);
+    const endDateFormatted = new Date(endDate);
+    endDateFormatted.setHours(23, 59, 59, 999);
+
+    const result = await Promise.allSettled([
+      await prisma.leave.findFirst({
+        where: {
+          employeeId,
+          rejectedAt: null,
+          startDate: { lte: endDateFormatted },
+          endDate: { gte: startDateFormatted },
+        },
+      }),
+      prisma.employmentRecord.findFirst({
+        where: {
+          employeeId,
+          deletedAt: null,
+          OR: [{ endDate: null }, { endDate: { gte: endDateFormatted } }],
+        },
+        select: {
+          id: true,
+          employmentType: {
+            select: {
+              workingHours: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    if (result[0].status === 'rejected') {
+      throw new AppError(
+        ErrorNames.DATABASE_ERROR,
+        400,
+        `Error fetching leaves, promise rejected: ${result[0].reason}`
+      );
+    }
+
+    const existingLeave = result[0].value;
+
+    if (result[1].status === 'rejected') {
+      throw new AppError(
+        ErrorNames.DATABASE_ERROR,
+        400,
+        `Error fetching employment record, promise rejected: ${result[1].reason}`
+      );
+    }
+
+    const employmentRecord = result[1].value;
+
+    if (existingLeave) {
+      throw new AppError(
+        ErrorNames.CONFLICT,
+        409,
+        'Leave already exists for this date.'
+      );
+    }
+
+    if (!employmentRecord) {
+      throw new AppError(
+        ErrorNames.FORBIDDEN,
+        403,
+        "No active employment for employee, can't assign leave"
+      );
+    }
+
+    return await prisma.leave.create({
+      data: {
+        employeeId,
+        startDate: startDateFormatted,
+        endDate: endDateFormatted,
+      },
+      select: {
+        id: true,
+        startDate: true,
+        endDate: true,
+        isApproved: true,
+        metadata: true,
+        employee: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  // 🟢 Dodanie nowego urlopu (admin)
   static async addLeave(
     employeeId: string,
     startDate: string,
@@ -88,6 +186,7 @@ export class LeaveService {
         employeeId,
         startDate: startDateFormatted,
         endDate: endDateFormatted,
+        isApproved: true,
       },
       select: {
         id: true,
@@ -293,24 +392,6 @@ export class LeaveService {
     });
   }
 
-  // // 🟢 Sprawdzenie pozostałych dni urlopu
-  // static async getRemainingLeave(
-  //   employeeId: string
-  // ): Promise<GetRemainingLeaveForEmployeeResponse> {
-  //   const usedLeave = await prisma.leave.aggregate({
-  //     _sum: { hours: true },
-  //     where: { employeeId, deletedAt: null },
-  //   });
-
-  //   // to do przerobienia bo kazdy pracownik ma to jednak inaczej
-  //   const totalLeaveDays = 26 * 8; // Przykładowo 26 dni rocznie * 8h
-
-  //   return {
-  //     usedHours: usedLeave._sum.hours || 0,
-  //     remainingHours: totalLeaveDays - (usedLeave._sum.hours || 0),
-  //   };
-  // }
-
   static async getLeavesForMonth(employeeId: string, year: number, month: number) {
     const startOfMonth = new Date(
       `${year}-${month < 10 ? '0' + month : month}-01T00:00:00.000Z`
@@ -342,10 +423,4 @@ export class LeaveService {
       },
     });
   }
-
-  // 🟢 Ręczne dodanie / odjęcie dni urlopu przez admina
-  //   static async modifyLeaveBalance(employeeId: string, hoursChange: number) {
-  //     // Można tutaj zapisać historię zmian, jeśli chcesz audytować takie operacje
-  //     return { message: `Leave balance modified by ${hoursChange} hours.` };
-  //   }
 }

@@ -8,7 +8,8 @@
     "start": "node dist/server.js",
     "swagger-autogen": "node swagger.js",
     "test": "echo \"No tests yet\" && exit 1",
-    "prisma-seed-roles": "ts-node src/cli/seedRoles.ts"
+    "prisma-seed-roles": "ts-node src/cli/seedRoles.ts",
+    "add-user": "ts-node src/cli/createUser.ts"
   },
   "keywords": [],
   "bin": {

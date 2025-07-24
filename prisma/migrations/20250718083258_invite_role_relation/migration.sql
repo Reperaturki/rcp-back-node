@@ -7,7 +7,7 @@
 */
 -- AlterTable
 ALTER TABLE "Invite" DROP COLUMN "role",
-ADD COLUMN     "roleId" TEXT NOT NULL;
+ADD COLUMN     "roleId" TEXT;
 
 -- AddForeignKey
 ALTER TABLE "Invite" ADD CONSTRAINT "Invite_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "Role"("id") ON DELETE SET NULL ON UPDATE CASCADE;

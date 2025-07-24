@@ -1,6 +1,6 @@
 // prisma/seed.ts
 import { PrismaClient } from '@prisma/client';
-import { Roles } from 'constants/roles';
+import { Roles } from '../constants/roles';
 
 const prisma = new PrismaClient();
 

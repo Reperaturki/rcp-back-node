@@ -1294,7 +1294,7 @@ export class AttendanceService {
         }
       }
 
-      totalWorkedMinutes += workedMinutes;
+      totalWorkedMinutes += Math.min(workedMinutes, requiredMinutes);
       let dailyDifference = workedMinutes - requiredMinutes;
 
       if (dailyDifference < 0) {
@@ -1388,15 +1388,15 @@ export class AttendanceService {
     //   overtimeSaturdays -= overtimeToUse;
     // }
 
-    if (!isCurrentMonth) {
-      overtimeWeekdays = 0; // Zerujemy nadgodziny z tygodnia jako że nie są brane pod uwagę, dobrze byłoby to przenieść do jakichś ustawień dla dynamicznych zmian z poziomu dashboardu
-    }
+    // if (!isCurrentMonth) {
+    //   overtimeWeekdays = 0; // Zerujemy nadgodziny z tygodnia jako że nie są brane pod uwagę, dobrze byłoby to przenieść do jakichś ustawień dla dynamicznych zmian z poziomu dashboardu
+    // }
 
     // if (totalWorkedMinutes < totalRequiredMinutes) {
     //   overtimeSaturdays = 0; // Zerujemy nadgodziny w soboty jeśli nie spełniona norma
     // }
 
-    if (!isCurrentMonth && totalWorkedMinutes < totalRequiredMinutes) {
+    if (totalWorkedMinutes < totalRequiredMinutes) {
       const maxWeekdayOvertimeToUse = Math.min(
         overtimeWeekdays,
         totalRequiredMinutes - totalWorkedMinutes
@@ -1410,6 +1410,11 @@ export class AttendanceService {
       );
       totalWorkedMinutes += maxSaturdayOvertimeToUse;
       overtimeSaturdays -= maxSaturdayOvertimeToUse;
+
+      console.log('DEBUG GODZIN');
+      console.log(totalWorkedMinutes);
+      console.log(overtimeSaturdays);
+      console.log(overtimeWeekdays);
     }
 
     const totalOvertimeMinutes = overtimeWeekdays + overtimeSaturdays;
@@ -1599,11 +1604,15 @@ export class AttendanceService {
             ? String(row.requiredHours).padStart(2, '0') +
               ':' +
               String(row.requiredMinutes).padStart(2, '0')
+            : row.type === 'Leave'
+            ? 'UR'
             : '-',
           row.workedHours !== 0
             ? String(row.workedHours).padStart(2, '0') +
               ':' +
               String(row.workedMinutes).padStart(2, '0')
+            : row.type === 'Leave'
+            ? 'UR'
             : '-',
           row.shortBreakTime.toString(),
         ]),
@@ -1703,7 +1712,15 @@ export class AttendanceService {
             weekday: 'long',
           });
 
-          return [row.date, weekday, row.startTime === '-' ? 'NIE' : '| TAK |'];
+          return [
+            row.date,
+            weekday,
+            row.startTime !== '-'
+              ? '| TAK |'
+              : row.type === 'Leave'
+              ? '| UR |'
+              : 'NIE',
+          ];
         }),
       },
       {

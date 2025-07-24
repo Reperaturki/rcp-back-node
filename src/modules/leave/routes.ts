@@ -5,8 +5,9 @@ import { isAdmin } from '../../middlewares/isAdmin';
 
 const router = Router();
 
+router.post('/', isAuthenticated, isAdmin, LeaveController.addLeave);
 router.post(
-  '/',
+  '/request',
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Add a leave record'
@@ -56,7 +57,7 @@ router.post(
   }
 */
   isAuthenticated,
-  LeaveController.addLeave
+  LeaveController.requestForLeave
 );
 router.get('/', isAuthenticated, LeaveController.getAll);
 router.get(
@@ -98,38 +99,6 @@ router.get(
   isAuthenticated,
   isAdmin,
   LeaveController.getLeaves
-);
-router.get(
-  '/remaining/:employeeId',
-  /*
-  #swagger.tags = ['Leave']
-  #swagger.summary = 'Get remaining leave hours for an employee'
-  #swagger.description = 'Returns how many leave hours the employee has used and how many are left.'
-  #swagger.parameters['employeeId'] = {
-    in: 'path',
-    required: true,
-    type: 'string',
-    format: 'uuid',
-    example: '88dc2853-1144-4cd0-81fb-6b91c09c7cbe'
-  }
-  #swagger.responses[200] = {
-    description: 'Remaining leave data',
-    content: {
-      "application/json": {
-        schema: {
-          type: "object",
-          properties: {
-            usedHours: { type: "number", example: 16 },
-            remainingHours: { type: "number", example: 104 }
-          }
-        }
-      }
-    }
-  }
-*/
-  isAuthenticated,
-  isAdmin
-  //LeaveController.getRemainingLeave
 );
 router.get(
   `/:leaveId`,

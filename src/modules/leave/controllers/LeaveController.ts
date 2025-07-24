@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { LeaveService } from '../services/LeaveService';
 import {
-  AddLeaveSchema,
+  RequestForLeaveSchema,
   GetLeavesForEmployeeSchema,
   GetRemainingLeaveForEmployeeSchema,
   RemoveLeaveSchema,
@@ -9,9 +9,27 @@ import {
   GetLeaveByIdSchema,
   GetAllLeavesRequest,
   GetAllLeavesSchema,
+  AddLeaveSchema,
 } from '../../../types/schemas/leave';
 
 export class LeaveController {
+  static async requestForLeave(req: Request, res: Response, next: NextFunction) {
+    try {
+      const validatedData = RequestForLeaveSchema.parse(req.body);
+
+      const result = await LeaveService.requestForLeave(
+        validatedData.employeeId,
+        validatedData.startDate,
+        validatedData.endDate
+      );
+      res.status(201).json(result);
+      return;
+    } catch (error) {
+      next(error);
+      return;
+    }
+  }
+
   static async addLeave(req: Request, res: Response, next: NextFunction) {
     try {
       const validatedData = AddLeaveSchema.parse(req.body);
@@ -106,25 +124,4 @@ export class LeaveController {
       return;
     }
   }
-
-  // static async getRemainingLeave(
-  //   req: Request,
-  //   res: Response,
-  //   next: NextFunction
-  // ) {
-  //   try {
-  //     const validatedData = GetRemainingLeaveForEmployeeSchema.parse(
-  //       req.params
-  //     );
-
-  //     const result = await LeaveService.getRemainingLeave(
-  //       validatedData.employeeId
-  //     );
-  //     res.status(200).json(result);
-  //     return;
-  //   } catch (error) {
-  //     next(error);
-  //     return;
-  //   }
-  // }
 }

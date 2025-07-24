@@ -122,7 +122,7 @@ export class DepartmentService {
   static async UpdateDepartment(
     departmentId: string,
     name: string,
-    userId: string
+    userId: string | null
   ): Promise<UpdateDepartmentResponse> {
     const existingDepartment = await prisma.department.findUnique({
       where: {
@@ -138,29 +138,31 @@ export class DepartmentService {
       );
     }
 
-    const providedUser = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        role: {
-          select: {
-            name: true,
+    if (userId !== null) {
+      const providedUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          role: {
+            select: {
+              name: true,
+            },
           },
         },
-      },
-    });
+      });
 
-    if (!providedUser) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        'User with provided id not found'
-      );
-    } else if (providedUser?.role.name !== Roles.LEAVES_REQUESTER) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        403,
-        'User with provided id does not have permission to be assigned as department manager.'
-      );
+      if (!providedUser) {
+        throw new AppError(
+          ErrorNames.RESOURCE_NOT_FOUND,
+          404,
+          'User with provided id not found'
+        );
+      } else if (providedUser?.role.name !== Roles.LEAVES_REQUESTER) {
+        throw new AppError(
+          ErrorNames.RESOURCE_NOT_FOUND,
+          403,
+          'User with provided id does not have permission to be assigned as department manager.'
+        );
+      }
     }
 
     const department = await prisma.department.update({

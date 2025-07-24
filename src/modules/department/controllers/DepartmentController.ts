@@ -43,7 +43,7 @@ export class DepartmentController {
         validatedData.departmentId
       );
 
-      res.status(201).json(result);
+      res.status(200).json(result);
       return;
     } catch (e) {
       next(e);
@@ -64,7 +64,7 @@ export class DepartmentController {
         validatedData.userId
       );
 
-      res.status(201).json(result);
+      res.status(200).json(result);
       return;
     } catch (e) {
       next(e);
@@ -83,7 +83,7 @@ export class DepartmentController {
         validatedData.departmentId
       );
 
-      res.status(201).json(result);
+      res.status(200).json(result);
       return;
     } catch (e) {
       next(e);
