@@ -1,13 +1,15 @@
-import { Router } from "express";
-import { EmploymentController } from "./controllers/EmploymentController";
-import { PreferredWorkingHoursController } from "./controllers/PreferredWorkingHoursController";
-import { isAuthenticated } from "../../middlewares/authMiddleware";
-import { isAdmin } from "../../middlewares/isAdmin";
+import { Router } from 'express';
+import { EmploymentController } from './controllers/EmploymentController';
+import { PreferredWorkingHoursController } from './controllers/PreferredWorkingHoursController';
+import { isAuthenticated } from '../../middlewares/authMiddleware';
+import { isAdmin } from '../../middlewares/isAdmin';
+import { requireAuth } from '../../middlewares/isInRole';
+import { Roles } from '../../constants/roles';
 
 const router = Router();
 
 router.post(
-  "/employment-type",
+  '/employment-type',
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = 'Create new employment type'
@@ -49,18 +51,16 @@ router.post(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   EmploymentController.createEmploymentType
 );
 router.delete(
-  "/employment-type/:employmentId",
-  isAuthenticated,
-  isAdmin,
+  '/employment-type/:employmentId',
+  requireAuth(Roles.ADMIN),
   EmploymentController.deleteEmploymentType
 );
 router.get(
-  "/employment-types",
+  '/employment-types',
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = 'Get all employment types'
@@ -95,12 +95,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   EmploymentController.getEmploymentTypes
 );
 router.get(
-  "/employment-types/:employmentTypeId",
+  '/employment-types/:employmentTypeId',
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = 'Get employment type by ID'
@@ -130,12 +129,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   EmploymentController.getEmploymentTypeById
 );
 router.post(
-  "/assign-employment",
+  '/assign-employment',
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = 'Assign employment type to employee'
@@ -197,18 +195,16 @@ router.post(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   EmploymentController.assignEmployment
 );
 router.delete(
-  "/unassign-employment/:employeeId/:employmentTypeId",
-  isAuthenticated,
-  isAdmin,
+  '/unassign-employment/:employeeId/:employmentTypeId',
+  requireAuth(Roles.ADMIN),
   EmploymentController.unassignEmployment
 );
 router.get(
-  "/employee-employment/:employeeId",
+  '/employee-employment/:employeeId',
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = "Get employee's employment records"
@@ -258,13 +254,12 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   EmploymentController.getEmployeeEmployment
 );
 
 router.post(
-  "/preferred-working-hours",
+  '/preferred-working-hours',
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = 'Set preferred working hours'
@@ -315,12 +310,11 @@ router.post(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   PreferredWorkingHoursController.setPreferredWorkingHours
 );
 router.get(
-  "/preferred-working-hours/:employeeId",
+  '/preferred-working-hours/:employeeId',
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = "Get employee's preferred working hours"
@@ -359,8 +353,7 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   PreferredWorkingHoursController.getPreferredWorkingHours
 );
 

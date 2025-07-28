@@ -1,12 +1,14 @@
-import { Router } from "express";
-import { CardReaderController } from "./controllers/CardReaderController";
-import { isAuthenticated } from "../../middlewares/authMiddleware";
-import { isAdmin } from "../../middlewares/isAdmin";
+import { Router } from 'express';
+import { CardReaderController } from './controllers/CardReaderController';
+import { isAuthenticated } from '../../middlewares/authMiddleware';
+import { isAdmin } from '../../middlewares/isAdmin';
+import { requireAuth } from '../../middlewares/isInRole';
+import { Roles } from '../../constants/roles';
 
 const router = Router();
 
 router.post(
-  "/create",
+  '/create',
   /*
   #swagger.tags = ['Card Reader']
   #swagger.summary = 'Create a new card reader'
@@ -51,12 +53,11 @@ router.post(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   CardReaderController.createReader
 );
 router.get(
-  "/list",
+  '/list',
   /*
   #swagger.tags = ['Card Reader']
   #swagger.summary = 'Get all card readers'
@@ -90,12 +91,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   CardReaderController.getAllReaders
 );
 router.get(
-  "/:readerId",
+  '/:readerId',
   /*
   #swagger.tags = ['Card Reader']
   #swagger.summary = 'Get card reader by ID'
@@ -124,12 +124,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   CardReaderController.getReaderById
 );
 router.delete(
-  "/:readerId",
+  '/:readerId',
   /*
   #swagger.tags = ['Card Reader']
   #swagger.summary = 'Delete card reader'
@@ -154,15 +153,13 @@ router.delete(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   CardReaderController.deleteReader
 );
 
 router.put(
-  "/:readerId",
-  isAuthenticated,
-  isAdmin,
+  '/:readerId',
+  requireAuth(Roles.ADMIN),
   CardReaderController.updateReader
 );
 

@@ -1,13 +1,15 @@
-import { Router } from "express";
-import { AttendanceController } from "./controllers/AttendanceController";
-import { isAdmin } from "../../middlewares/isAdmin";
-import { isAuthenticated } from "../../middlewares/authMiddleware";
-import { isAdminOrReader } from "../../middlewares/isAdminOrReader";
+import { Router } from 'express';
+import { AttendanceController } from './controllers/AttendanceController';
+import { isAdmin } from '../../middlewares/isAdmin';
+import { isAuthenticated } from '../../middlewares/authMiddleware';
+import { isAdminOrReader } from '../../middlewares/isAdminOrReader';
+import { requireAuth } from '../../middlewares/isInRole';
+import { Roles } from '../../constants/roles';
 
 const router = Router();
 
 router.post(
-  "/read",
+  '/read',
   /*
   #swagger.tags = ['Attendance']
   #swagger.summary = 'Registers an attendance by reading card data'
@@ -83,14 +85,13 @@ router.post(
 );
 
 router.delete(
-  "/:attendanceId",
-  isAuthenticated,
-  isAdmin,
+  '/:attendanceId',
+  requireAuth(Roles.ADMIN),
   AttendanceController.deleteAttendance
 );
 
 router.get(
-  "/monthly/:employeeId/:year/:month",
+  '/monthly/:employeeId/:year/:month',
   /*
     #swagger.tags = ['Attendance']
     #swagger.summary = "Get employee's monthly attendance"
@@ -170,12 +171,11 @@ router.get(
       }
     }
   */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   AttendanceController.getMonthlyAttendanceForEmployee
 );
 router.get(
-  "/work-hours/:employeeId/:date",
+  '/work-hours/:employeeId/:date',
   /*
     #swagger.tags = ['Attendance']
     #swagger.summary = 'Get employee worked hours for the day'
@@ -230,7 +230,7 @@ router.get(
   AttendanceController.getWorkHours
 );
 router.get(
-  "/daily-norm/:employeeId/:date",
+  '/daily-norm/:employeeId/:date',
   /* 
     #swagger.tags = ['Attendance']
     #swagger.summary = 'Get employee daily norm for the day'
@@ -278,7 +278,7 @@ router.get(
   AttendanceController.calculateDailyNorm
 );
 router.get(
-  "/monthly-norm/:employeeId/:year/:month",
+  '/monthly-norm/:employeeId/:year/:month',
   /*
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get monthly norm for employee"
@@ -328,12 +328,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   AttendanceController.getMonthlyNorm
 );
 router.get(
-  "/monthly-report/:employeeId/:year/:month",
+  '/monthly-report/:employeeId/:year/:month',
   /*
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get full monthly attendance report"
@@ -401,7 +400,7 @@ router.get(
   AttendanceController.generateMonthlyReport
 );
 router.get(
-  "/monthly-report/csv/:employeeId/:year/:month",
+  '/monthly-report/csv/:employeeId/:year/:month',
   /*
   #swagger.tags = ['Attendance']
   #swagger.summary = "Download monthly CSV report"
@@ -425,12 +424,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   AttendanceController.downloadMonthlyCsvReport
 );
 router.get(
-  "/monthly-report/pdf/:employeeId/:year/:month",
+  '/monthly-report/pdf/:employeeId/:year/:month',
   /*
   #swagger.tags = ['Attendance']
   #swagger.summary = "Download monthly PDF report"
@@ -454,18 +452,16 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   AttendanceController.downloadMonthlyPdfReport
 );
 router.get(
-  "/monthly-report/attendance-list/pdf/:employeeId/:year/:month",
-  isAuthenticated,
-  isAdmin,
+  '/monthly-report/attendance-list/pdf/:employeeId/:year/:month',
+  requireAuth(Roles.ADMIN),
   AttendanceController.downloadMonthlyAttendanceList
 );
 router.get(
-  "/unregistered",
+  '/unregistered',
   /*
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get unregistered card reads"
@@ -490,18 +486,16 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   AttendanceController.getUnregisteredCardReads
 );
 router.get(
-  "/daily",
-  isAuthenticated,
-  isAdmin,
+  '/daily',
+  requireAuth(Roles.ADMIN),
   AttendanceController.getAttendanceForDate
 );
 router.get(
-  "/:employeeId",
+  '/:employeeId',
   /*
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get all attendance records for an employee"
@@ -565,8 +559,7 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   AttendanceController.getAttendance
 );
 

@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { EmployeeController } from './controllers/EmployeeController';
 import { isAuthenticated } from '../../middlewares/authMiddleware';
 import { isAdmin } from '../../middlewares/isAdmin';
+import { requireAuth } from '../../middlewares/isInRole';
+import { Roles } from '../../constants/roles';
 
 const router = Router();
 
@@ -42,13 +44,12 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   EmployeeController.getAll
 );
 router.get(
   '/by-department/:departmentId',
-  isAuthenticated,
+  requireAuth(),
   EmployeeController.getByDepartment
 );
 router.post(
@@ -94,8 +95,7 @@ router.post(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   EmployeeController.create
 );
 router.get(
@@ -187,8 +187,7 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   EmployeeController.getOne
 );
 router.patch(
@@ -239,8 +238,7 @@ router.patch(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   EmployeeController.update
 );
 
@@ -270,8 +268,7 @@ router.delete(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   EmployeeController.delete
 );
 

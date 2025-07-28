@@ -1,12 +1,14 @@
-import { Router } from "express";
-import { WorkdayAdjustmentController } from "./controllers/WorkdayAdjustmentController";
-import { isAdmin } from "../../middlewares/isAdmin";
-import { isAuthenticated } from "../../middlewares/authMiddleware";
+import { Router } from 'express';
+import { WorkdayAdjustmentController } from './controllers/WorkdayAdjustmentController';
+import { isAdmin } from '../../middlewares/isAdmin';
+import { isAuthenticated } from '../../middlewares/authMiddleware';
+import { requireAuth } from '../../middlewares/isInRole';
+import { Roles } from '../../constants/roles';
 
 const router = Router();
 
 router.get(
-  "/",
+  '/',
   /*
   #swagger.tags = ['Workday adjustment']
   #swagger.summary = 'Get all workday adjustments'
@@ -43,12 +45,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   WorkdayAdjustmentController.getAll
 );
 router.post(
-  "/",
+  '/',
   /*
   #swagger.tags = ['Workday adjustment']
   #swagger.summary = 'Create a new workday adjustment'
@@ -92,12 +93,11 @@ router.post(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   WorkdayAdjustmentController.create
 );
 router.get(
-  "/:year/:month",
+  '/:year/:month',
   /*
   #swagger.tags = ['Workday adjustment']
   #swagger.summary = 'Get workday adjustments by year and month'
@@ -138,12 +138,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   WorkdayAdjustmentController.getByMonth
 );
 router.get(
-  "/:adjustmentId",
+  '/:adjustmentId',
   /*
   #swagger.tags = ['Workday adjustment']
   #swagger.summary = 'Get workday adjustment by ID'
@@ -176,12 +175,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   WorkdayAdjustmentController.getById
 );
 router.delete(
-  "/:id",
+  '/:id',
   /*
   #swagger.tags = ['Workday adjustment']
   #swagger.summary = 'Delete workday adjustment'
@@ -207,8 +205,7 @@ router.delete(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   WorkdayAdjustmentController.delete
 );
 

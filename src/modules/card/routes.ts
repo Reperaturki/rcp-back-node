@@ -1,12 +1,14 @@
-import { Router } from "express";
-import { CardController } from "./controllers/CardController";
-import { isAuthenticated } from "../../middlewares/authMiddleware";
-import { isAdmin } from "../../middlewares/isAdmin";
+import { Router } from 'express';
+import { CardController } from './controllers/CardController';
+import { isAuthenticated } from '../../middlewares/authMiddleware';
+import { isAdmin } from '../../middlewares/isAdmin';
+import { requireAuth } from '../../middlewares/isInRole';
+import { Roles } from '../../constants/roles';
 
 const router = Router();
 
 router.get(
-  "/",
+  '/',
   /*
   #swagger.tags = ['Card']
   #swagger.summary = 'Get all cards'
@@ -48,12 +50,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   CardController.getAll
 );
 router.post(
-  "/assign",
+  '/assign',
   /*
   #swagger.tags = ['Card']
   #swagger.summary = 'Assign a card'
@@ -93,12 +94,11 @@ router.post(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   CardController.assignCard
 );
 router.get(
-  "/employee/:employeeId",
+  '/employee/:employeeId',
   /*
   #swagger.tags = ['Card']
   #swagger.summary = 'Get cards assigned to employee'
@@ -136,12 +136,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   CardController.getEmployeeCards
 );
 router.get(
-  "/:cardId",
+  '/:cardId',
   /*
   #swagger.tags = ['Card']
   #swagger.summary = 'Get card by ID'
@@ -178,12 +177,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   CardController.getCardById
 );
 router.delete(
-  "/:cardId",
+  '/:cardId',
   /*
   #swagger.tags = ['Card']
   #swagger.summary = 'Delete card'
@@ -208,8 +206,7 @@ router.delete(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   CardController.deleteCard
 );
 

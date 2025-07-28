@@ -1,5 +1,5 @@
-import { Request, Response, NextFunction } from "express";
-import { AttendanceService } from "../services/AttendanceService";
+import { Request, Response, NextFunction } from 'express';
+import { AttendanceService } from '../services/AttendanceService';
 import {
   RegisterAttendanceSchema,
   DeleteAttendanceSchema,
@@ -11,15 +11,11 @@ import {
   GenerateMonthlyReportSchema,
   GetAttendanceForDateSchema,
   GenerateMonthlyAttendanceListSchema,
-} from "../../../types/schemas/attendance";
-import { date } from "zod";
+} from '../../../types/schemas/attendance';
+import { date } from 'zod';
 
 export class AttendanceController {
-  static async registerAttendance(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ) {
+  static async registerAttendance(req: Request, res: Response, next: NextFunction) {
     try {
       const validatedData = RegisterAttendanceSchema.parse(req.body);
 
@@ -36,18 +32,14 @@ export class AttendanceController {
     }
   }
 
-  static async deleteAttendance(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ) {
+  static async deleteAttendance(req: Request, res: Response, next: NextFunction) {
     try {
       const validatedData = DeleteAttendanceSchema.parse(req.params);
 
       const result = await AttendanceService.deleteAttendance(
         validatedData.attendanceId
       );
-      res.status(201).json(result);
+      res.status(200).json(result);
       return;
     } catch (error) {
       next(error);
@@ -123,11 +115,7 @@ export class AttendanceController {
     }
   }
 
-  static async calculateDailyNorm(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ) {
+  static async calculateDailyNorm(req: Request, res: Response, next: NextFunction) {
     try {
       const validatedData = CalculateDaliyNormSchema.parse(req.params);
 
@@ -199,11 +187,8 @@ export class AttendanceController {
         parseInt(validatedData.month)
       );
 
-      res.setHeader("Content-Type", "text/csv; charset=utf-8");
-      res.setHeader(
-        "Content-Disposition",
-        `attachment; filename="${fileName}"`
-      );
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
 
       stream.pipe(res);
       return;
@@ -227,11 +212,8 @@ export class AttendanceController {
         parseInt(validatedData.month)
       );
 
-      res.setHeader("Content-Type", "text/pdf; charset=utf-8");
-      res.setHeader(
-        "Content-Disposition",
-        `attachment; filename="${fileName}"`
-      );
+      res.setHeader('Content-Type', 'text/pdf; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
 
       stream.pipe(res);
       return;
@@ -247,9 +229,7 @@ export class AttendanceController {
     next: NextFunction
   ) {
     try {
-      const validatedData = GenerateMonthlyAttendanceListSchema.parse(
-        req.params
-      );
+      const validatedData = GenerateMonthlyAttendanceListSchema.parse(req.params);
 
       const { fileName, stream } =
         await AttendanceService.generateMonthlyAttendanceListPDF(
@@ -258,11 +238,8 @@ export class AttendanceController {
           parseInt(validatedData.month)
         );
 
-      res.setHeader("Content-Type", "text/pdf; charset=utf-8");
-      res.setHeader(
-        "Content-Disposition",
-        `attachment; filename="${fileName}"`
-      );
+      res.setHeader('Content-Type', 'text/pdf; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
 
       stream.pipe(res);
       return;

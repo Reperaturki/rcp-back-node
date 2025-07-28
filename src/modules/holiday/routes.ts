@@ -1,12 +1,14 @@
-import { Router } from "express";
-import { HolidayController } from "./controllers/HolidayController";
-import { isAuthenticated } from "../../middlewares/authMiddleware";
-import { isAdmin } from "../../middlewares/isAdmin";
+import { Router } from 'express';
+import { HolidayController } from './controllers/HolidayController';
+import { isAuthenticated } from '../../middlewares/authMiddleware';
+import { isAdmin } from '../../middlewares/isAdmin';
+import { requireAuth } from '../../middlewares/isInRole';
+import { Roles } from '../../constants/roles';
 
 const router = Router();
 
 router.get(
-  "/:year",
+  '/:year',
   /*
   #swagger.tags = ['Holiday']
   #swagger.summary = 'Get holidays for a given year'
@@ -40,12 +42,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   HolidayController.getHolidays
 );
 router.post(
-  "/add",
+  '/add',
   /*
   #swagger.tags = ['Holiday']
   #swagger.summary = 'Add a new holiday'
@@ -85,12 +86,11 @@ router.post(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   HolidayController.addHoliday
 );
 router.delete(
-  "/:id",
+  '/:id',
   /*
   #swagger.tags = ['Holiday']
   #swagger.summary = 'Delete a holiday'
@@ -116,8 +116,7 @@ router.delete(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   HolidayController.deleteHoliday
 );
 

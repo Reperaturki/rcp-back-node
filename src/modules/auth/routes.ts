@@ -1,14 +1,16 @@
-import { Router } from "express";
-import { AuthController } from "./controllers/AuthController";
-import passport from "passport";
-import { isAuthenticated } from "../../middlewares/authMiddleware";
-import { isAdmin } from "../../middlewares/isAdmin";
-import { InviteController } from "./controllers/InviteController";
+import { Router } from 'express';
+import { AuthController } from './controllers/AuthController';
+import passport from 'passport';
+import { isAuthenticated } from '../../middlewares/authMiddleware';
+import { isAdmin } from '../../middlewares/isAdmin';
+import { InviteController } from './controllers/InviteController';
+import { requireAuth } from '../../middlewares/isInRole';
+import { Roles } from '../../constants/roles';
 
 const router = Router();
 
 router.post(
-  "/login",
+  '/login',
   /*
   #swagger.tags = ['Auth']
   #swagger.summary = 'Log in to the system'
@@ -53,11 +55,11 @@ router.post(
     }
   }
 */
-  passport.authenticate("local"),
+  passport.authenticate('local'),
   AuthController.login
 );
 router.post(
-  "/logout",
+  '/logout',
   /*
   #swagger.tags = ['Auth']
   #swagger.summary = 'Log out'
@@ -67,11 +69,11 @@ router.post(
     schema: { type: "string", example: "Logged out" }
   }
 */
-  isAuthenticated,
+  requireAuth(),
   AuthController.logout
 );
 router.post(
-  "/change-password",
+  '/change-password',
   /*
   #swagger.tags = ['Auth']
   #swagger.summary = 'Change password'
@@ -105,11 +107,11 @@ router.post(
     }
   }
 */
-  isAuthenticated,
+  requireAuth(),
   AuthController.changePassword
 );
 router.post(
-  "/request-password-reset",
+  '/request-password-reset',
   /*
   #swagger.tags = ['Auth']
   #swagger.summary = 'Request password reset'
@@ -146,7 +148,7 @@ router.post(
   AuthController.requestPasswordReset
 );
 router.post(
-  "/reset-password",
+  '/reset-password',
   /*
   #swagger.tags = ['Auth']
   #swagger.summary = 'Reset password'
@@ -183,7 +185,7 @@ router.post(
   AuthController.resetPassword
 );
 router.post(
-  "/invite",
+  '/invite',
   /*
   #swagger.tags = ['Auth']
   #swagger.summary = 'Create new invitation'
@@ -217,12 +219,11 @@ router.post(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   InviteController.createInvite
 );
 router.post(
-  "/invite/resend",
+  '/invite/resend',
   /*
   #swagger.tags = ['Auth']
   #swagger.summary = 'Resend invitation'
@@ -255,12 +256,11 @@ router.post(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   InviteController.resendInvite
 );
 router.post(
-  "/invite/accept",
+  '/invite/accept',
   /*
   #swagger.tags = ['Auth']
   #swagger.summary = 'Accept invitation'
@@ -297,7 +297,7 @@ router.post(
   InviteController.acceptInvite
 );
 router.delete(
-  "/invite/remove",
+  '/invite/remove',
   /*
   #swagger.tags = ['Auth']
   #swagger.summary = 'Remove invitation'
@@ -330,12 +330,11 @@ router.delete(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   InviteController.deleteInvite
 );
 router.get(
-  "/invite/list",
+  '/invite/list',
   /*
   #swagger.tags = ['Auth']
   #swagger.summary = 'List all invites'
@@ -364,12 +363,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   InviteController.listInvites
 );
 router.get(
-  "/invite/:id",
+  '/invite/:id',
   /*
   #swagger.tags = ['Auth']
   #swagger.summary = 'Get invite by ID'
@@ -400,8 +398,7 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   InviteController.getInviteById
 );
 

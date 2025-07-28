@@ -148,6 +148,9 @@ export class EmployeeService {
             rejectedAt: true,
             metadata: true,
           },
+          orderBy: {
+            startDate: 'desc',
+          },
         },
         employmentRecords: {
           where: {

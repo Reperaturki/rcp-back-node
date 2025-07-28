@@ -2,10 +2,12 @@ import { Router } from 'express';
 import { LeaveController } from './controllers/LeaveController';
 import { isAuthenticated } from '../../middlewares/authMiddleware';
 import { isAdmin } from '../../middlewares/isAdmin';
+import { requireAuth } from '../../middlewares/isInRole';
+import { Roles } from '../../constants/roles';
 
 const router = Router();
 
-router.post('/', isAuthenticated, isAdmin, LeaveController.addLeave);
+router.post('/', requireAuth(Roles.ADMIN), LeaveController.addLeave);
 router.post(
   '/request',
   /*
@@ -56,10 +58,14 @@ router.post(
     }
   }
 */
-  isAuthenticated,
+  requireAuth([Roles.ADMIN, Roles.LEAVES_REQUESTER]),
   LeaveController.requestForLeave
 );
-router.get('/', isAuthenticated, LeaveController.getAll);
+router.get(
+  '/',
+  requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
+  LeaveController.getAll
+);
 router.get(
   `/:leaveId`,
   /*
@@ -100,8 +106,7 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   LeaveController.getById
 );
 router.delete(
@@ -131,7 +136,7 @@ router.delete(
     }
   }
 */
-  isAuthenticated,
+  requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
   LeaveController.removeLeave
 );
 router.patch(
@@ -189,13 +194,12 @@ router.patch(
     }
   }
 */
-  isAuthenticated,
+  requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
   LeaveController.updateLeave
 );
 router.patch(
   '/admin/:leaveId',
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   LeaveController.updateLeaveAdmin
 );
 

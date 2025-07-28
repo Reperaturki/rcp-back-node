@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { UserController } from './controllers/UserController';
 import { isAdmin } from '../../middlewares/isAdmin';
 import { isAuthenticated } from '../../middlewares/authMiddleware';
-import route from 'modules/role/routes';
+import { requireAuth } from '../../middlewares/isInRole';
+import { Roles } from '../../constants/roles';
 
 const router = Router();
 
@@ -32,10 +33,10 @@ router.get(
     }
   }
 */
-  isAuthenticated,
+  requireAuth(),
   UserController.getMe
 );
-router.get('/', isAuthenticated, isAdmin, UserController.getUserByRole);
+router.get('/', requireAuth(Roles.ADMIN), UserController.getUserByRole);
 router.put(
   '/me/update',
   /*
@@ -75,8 +76,7 @@ router.put(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   UserController.updateMe
 );
 

@@ -1,3 +1,4 @@
+import { EmailService } from '../../../modules/notification/services/EmailService';
 import { prisma } from '../../../config/database';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import {
@@ -20,7 +21,7 @@ export class LeaveService {
   ): Promise<RequestForLeaveResponse> {
     const startDateFormatted = new Date(startDate);
     const endDateFormatted = new Date(endDate);
-    endDateFormatted.setHours(23, 59, 59, 999);
+    endDateFormatted.setUTCHours(23, 59, 59, 999);
 
     const result = await Promise.allSettled([
       await prisma.leave.findFirst({
@@ -84,7 +85,7 @@ export class LeaveService {
       );
     }
 
-    return await prisma.leave.create({
+    const newLeave = await prisma.leave.create({
       data: {
         employeeId,
         startDate: startDateFormatted,
@@ -107,6 +108,23 @@ export class LeaveService {
         updatedAt: true,
       },
     });
+
+    const leaveManagers = await prisma.user.findMany({
+      where: {
+        role: {
+          name: 'leavesManager',
+        },
+      },
+    });
+
+    leaveManagers.forEach((manager) => {
+      EmailService.sendEmail(manager.email, 'Nowy wniosek urlopowy', 'new-leave', {
+        employeeName: `${newLeave.employee.firstName} ${newLeave.employee.lastName}`,
+        managerName: `${manager.username}`,
+      });
+    });
+
+    return newLeave;
   }
 
   // 🟢 Dodanie nowego urlopu (admin)
@@ -117,7 +135,7 @@ export class LeaveService {
   ): Promise<AddLeaveResponse> {
     const startDateFormatted = new Date(startDate);
     const endDateFormatted = new Date(endDate);
-    endDateFormatted.setHours(23, 59, 59, 999);
+    endDateFormatted.setUTCHours(23, 59, 59, 999);
 
     const result = await Promise.allSettled([
       await prisma.leave.findFirst({

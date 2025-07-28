@@ -1,12 +1,14 @@
-import { Router } from "express";
-import { isAdmin } from "../../middlewares/isAdmin";
-import { isAuthenticated } from "../../middlewares/authMiddleware";
-import { StatisticsController } from "./controllers/StatisticsController";
+import { Router } from 'express';
+import { isAdmin } from '../../middlewares/isAdmin';
+import { isAuthenticated } from '../../middlewares/authMiddleware';
+import { StatisticsController } from './controllers/StatisticsController';
+import { requireAuth } from '../../middlewares/isInRole';
+import { Roles } from '../../constants/roles';
 
 const router = Router();
 
 router.get(
-  "/summary",
+  '/summary',
   /*
   #swagger.tags = ['Statistics']
   #swagger.summary = 'Get summary statistics'
@@ -28,12 +30,11 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   StatisticsController.getSummary
 );
 router.get(
-  "/attendance-chart-data",
+  '/attendance-chart-data',
   /*
   #swagger.tags = ['Statistics']
   #swagger.summary = 'Get attendance chart data'
@@ -61,8 +62,7 @@ router.get(
     }
   }
 */
-  isAuthenticated,
-  isAdmin,
+  requireAuth(Roles.ADMIN),
   StatisticsController.getAttendanceChartData
 );
 
