@@ -456,9 +456,19 @@ router.get(
   AttendanceController.downloadMonthlyPdfReport
 );
 router.get(
+  '/monthly-report/everyone/pdf/:year/:month',
+  requireAuth(Roles.ADMIN),
+  AttendanceController.downloadMonthlyPdfReportForEveryone
+);
+router.get(
   '/monthly-report/attendance-list/pdf/:employeeId/:year/:month',
   requireAuth(Roles.ADMIN),
   AttendanceController.downloadMonthlyAttendanceList
+);
+router.get(
+  '/monthly-report/attendance-list/everyone/pdf/:year/:month',
+  requireAuth(Roles.ADMIN),
+  AttendanceController.downloadMonthlyAttendanceListForEveryone
 );
 router.get(
   '/unregistered',

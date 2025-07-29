@@ -1,5 +1,5 @@
 import { prisma } from '../../../config/database';
-import { AppError, ErrorNames } from '../../../errors/errorHandler';
+import { AppError, ErrorNames, isAppError } from '../../../errors/errorHandler';
 import { HolidayService } from '../../holiday/services/HolidayService';
 import { LeaveService } from '../../leave/services/LeaveService';
 import { SpecialWorkdayAdjustmentService } from '../../workdayAdjustment/services/SpecialWorkdayAdjustmentService';
@@ -1086,7 +1086,7 @@ export class AttendanceService {
       throw new AppError(
         ErrorNames.RESOURCE_NOT_FOUND,
         404,
-        'No active employment record found.'
+        `No active employment record found for employee with ID: ${employeeId}`
       );
     }
 
@@ -1642,6 +1642,176 @@ export class AttendanceService {
     };
   }
 
+  static async generatePDFReportForEveryone(
+    year: number,
+    month: number
+  ): Promise<DownloadMonthlyReportResponse> {
+    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+    const currentMonth = endOfMonth.toLocaleDateString('pl-PL', {
+      month: 'long',
+    });
+    const currentYear = endOfMonth.toLocaleDateString('default', {
+      year: 'numeric',
+    });
+    const employees = await prisma.employee.findMany({
+      where: {
+        deletedAt: null,
+      },
+    });
+
+    if (!employees) {
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'No active employees.');
+    }
+
+    const doc = new PDFDocument({
+      margins: {
+        top: 6,
+        bottom: 0,
+        left: 30,
+        right: 30,
+      },
+    });
+
+    const stream = new PassThrough();
+
+    doc.pipe(stream);
+
+    doc.registerFont(
+      'OpenSans',
+      path.join(__dirname, '../../../assets/fonts/Roboto-Regular.ttf')
+    );
+    doc.font('OpenSans');
+
+    for (const employee of employees) {
+      try {
+        const report = await this.generateMonthlyReport(employee.id, year, month);
+        // **Nagłówek**
+        doc
+          .fontSize(18)
+          .text(
+            `${currentMonth} ${currentYear} \n${employee.firstName} ${employee.lastName}`,
+            {
+              align: 'center',
+            }
+          );
+
+        drawDivider(doc, 5);
+
+        drawJustifiedRow(
+          doc,
+          'Czas pracy:'.padEnd(15) +
+            `${String(report.totalWorkedHours).padStart(2, '0')}:${String(
+              report.totalWorkedMinutes
+            ).padStart(2, '0')}`,
+          `Tydzień: ${String(report.overtimeWeekdaysHours).padStart(
+            2,
+            '0'
+          )}:${String(report.overtimeWeekdaysMinutes).padStart(2, '0')}`,
+          12
+        );
+
+        drawJustifiedRow(
+          doc,
+          'Norma:'.padEnd(15) +
+            `${String(report.requiredMonthlyHours).padStart(2, '0')}:${String(
+              report.requiredMonthlyMinutes
+            ).padStart(2, '0')}`,
+          `Soboty: ${String(report.overtimeSaturdaysHours).padStart(
+            2,
+            '0'
+          )}:${String(report.overtimeSaturdaysMinutes).padStart(2, '0')}`,
+          12
+        );
+
+        const { hours: roundedOvertimeHours, minutes: roundedOvertimeMinutes } =
+          roundTime(report.finalOvertimeHours, report.finalOvertimeMinutes);
+
+        drawJustifiedRow(
+          doc,
+          'Różnica:'.padEnd(15) +
+            `${String(report.totalDeficitHours).padStart(2, '0')}:${String(
+              report.totalDeficitMinutes
+            ).padStart(2, '0')}`,
+          `Łącznie: ${String(roundedOvertimeHours).padStart(2, '0')}:${String(
+            roundedOvertimeMinutes
+          ).padStart(2, '0')}`,
+          12
+        );
+
+        doc.moveDown();
+
+        await doc.table(
+          {
+            headers: [
+              'Data',
+              'Start',
+              'Koniec',
+              'Wymagane',
+              'Przepracowane',
+              'Przerwy (min)',
+            ],
+            rows: report.reportData.map((row) => [
+              row.date,
+              row.startTime,
+              row.endTime,
+              row.requiredHours !== 0
+                ? String(row.requiredHours).padStart(2, '0') +
+                  ':' +
+                  String(row.requiredMinutes).padStart(2, '0')
+                : row.type === 'Leave'
+                ? 'UR'
+                : '-',
+              row.workedHours !== 0
+                ? String(row.workedHours).padStart(2, '0') +
+                  ':' +
+                  String(row.workedMinutes).padStart(2, '0')
+                : row.type === 'Leave'
+                ? 'UR'
+                : '-',
+              row.shortBreakTime.toString(),
+            ]),
+          },
+          {
+            prepareHeader: () => doc.font('OpenSans').fontSize(10),
+            prepareRow: () => doc.font('OpenSans').fontSize(9),
+            columnsSize: [80, 80, 80, 100, 100, 100], // szerokości kolumn
+            padding: [5, 5, 5, 5],
+            columnSpacing: 5,
+            divider: {
+              header: { disabled: false, width: 1, opacity: 1 },
+              horizontal: { disabled: false, width: 0.5, opacity: 0.5 },
+            },
+          }
+        );
+      } catch (e: any) {
+        doc
+          .rect(
+            doc.page.margins.left,
+            doc.page.margins.top,
+            doc.page.width - doc.page.margins.left - doc.page.margins.right,
+            doc.page.height - doc.page.margins.top - doc.page.margins.bottom
+          )
+          .fill('#FFFFFF');
+        doc.moveDown();
+
+        doc
+          .fillColor('red')
+          .fontSize(14)
+          .text(`Błąd generowanie raportu dla pracownika. Powód: ${e.message}`, {
+            align: 'center',
+          });
+      } finally {
+        doc.addPage();
+      }
+    }
+    doc.end();
+
+    return {
+      fileName: `monthly_report_EVERYONE_${year}_${month}.pdf`,
+      stream,
+    };
+  }
+
   static async generateMonthlyAttendanceListPDF(
     employeeId: string,
     year: number,
@@ -1700,7 +1870,12 @@ export class AttendanceService {
     });
     doc.moveDown();
 
-    doc.fontSize(12).text(`Pracownik: ${employee.firstName} ${employee.lastName}`);
+    drawJustifiedRow(
+      doc,
+      `Pracownik: ${employee.firstName} ${employee.lastName}`,
+      'Podpis: .......................',
+      12
+    );
     doc.moveDown();
 
     await doc.table(
@@ -1744,6 +1919,123 @@ export class AttendanceService {
 
     return {
       fileName: `monthly_report_${employeeId}_${year}_${month}.pdf`,
+      stream,
+    };
+  }
+
+  static async generateMonthlyAttendanceListForEveryonePDF(
+    year: number,
+    month: number
+  ): Promise<DownloadMonthlyAttendanceListResponse> {
+    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+    const currentMonth = endOfMonth.toLocaleDateString('pl-PL', {
+      month: 'long',
+    });
+    const currentYear = endOfMonth.toLocaleDateString('pl-PL', {
+      year: 'numeric',
+    });
+    const employees = await prisma.employee.findMany({
+      where: {
+        deletedAt: null,
+      },
+    });
+
+    if (!employees) {
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'No active employees.');
+    }
+
+    const doc = new PDFDocument({ margin: 30 });
+
+    const stream = new PassThrough();
+
+    doc.pipe(stream);
+
+    doc.registerFont(
+      'OpenSans',
+      path.join(__dirname, '../../../assets/fonts/Roboto-Regular.ttf')
+    );
+    doc.font('OpenSans');
+
+    for (const employee of employees) {
+      try {
+        const report = await this.generateMonthlyReport(employee.id, year, month);
+
+        // **Nagłówek**
+        doc.fontSize(18).text(`Lista obecności\n${currentMonth} ${currentYear}`, {
+          align: 'center',
+        });
+        doc.moveDown();
+
+        drawJustifiedRow(
+          doc,
+          `Pracownik: ${employee.firstName} ${employee.lastName}`,
+          'Podpis: .......................',
+          12
+        );
+        doc.moveDown();
+
+        await doc.table(
+          {
+            headers: ['Data', 'Dzień tygodnia', 'Czy obecny?'],
+            rows: report.reportData.map((row) => {
+              const [day, month, year] = row.date.split('.');
+              const isoDate = `${year}-${month.padStart(2, '0')}-${day.padStart(
+                2,
+                '0'
+              )}`;
+              const weekday = new Date(isoDate).toLocaleDateString('pl-PL', {
+                weekday: 'long',
+              });
+
+              return [
+                row.date,
+                weekday,
+                row.startTime !== '-'
+                  ? '| TAK |'
+                  : row.type === 'Leave'
+                  ? '| UR |'
+                  : 'NIE',
+              ];
+            }),
+          },
+          {
+            prepareHeader: () => doc.font('OpenSans').fontSize(10),
+            prepareRow: () => doc.font('OpenSans').fontSize(9),
+            columnsSize: [180, 180, 180],
+            padding: [5, 5, 5, 5],
+            columnSpacing: 5,
+            divider: {
+              header: { disabled: false, width: 1, opacity: 1 },
+              horizontal: { disabled: false, width: 0.5, opacity: 0.5 },
+            },
+          }
+        );
+      } catch (e: any) {
+        doc
+          .rect(
+            doc.page.margins.left,
+            doc.page.margins.top,
+            doc.page.width - doc.page.margins.left - doc.page.margins.right,
+            doc.page.height - doc.page.margins.top - doc.page.margins.bottom
+          )
+          .fill('#FFFFFF');
+        doc.moveDown();
+
+        doc
+          .fillColor('red')
+          .fontSize(14)
+          .text(`Błąd generowanie listy dla pracownika. Powód: ${e.message}`, {
+            align: 'center',
+          });
+      } finally {
+        doc.addPage();
+      }
+    }
+
+    doc.end();
+
+    return {
+      fileName: `attendance_list_EVERYONE_${year}_${month}.pdf`,
       stream,
     };
   }

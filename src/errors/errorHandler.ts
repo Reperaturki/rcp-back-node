@@ -55,7 +55,7 @@ export function isPrismaError(e: any): e is PrismaError {
   );
 }
 
-function isAppError(err: any): err is AppError {
+export function isAppError(err: any): err is AppError {
   return (
     typeof err === 'object' &&
     err !== null &&
