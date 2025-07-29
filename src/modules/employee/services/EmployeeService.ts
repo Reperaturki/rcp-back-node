@@ -37,7 +37,7 @@ export class EmployeeService {
         },
         skip: offset,
         take: limit,
-        orderBy: { [_orderBy]: sort },
+        orderBy: [{ [_orderBy]: sort }, { lastName: 'asc' }, { firstName: 'asc' }],
       }),
       prisma.employee.count({ where: { deletedAt: null } }),
     ]);

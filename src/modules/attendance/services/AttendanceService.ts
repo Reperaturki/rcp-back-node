@@ -1288,7 +1288,7 @@ export class AttendanceService {
 
       // Cut more than 2 hours overtime on weekdays - made for request in order to avoid unpleasant situations
       // like worker doing e.g. 4 hours overtime each day and not showing up whole last week of the month
-      if (isCurrentMonth && dayOfWeek !== 6) {
+      if (isCurrentMonth && dayOfWeek !== 6 && dayType !== 'Leave') {
         let overtime = workedMinutes - requiredMinutes;
         if (overtime > 120 && !noEmploymentType) {
           overtime = 120;
@@ -1657,6 +1657,7 @@ export class AttendanceService {
       where: {
         deletedAt: null,
       },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     });
 
     if (!employees) {
@@ -1938,6 +1939,7 @@ export class AttendanceService {
       where: {
         deletedAt: null,
       },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     });
 
     if (!employees) {
