@@ -23,6 +23,8 @@ import { PassThrough } from 'stream';
 import PDFDocument from 'pdfkit-table';
 import { redisClient } from '../../../config/redis';
 import { log } from 'console';
+import { drawDivider, drawJustifiedRow } from '../../../utils/pdfUtils';
+import { roundTime } from '../../../utils/roundTime';
 
 export class AttendanceService {
   static buildLeaveMapForMonth(
@@ -1410,11 +1412,6 @@ export class AttendanceService {
       );
       totalWorkedMinutes += maxSaturdayOvertimeToUse;
       overtimeSaturdays -= maxSaturdayOvertimeToUse;
-
-      console.log('DEBUG GODZIN');
-      console.log(totalWorkedMinutes);
-      console.log(overtimeSaturdays);
-      console.log(overtimeWeekdays);
     }
 
     const totalOvertimeMinutes = overtimeWeekdays + overtimeSaturdays;
@@ -1427,7 +1424,7 @@ export class AttendanceService {
       totalWorkedMinutes: Math.round(totalWorkedMinutes % 60),
       requiredMonthlyHours: Math.floor(totalRequiredMinutes / 60),
       requiredMonthlyMinutes: Math.round(totalRequiredMinutes % 60),
-      totalDeficitHours: Math.trunc(
+      totalDeficitHours: -Math.trunc(
         (totalRequiredMinutes - totalWorkedMinutes) / 60
       ),
       totalDeficitMinutes: Math.trunc(
@@ -1521,7 +1518,14 @@ export class AttendanceService {
       throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee not found.');
     }
 
-    const doc = new PDFDocument({ margin: 30 });
+    const doc = new PDFDocument({
+      margins: {
+        top: 6,
+        bottom: 0,
+        left: 30,
+        right: 30,
+      },
+    });
 
     const stream = new PassThrough();
 
@@ -1536,55 +1540,55 @@ export class AttendanceService {
     // **Nagłówek**
     doc
       .fontSize(18)
-      .text(`Miesięczny raport czasu pracy\n${currentMonth} ${currentYear}`, {
-        align: 'center',
-      });
-    doc.moveDown();
+      .text(
+        `${currentMonth} ${currentYear} \n${employee.firstName} ${employee.lastName}`,
+        {
+          align: 'center',
+        }
+      );
 
-    doc.fontSize(12).text(`Pracownik: ${employee.firstName} ${employee.lastName}`);
-    doc.text(
-      `Wymiar etatu: ${
-        employee.employmentRecords[0]?.employmentType.name +
-          ' - ' +
-          employee.employmentRecords[0]?.employmentType.name || 'Brak'
-      }`
+    drawDivider(doc, 5);
+
+    drawJustifiedRow(
+      doc,
+      'Czas pracy:'.padEnd(15) +
+        `${String(report.totalWorkedHours).padStart(2, '0')}:${String(
+          report.totalWorkedMinutes
+        ).padStart(2, '0')}`,
+      `Tydzień: ${String(report.overtimeWeekdaysHours).padStart(2, '0')}:${String(
+        report.overtimeWeekdaysMinutes
+      ).padStart(2, '0')}`,
+      12
     );
-    doc.text(
-      `Preferowana godzina rozpoczęcia: ${
-        employee.preferredWorkingHours?.[0].startTime || '08:00'
-      }`
+
+    drawJustifiedRow(
+      doc,
+      'Norma:'.padEnd(15) +
+        `${String(report.requiredMonthlyHours).padStart(2, '0')}:${String(
+          report.requiredMonthlyMinutes
+        ).padStart(2, '0')}`,
+      `Soboty: ${String(report.overtimeSaturdaysHours).padStart(2, '0')}:${String(
+        report.overtimeSaturdaysMinutes
+      ).padStart(2, '0')}`,
+      12
     );
+
+    const { hours: roundedOvertimeHours, minutes: roundedOvertimeMinutes } =
+      roundTime(report.finalOvertimeHours, report.finalOvertimeMinutes);
+
+    drawJustifiedRow(
+      doc,
+      'Różnica:'.padEnd(15) +
+        `${String(report.totalDeficitHours).padStart(2, '0')}:${String(
+          report.totalDeficitMinutes
+        ).padStart(2, '0')}`,
+      `Łącznie: ${String(roundedOvertimeHours).padStart(2, '0')}:${String(
+        roundedOvertimeMinutes
+      ).padStart(2, '0')}`,
+      12
+    );
+
     doc.moveDown();
-
-    // **Tabela**
-    // const tableTop = 150;
-    // const columnSpacing = 60;
-    // const col1 = 50,
-    //   col2 = col1 + 90,
-    //   col3 = col2 + 90,
-    //   col4 = col3 + 90,
-    //   col5 = col4 + 100,
-    //   col6 = col5 + 100;
-
-    // doc.fontSize(10).text("Data", col1, tableTop);
-    // doc.text("Start", col2, tableTop);
-    // doc.text("Koniec", col3, tableTop);
-    // doc.text("Wymagane", col4, tableTop);
-    // doc.text("Przepracowane", col5, tableTop);
-    // doc.text("Przerwy (min)", col6, tableTop);
-    // doc.moveDown();
-
-    // report.reportData.forEach((row, i) => {
-    //   const y = tableTop + 20 + i * 20;
-    //   doc.text(row.date, col1, y);
-    //   doc.text(row.startTime, col2, y);
-    //   doc.text(row.endTime, col3, y);
-    //   doc.text(row.requiredHours, col4, y);
-    //   doc.text(row.workedHours, col5, y);
-    //   doc.text(row.shortBreakTime, col6, y);
-    // });
-
-    // doc.end();
 
     await doc.table(
       {
