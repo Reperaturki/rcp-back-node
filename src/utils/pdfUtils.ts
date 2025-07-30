@@ -113,7 +113,6 @@ export class PDFSectionBuilder {
     this.doc
       .fontSize(18)
       .text(`${this.month} ${this.year}\n${fullName}`, { align: 'center' });
-    this.doc.moveDown();
 
     this.drawDivider(5);
     this.drawJustifiedRow(
