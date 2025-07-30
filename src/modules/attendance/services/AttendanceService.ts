@@ -22,9 +22,7 @@ import path from 'path';
 import { PassThrough } from 'stream';
 import PDFDocument from 'pdfkit-table';
 import { redisClient } from '../../../config/redis';
-import { log } from 'console';
 import { PDFSectionBuilder } from '../../../utils/pdfUtils';
-import { roundTime } from '../../../utils/roundTime';
 
 export class AttendanceService {
   static buildLeaveMapForMonth(

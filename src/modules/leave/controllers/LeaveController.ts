@@ -2,7 +2,6 @@ import { Request, Response, NextFunction } from 'express';
 import { LeaveService } from '../services/LeaveService';
 import {
   RequestForLeaveSchema,
-  GetRemainingLeaveForEmployeeSchema,
   RemoveLeaveSchema,
   UpdateLeaveSchema,
   GetLeaveByIdSchema,
@@ -10,6 +9,7 @@ import {
   GetAllLeavesSchema,
   AddLeaveSchema,
   UpdateLeaveAdminSchema,
+  GenerateLeaveRequestSchema,
 } from '../../../types/schemas/leave';
 
 export class LeaveController {
@@ -125,6 +125,32 @@ export class LeaveController {
       return;
     } catch (error) {
       next(error);
+      return;
+    }
+  }
+
+  static async downloadLeaveRequest(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) {
+    try {
+      const validatedData = GenerateLeaveRequestSchema.parse(req.params);
+
+      const { fileName, stream } = await LeaveService.generateLeaveRequestDOC(
+        validatedData.leaveId
+      );
+
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document;'
+      );
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+      stream.pipe(res);
+      return;
+    } catch (e) {
+      next(e);
       return;
     }
   }

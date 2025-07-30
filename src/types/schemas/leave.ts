@@ -147,12 +147,10 @@ export const UpdateLeaveAdminSchema = z
 
 export type UpdateLeaveAdminRequest = z.infer<typeof UpdateLeaveAdminSchema>;
 
-export const GetRemainingLeaveForEmployeeSchema = z.object({
-  employeeId: z
-    .string({ message: 'Employee id must be string' })
-    .uuid('Employee id must be UUID'),
+export const GenerateLeaveRequestSchema = z.object({
+  leaveId: z
+    .string({ message: 'Leave id must be string' })
+    .uuid('Leave id must be UUID'),
 });
 
-export type GetRemainingLeaveForEmployeeRequest = z.infer<
-  typeof GetRemainingLeaveForEmployeeSchema
->;
+export type GenerateLeaveRequestRequest = z.infer<typeof GenerateLeaveRequestSchema>;

@@ -9,11 +9,17 @@ import {
   GetAllLeaves,
   AddLeaveResponse,
   UpdateLeaveAdminResponse,
+  DownloadLeaveResponse,
 } from '../../../types/models/leave';
 import { Prisma } from '@prisma/client';
+import path from 'path';
+import fs from 'fs';
+import PizZip from 'pizzip';
+import Docxtemplater from 'docxtemplater';
+import { TimeUtilities } from '../../../utils/timeUtils';
+import { Readable, PassThrough } from 'stream';
 
 export class LeaveService {
-  // 🟢 Prośba o nowy urlop (pracownik)
   static async requestForLeave(
     employeeId: string,
     startDate: string,
@@ -127,7 +133,6 @@ export class LeaveService {
     return newLeave;
   }
 
-  // 🟢 Dodanie nowego urlopu (admin)
   static async addLeave(
     employeeId: string,
     startDate: string,
@@ -255,6 +260,60 @@ export class LeaveService {
     return { leaves };
   }
 
+  static async generateLeaveRequestDOC(
+    leaveId: string
+  ): Promise<DownloadLeaveResponse> {
+    const existingLeave = await prisma.leave.findUnique({
+      where: {
+        id: leaveId,
+      },
+      include: {
+        employee: true,
+      },
+    });
+
+    if (!existingLeave) {
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Leave not found.');
+    }
+
+    const { totalDays, workingDays } = TimeUtilities.countWorkingDaysWithHolidays(
+      existingLeave.startDate,
+      existingLeave.endDate
+    );
+
+    const templatePath = path.resolve(
+      __dirname,
+      '../../../templates/doc/leaveRequest.docx'
+    );
+    const templateContent = fs.readFileSync(templatePath, 'binary');
+
+    const zip = new PizZip(templateContent);
+    const doc = new Docxtemplater(zip);
+
+    console.log(existingLeave.employee.lastName);
+    console.log(existingLeave.employee.firstName);
+    doc.render({
+      lastName: existingLeave.employee.lastName,
+      firstName: existingLeave.employee.firstName,
+      currentDate: new Date().toLocaleDateString('pl-PL').slice(0, 10),
+      startDate: new Date(existingLeave.startDate).toISOString().slice(0, 10),
+      endDate: new Date(existingLeave.endDate).toISOString().slice(0, 10),
+      workdaysAmount: workingDays,
+      daysAmount: totalDays,
+    });
+
+    // Generujemy plik jako buffer
+    const buffer = doc.getZip().generate({ type: 'nodebuffer' });
+
+    const stream = new PassThrough();
+    stream.end(buffer);
+
+    return {
+      fileName: `leave_request_${leaveId}`,
+      stream,
+    };
+  }
+
   static async getById(leaveId: string): Promise<GetLeaveByIdResponse> {
     const leave = await prisma.leave.findUnique({
       where: { id: leaveId },
@@ -288,7 +347,6 @@ export class LeaveService {
     return leave;
   }
 
-  // 🟢 Usuwanie urlopu
   static async removeLeave(leaveId: string): Promise<RemoveLeaveResponse> {
     const leave = await prisma.leave.findUnique({
       where: { id: leaveId, rejectedAt: null },
@@ -308,7 +366,6 @@ export class LeaveService {
     return { message: 'Leave deleted successfully' };
   }
 
-  // 🟢 Aktualizacja (np. zmiana godzin urlopu)
   static async updateLeave(
     leaveId: string,
     isApproved: boolean

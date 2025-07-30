@@ -1,4 +1,5 @@
 import { JsonValue } from '@prisma/client/runtime/library';
+import { PassThrough } from 'stream';
 
 export interface RequestForLeaveResponse {
   id: string;
@@ -101,4 +102,9 @@ export interface UpdateLeaveAdminResponse {
 export interface GetRemainingLeaveForEmployeeResponse {
   usedHours: number;
   remainingHours: number;
+}
+
+export interface DownloadLeaveResponse {
+  fileName: string;
+  stream: PassThrough;
 }

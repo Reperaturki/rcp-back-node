@@ -1,7 +1,5 @@
 import { Router } from 'express';
 import { LeaveController } from './controllers/LeaveController';
-import { isAuthenticated } from '../../middlewares/authMiddleware';
-import { isAdmin } from '../../middlewares/isAdmin';
 import { requireAuth } from '../../middlewares/isInRole';
 import { Roles } from '../../constants/roles';
 
@@ -108,6 +106,11 @@ router.get(
 */
   requireAuth(Roles.ADMIN),
   LeaveController.getById
+);
+router.get(
+  '/request/pdf/:leaveId',
+  requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
+  LeaveController.downloadLeaveRequest
 );
 router.delete(
   '/:leaveId',
