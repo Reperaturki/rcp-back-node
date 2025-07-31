@@ -99,7 +99,12 @@ export interface UpdateLeaveAdminResponse {
   updatedAt: Date;
 }
 
-export interface DownloadLeaveResponse {
+export interface DownloadLeaveRequestResponse {
+  fileName: string;
+  stream: PassThrough;
+}
+
+export interface DownloadMonthlyReportOptimaResponse {
   fileName: string;
   stream: PassThrough;
 }

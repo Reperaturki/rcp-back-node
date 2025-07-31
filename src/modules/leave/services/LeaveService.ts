@@ -9,7 +9,8 @@ import {
   GetAllLeavesResponse,
   AddLeaveResponse,
   UpdateLeaveAdminResponse,
-  DownloadLeaveResponse,
+  DownloadLeaveRequestResponse,
+  DownloadMonthlyReportOptimaResponse,
 } from '../../../types/models/leave';
 import { Prisma } from '@prisma/client';
 import path from 'path';
@@ -18,6 +19,7 @@ import PizZip from 'pizzip';
 import Docxtemplater from 'docxtemplater';
 import { TimeUtilities } from '../../../utils/timeUtils';
 import { Readable, PassThrough } from 'stream';
+import * as ExcelJS from 'exceljs';
 
 export class LeaveService {
   static async requestForLeave(
@@ -262,7 +264,7 @@ export class LeaveService {
 
   static async generateLeaveRequestDOC(
     leaveId: string
-  ): Promise<DownloadLeaveResponse> {
+  ): Promise<DownloadLeaveRequestResponse> {
     const existingLeave = await prisma.leave.findUnique({
       where: {
         id: leaveId,
@@ -309,6 +311,80 @@ export class LeaveService {
     return {
       fileName: `leave_request_${leaveId}`,
       stream,
+    };
+  }
+
+  static async generateMonthlyReportOptimaXLSX(
+    year: number,
+    month: number
+  ): Promise<DownloadMonthlyReportOptimaResponse> {
+    const endOfMonthFormatted = new Date(year, month, 0, 23, 59, 59, 999);
+    const startOfMonthFormatted = new Date(year, month - 1, 0, 23, 59, 59, 999);
+
+    const headers = [
+      "'Kod",
+      "'Nazwisko",
+      "'Imie",
+      "'Nazwa_do_importu",
+      "'Data_od",
+      "'Data_do",
+      "'Przyczyna",
+      "'Nieobecnosc_na_czesc_dnia",
+      "'Urlop_na_zadanie",
+    ];
+    const leaveType = 'Urlop wypoczynkowy';
+    const reason = 'Nie dotyczy';
+
+    const existingLeaves = await prisma.leave.findMany({
+      where: {
+        startDate: {
+          lte: endOfMonthFormatted,
+        },
+        endDate: {
+          gte: startOfMonthFormatted,
+        },
+        isApproved: true,
+        rejectedAt: null,
+      },
+      include: {
+        employee: true,
+      },
+    });
+
+    if (!existingLeaves) {
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Leaves not found.');
+    }
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Nieobecnosci');
+
+    sheet.addRow(headers);
+
+    existingLeaves.forEach((leave) => {
+      const acronym = `${leave.employee.lastName} ${leave.employee.firstName}`
+        .toUpperCase()
+        .slice(0, 21);
+
+      const startDateFormatted = TimeUtilities.formatDateYYYYMMDD(leave.startDate);
+      const endDateFormatted = TimeUtilities.formatDateYYYYMMDD(leave.endDate);
+      sheet.addRow([
+        `'${acronym}`,
+        `'${leave.employee.firstName.toUpperCase()}`,
+        `'${leave.employee.firstName.toUpperCase()}`,
+        `'${leaveType}`,
+        `'${startDateFormatted}`,
+        `'${endDateFormatted}`,
+        `'${reason}`,
+      ]);
+    });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const stream = new PassThrough();
+    stream.end(buffer);
+
+    return {
+      stream,
+      fileName: `monthly_leave_report_OPTIMA_${year}_${month}.xlsx`,
     };
   }
 

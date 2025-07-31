@@ -8,6 +8,7 @@ import {
   AddLeaveSchema,
   UpdateLeaveAdminSchema,
   GenerateLeaveRequestSchema,
+  GenerateMonthlyReportOptimaSchema,
 } from '../../../types/schemas/leave';
 
 export class LeaveController {
@@ -135,6 +136,34 @@ export class LeaveController {
       res.setHeader(
         'Content-Type',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document;'
+      );
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+      stream.pipe(res);
+      return;
+    } catch (e) {
+      next(e);
+      return;
+    }
+  }
+
+  static async downloadMonthlyReportOptimaXLSX(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) {
+    try {
+      const validatedData = GenerateMonthlyReportOptimaSchema.parse(req.params);
+
+      const { fileName, stream } =
+        await LeaveService.generateMonthlyReportOptimaXLSX(
+          parseInt(validatedData.year),
+          parseInt(validatedData.month)
+        );
+
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       );
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
 

@@ -266,6 +266,11 @@ router.get(
   requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
   LeaveController.downloadLeaveRequest
 );
+router.get(
+  '/report/xlsx/:year/:month',
+  requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
+  LeaveController.downloadMonthlyReportOptimaXLSX
+);
 router.delete(
   '/:leaveId',
   /*

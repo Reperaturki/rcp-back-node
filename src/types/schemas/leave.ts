@@ -143,3 +143,19 @@ export const GenerateLeaveRequestSchema = z.object({
 });
 
 export type GenerateLeaveRequestRequest = z.infer<typeof GenerateLeaveRequestSchema>;
+
+export const GenerateMonthlyReportOptimaSchema = z.object({
+  year: z
+    .string()
+    .regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
+  month: z
+    .string()
+    .regex(
+      new RegExp(/^(?:0[1-9]|1[0-2])/),
+      'Invalid month format, must have two digits'
+    ),
+});
+
+export type GenerateMonthlyReportOptimaRequest = z.infer<
+  typeof GenerateMonthlyReportOptimaSchema
+>;
