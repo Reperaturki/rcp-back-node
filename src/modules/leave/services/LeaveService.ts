@@ -369,7 +369,7 @@ export class LeaveService {
       const endDateFormatted = TimeUtilities.formatDateYYYYMMDD(leave.endDate);
       sheet.addRow([
         `'${acronym}`,
-        `'${leave.employee.firstName.toUpperCase()}`,
+        `'${leave.employee.lastName.toUpperCase()}`,
         `'${leave.employee.firstName.toUpperCase()}`,
         `'${leaveType}`,
         `'${startDateFormatted}`,
