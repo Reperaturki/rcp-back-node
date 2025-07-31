@@ -290,8 +290,6 @@ export class LeaveService {
     const zip = new PizZip(templateContent);
     const doc = new Docxtemplater(zip);
 
-    console.log(existingLeave.employee.lastName);
-    console.log(existingLeave.employee.firstName);
     doc.render({
       lastName: existingLeave.employee.lastName,
       firstName: existingLeave.employee.firstName,

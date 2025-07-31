@@ -1,4 +1,5 @@
 import Holidays from 'date-holidays';
+import { HolidaysTypes } from 'date-holidays';
 
 export class TimeUtilities {
   static roundTime(
@@ -20,7 +21,7 @@ export class TimeUtilities {
   ): { totalDays: number; workingDays: number } {
     const start = new Date(startStr);
     const end = new Date(endStr);
-    const hd = new Holidays('PL'); // Polska
+    const hd = new Holidays('PL', { types: ['public'] }); // Polska
 
     let totalDays = 0;
     let workingDays = 0;
@@ -29,6 +30,7 @@ export class TimeUtilities {
       totalDays++;
       const day = d.getDay();
       const isHoliday = hd.isHoliday(d);
+
       if (day !== 0 && day !== 6 && !isHoliday) {
         workingDays++;
       }

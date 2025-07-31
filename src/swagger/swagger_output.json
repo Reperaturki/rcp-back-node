@@ -54,6 +54,14 @@
     {
       "name": "Workday adjustment",
       "description": "Routes for workday adjustment API"
+    },
+    {
+      "name": "Department",
+      "description": "Routes for department API"
+    },
+    {
+      "name": "Reports",
+      "description": "Routes for reports API"
     }
   ],
   "paths": {
