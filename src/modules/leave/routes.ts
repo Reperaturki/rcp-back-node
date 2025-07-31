@@ -5,40 +5,118 @@ import { Roles } from '../../constants/roles';
 
 const router = Router();
 
-router.post('/', requireAuth(Roles.ADMIN), LeaveController.addLeave);
 router.post(
-  '/request',
+  '/',
   /*
   #swagger.tags = ['Leave']
-  #swagger.summary = 'Add a leave record'
-  #swagger.description = 'Creates a leave record for a specific employee.'
+  #swagger.summary = 'Add a leave request'
+  #swagger.description = 'Creates a leave request for an employee. Requires admin privileges.'
+  #swagger.path = '/leave'
   #swagger.requestBody = {
     required: true,
     content: {
       "application/json": {
         schema: {
-          type: "object",
-          required: ["employeeId", "date", "hours"],
+          type: 'object',
+          required: ['employeeId', 'startDate', 'endDate'],
           properties: {
-            employeeId: { type: "string", format: "uuid", example: "f713efde-1fd0-4f7b-9bcf-725703c6fda1" },
-            date: { type: "string", format: "date", example: "2025-06-10" },
-            hours: { type: "number", example: 8 },
-            metadata: { type: "object", nullable: true }
+            employeeId: { type: 'string', format: 'uuid', example: 'e3a1b15f-1234-4abc-8fdd-1234567890ab' },
+            startDate: { type: 'string', format: 'date', example: '2025-08-01' },
+            endDate: { type: 'string', format: 'date', example: '2025-08-05' }
           }
         }
       }
     }
   }
   #swagger.responses[201] = {
-    description: 'Leave successfully added',
+    description: 'Leave request created successfully',
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            startDate: { type: 'string', format: 'date' },
+            endDate: { type: 'string', format: 'date' },
+            isApproved: { type: 'boolean' },
+            metadata: { type: 'object', nullable: true },
+            employee: {
+              type: 'object',
+              properties: {
+                id: { type: 'string', format: 'uuid' },
+                firstName: { type: 'string' },
+                lastName: { type: 'string' }
+              }
+            },
+            createdAt: { type: 'string', format: 'date-time' },
+            updatedAt: { type: 'string', format: 'date-time' }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[401] = { description: 'Unauthorized: admin role required' }
+  */
+  requireAuth(Roles.ADMIN),
+  LeaveController.addLeave
+);
+router.post(
+  '/request',
+  /*
+  #swagger.tags = ['Leave']
+  #swagger.summary = 'Request a leave (pending status)'
+  #swagger.description = `
+    Allows an employee to **request** a leave record.  
+
+    The leave will be created with **pending** status and must be later reviewed and approved by an administrator.
+
+    - Requires one of the roles: **ADMIN** or **LEAVES_REQUESTER**.
+    - ADMINs may optionally create leaves directly using the /leave/add endpoint instead.
+  `
+  #swagger.path = '/leave/request'
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          required: ["employeeId", "startDate", "endDate"],
+          properties: {
+            employeeId: {
+              type: "string",
+              format: "uuid",
+              example: "f713efde-1fd0-4f7b-9bcf-725703c6fda1"
+            },
+            startDate: {
+              type: "string",
+              format: "date",
+              example: "2025-06-10"
+            },
+            endDate: {
+              type: "string",
+              format: "date",
+              example: "2025-06-15"
+            },
+            metadata: {
+              type: "object",
+              nullable: true
+            }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[201] = {
+    description: 'Leave request successfully created (pending)',
     content: {
       "application/json": {
         schema: {
           type: "object",
           properties: {
             id: { type: "string", format: "uuid" },
-            date: { type: "string", format: "date" },
-            hours: { type: "number" },
+            startDate: { type: "string", format: "date" },
+            endDate: { type: "string", format: "date" },
+            isApproved: { type: "boolean", example: false },
             metadata: { type: "object", nullable: true },
             employee: {
               type: "object",
@@ -55,12 +133,55 @@ router.post(
       }
     }
   }
-*/
+  */
   requireAuth([Roles.ADMIN, Roles.LEAVES_REQUESTER]),
   LeaveController.requestForLeave
 );
 router.get(
   '/',
+  /*
+  #swagger.tags = ['Leave']
+  #swagger.summary = 'Get all leaves'
+  #swagger.description = 'Retrieves all leave requests. Requires admin or manager role.'
+  #swagger.path = '/leave'
+  #swagger.responses[200] = {
+    description: 'List of leave requests',
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            leaves: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string', format: 'uuid' },
+                  startDate: { type: 'string', format: 'date' },
+                  endDate: { type: 'string', format: 'date' },
+                  isApproved: { type: 'boolean' },
+                  metadata: { type: ['object', 'null'], nullable: true },
+                  employee: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', format: 'uuid' },
+                      firstName: { type: 'string' },
+                      lastName: { type: 'string' }
+                    }
+                  },
+                  createdAt: { type: 'string', format: 'date-time' },
+                  updatedAt: { type: 'string', format: 'date-time' },
+                  rejectedAt: { type: ['string', 'null'], format: 'date-time', nullable: true }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[401] = { description: 'Unauthorized: admin or leave manager required' }
+  */
   requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
   LeaveController.getAll
 );
@@ -70,6 +191,7 @@ router.get(
   #swagger.tags = ['Leave']
   #swagger.summary = 'Get leave by ID'
   #swagger.description = 'Returns the details of a specific leave.'
+  #swagger.path = '/leave/{leaveId}'
   #swagger.parameters['leaveId'] = {
     in: 'path',
     required: true,
@@ -84,31 +206,63 @@ router.get(
         schema: {
           type: "object",
           properties: {
-            id: { type: "string" },
-            date: { type: "string", format: "date" },
-            hours: { type: "number" },
-            metadata: { type: "object", nullable: true },
+            id: { type: "string", format: "uuid" },
+            startDate: { type: "string", format: "date" },
+            endDate: { type: "string", format: "date" },
+            isApproved: { type: "boolean" },
+            metadata: { type: ["object", "null"], nullable: true },
             employee: {
               type: "object",
               properties: {
-                id: { type: "string" },
+                id: { type: "string", format: "uuid" },
                 firstName: { type: "string" },
                 lastName: { type: "string" }
               }
             },
             createdAt: { type: "string", format: "date-time" },
-            updatedAt: { type: "string", format: "date-time" }
-          }
+            updatedAt: { type: "string", format: "date-time" },
+            rejectedAt: { type: ["string", "null"], format: "date-time", nullable: true }
+          },
+          required: ["id", "startDate", "endDate", "isApproved", "employee", "createdAt", "updatedAt", "rejectedAt"]
         }
       }
     }
   }
-*/
+  #swagger.responses[401] = { description: 'Unauthorized: admin role required' }
+  */
   requireAuth(Roles.ADMIN),
   LeaveController.getById
 );
 router.get(
   '/request/pdf/:leaveId',
+  /*
+  #swagger.tags = ['Leave', 'Reports']
+  #swagger.summary = 'Download leave request PDF'
+  #swagger.description = 'Generates and streams a PDF version of a leave request. Requires admin or manager role.'
+  #swagger.path = '/leave/pdf/{leaveId}'
+  #swagger.parameters['leaveId'] = {
+    in: 'path',
+    description: 'UUID of the leave request',
+    required: true,
+    type: 'string',
+    format: 'uuid',
+    example: 'f9a7b13c-22d4-4abc-afdd-442233556677'
+  }
+  #swagger.responses[200] = {
+    description: 'Leave request PDF generated and streamed',
+    content: {
+      "application/pdf": {
+        schema: { type: 'string', format: 'binary' }
+      }
+    },
+    headers: {
+      'Content-Disposition': {
+        description: 'Suggested filename',
+        schema: { type: 'string', example: 'leave_request_f9a7b13c.pdf' }
+      }
+    }
+  }
+  */
   requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
   LeaveController.downloadLeaveRequest
 );
@@ -116,38 +270,59 @@ router.delete(
   '/:leaveId',
   /*
   #swagger.tags = ['Leave']
-  #swagger.summary = 'Delete a leave record'
-  #swagger.description = 'Removes a specific leave from the system.'
+  #swagger.summary = 'Reject a leave request (Leave Manager only)'
+  #swagger.description = `
+    Allows a **Leave Manager** to **reject** an existing leave request.
+
+    ⚠️ This endpoint is used **only for rejecting** leave requests (setting isApproved to false or deleting them entirely, depending on business logic).  
+    To **approve** a leave request, use the dedicated approval endpoint.
+
+    - Requires one of the roles: **ADMIN** or **LEAVES_MANAGER**.
+    - Only leave requests with status 'PENDING' should be rejected.
+  `
+  #swagger.path = '/leave/{leaveId}'
   #swagger.parameters['leaveId'] = {
     in: 'path',
     required: true,
     type: 'string',
     format: 'uuid',
-    example: 'fae98f54-eabb-4a53-b0e9-768de962fe3a'
+    example: 'be21f6e6-89c6-4e0f-b24f-3b1749ae3e7d'
   }
   #swagger.responses[200] = {
-    description: 'Leave successfully removed',
+    description: 'Leave request rejected successfully',
     content: {
       "application/json": {
         schema: {
           type: "object",
           properties: {
-            message: { type: "string", example: "Leave removed successfully" }
+            message: { type: "string", example: "Leave request rejected successfully" }
           }
         }
       }
     }
   }
-*/
+  #swagger.responses[404] = {
+    description: 'Leave request not found'
+  }
+  */
   requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
-  LeaveController.removeLeave
+  LeaveController.disapproveLeave
 );
 router.patch(
   '/:leaveId',
   /*
   #swagger.tags = ['Leave']
-  #swagger.summary = 'Update a leave record'
-  #swagger.description = 'Updates the date, hours, or metadata of a leave.'
+  #swagger.summary = 'Approve a leave request (Leave Manager only)'
+  #swagger.description = `
+    Allows a **Leave Manager** to **approve** an existing leave request.
+
+    ⚠️ This endpoint **only approves** leave requests (sets isApproved to true).  
+    To **reject** a leave request, use a dedicated endpoint for rejecting leaves.
+
+    - Requires one of the roles: **ADMIN** or **LEAVES_MANAGER**.
+    - Only leave requests with status 'PENDING' can be approved.
+  `
+  #swagger.path = '/leave/{leaveId}'
   #swagger.parameters['leaveId'] = {
     in: 'path',
     required: true,
@@ -161,47 +336,111 @@ router.patch(
       "application/json": {
         schema: {
           type: "object",
+          required: ["isApproved"],
           properties: {
-            date: { type: "string", format: "date", example: "2025-06-20" },
-            hours: { type: "number", example: 4 },
-            metadata: { type: "object", nullable: true }
+            isApproved: {
+              type: "boolean",
+              example: true,
+              description: "Must be true to approve the leave."
+            }
           }
         }
       }
     }
   }
   #swagger.responses[200] = {
-    description: 'Leave updated successfully',
+    description: 'Leave approved successfully',
     content: {
       "application/json": {
         schema: {
           type: "object",
           properties: {
-            id: { type: "string" },
-            date: { type: "string", format: "date" },
-            hours: { type: "number" },
-            metadata: { type: "object", nullable: true },
+            id: { type: "string", format: "uuid" },
+            startDate: { type: "string", format: "date" },
+            endDate: { type: "string", format: "date" },
+            isApproved: { type: "boolean" },
+            metadata: { type: ["object", "null"], nullable: true },
             employee: {
               type: "object",
               properties: {
-                id: { type: "string" },
+                id: { type: "string", format: "uuid" },
                 firstName: { type: "string" },
                 lastName: { type: "string" }
               }
             },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" }
-          }
+          },
+          required: ["id", "startDate", "endDate", "isApproved", "employee", "createdAt", "updatedAt"]
         }
       }
     }
   }
 */
   requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
-  LeaveController.updateLeave
+  LeaveController.approveLeave
 );
 router.patch(
   '/admin/:leaveId',
+  /*
+  #swagger.tags = ['Leave'],
+  #swagger.summary = 'Update leave status (admin)',
+  #swagger.description = 'Allows an admin to update a leave request status and date range.',
+  #swagger.path = '/leave/admin/{leaveId}'
+  #swagger.parameters['leaveId'] = {
+    in: 'path',
+    description: 'UUID of the leave request to update',
+    required: true,
+    type: 'string',
+    format: 'uuid',
+    example: 'f9a7b13c-22d4-4abc-afdd-442233556677'
+  },
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            newStatus: { type: 'string', enum: ['APPROVED','PENDING','DISAPPROVED'], example: 'APPROVED' },
+            startDate: { type: 'string', format: 'date', example: '2025-08-01' },
+            endDate: { type: 'string', format: 'date', example: '2025-08-05' }
+          },
+          required: ['newStatus','startDate','endDate']
+        }
+      }
+    }
+  },
+  #swagger.responses[200] = {
+    description: 'Leave request updated successfully',
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            startDate: { type: 'string', format: 'date' },
+            endDate: { type: 'string', format: 'date' },
+            isApproved: { type: 'boolean' },
+            metadata: { type: 'object', nullable: true },
+            employee: {
+              type: 'object',
+              properties: {
+                id: { type: 'string', format: 'uuid' },
+                firstName: { type: 'string' },
+                lastName: { type: 'string' }
+              }
+            },
+            createdAt: { type: 'string', format: 'date-time' },
+            updatedAt: { type: 'string', format: 'date-time' }
+          }
+        }
+      }
+    }
+  },
+  #swagger.responses[401] = { description: 'Unauthorized: admin role required' },
+  #swagger.responses[404] = { description: 'Leave request not found' },
+  */
   requireAuth(Roles.ADMIN),
   LeaveController.updateLeaveAdmin
 );

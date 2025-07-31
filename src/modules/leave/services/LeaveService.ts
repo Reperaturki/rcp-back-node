@@ -3,10 +3,10 @@ import { prisma } from '../../../config/database';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import {
   RequestForLeaveResponse,
-  RemoveLeaveResponse,
-  UpdateLeaveResponse,
+  DisapproveLeaveResponse,
+  ApproveLeaveResponse,
   GetLeaveByIdResponse,
-  GetAllLeaves,
+  GetAllLeavesResponse,
   AddLeaveResponse,
   UpdateLeaveAdminResponse,
   DownloadLeaveResponse,
@@ -230,7 +230,7 @@ export class LeaveService {
     });
   }
 
-  static async getAllLeaves(): Promise<GetAllLeaves> {
+  static async getAllLeaves(): Promise<GetAllLeavesResponse> {
     const where: Prisma.LeaveWhereInput = {};
 
     const leaves = await prisma.leave.findMany({
@@ -347,9 +347,9 @@ export class LeaveService {
     return leave;
   }
 
-  static async removeLeave(leaveId: string): Promise<RemoveLeaveResponse> {
+  static async disapproveLeave(leaveId: string): Promise<DisapproveLeaveResponse> {
     const leave = await prisma.leave.findUnique({
-      where: { id: leaveId, rejectedAt: null },
+      where: { id: leaveId, rejectedAt: null, isApproved: false },
     });
 
     if (!leave) {
@@ -366,12 +366,9 @@ export class LeaveService {
     return { message: 'Leave deleted successfully' };
   }
 
-  static async updateLeave(
-    leaveId: string,
-    isApproved: boolean
-  ): Promise<UpdateLeaveResponse> {
-    const leave = await prisma.leave.findUnique({
-      where: { id: leaveId },
+  static async approveLeave(leaveId: string): Promise<ApproveLeaveResponse> {
+    const leave = await prisma.leave.findFirst({
+      where: { id: leaveId, rejectedAt: null, isApproved: false },
     });
 
     if (!leave) {
@@ -412,7 +409,7 @@ export class LeaveService {
 
     return await prisma.leave.update({
       where: { id: leaveId },
-      data: { isApproved },
+      data: { isApproved: true },
       select: {
         id: true,
         startDate: true,

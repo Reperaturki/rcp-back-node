@@ -47,7 +47,7 @@ export interface GetLeaveByIdResponse {
   rejectedAt: Date | null;
 }
 
-export interface GetAllLeaves {
+export interface GetAllLeavesResponse {
   leaves: {
     id: string;
     startDate: Date;
@@ -65,11 +65,11 @@ export interface GetAllLeaves {
   }[];
 }
 
-export interface RemoveLeaveResponse {
+export interface DisapproveLeaveResponse {
   message: string;
 }
 
-export interface UpdateLeaveResponse {
+export interface ApproveLeaveResponse {
   id: string;
   startDate: Date;
   endDate: Date;
@@ -97,11 +97,6 @@ export interface UpdateLeaveAdminResponse {
   };
   createdAt: Date;
   updatedAt: Date;
-}
-
-export interface GetRemainingLeaveForEmployeeResponse {
-  usedHours: number;
-  remainingHours: number;
 }
 
 export interface DownloadLeaveResponse {

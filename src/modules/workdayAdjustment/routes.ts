@@ -13,6 +13,7 @@ router.get(
   #swagger.tags = ['Workday adjustment']
   #swagger.summary = 'Get all workday adjustments'
   #swagger.description = 'Returns a paginated list of all workday adjustments.'
+  #swagger.path = '/workday-adjustment'
   #swagger.responses[200] = {
     description: 'List of workday adjustments',
     content: {
@@ -54,6 +55,7 @@ router.post(
   #swagger.tags = ['Workday adjustment']
   #swagger.summary = 'Create a new workday adjustment'
   #swagger.description = 'Adds a new adjustment to the employee workday calendar.'
+  #swagger.path = '/workday-adjustment'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -102,6 +104,7 @@ router.get(
   #swagger.tags = ['Workday adjustment']
   #swagger.summary = 'Get workday adjustments by year and month'
   #swagger.description = 'Returns adjustments for the given year and month.'
+  #swagger.path = '/workday-adjustment/{year}/{month}'
   #swagger.parameters["year"] = {
     in: "path",
     required: true,
@@ -147,6 +150,7 @@ router.get(
   #swagger.tags = ['Workday adjustment']
   #swagger.summary = 'Get workday adjustment by ID'
   #swagger.description = 'Fetch details of a specific workday adjustment.'
+  #swagger.path = '/workday-adjustment/{adjustmentId}'
   #swagger.parameters["adjustmentId"] = {
     in: "path",
     required: true,
@@ -184,6 +188,7 @@ router.delete(
   #swagger.tags = ['Workday adjustment']
   #swagger.summary = 'Delete workday adjustment'
   #swagger.description = 'Removes a specific workday adjustment by ID.'
+  #swagger.path = '/workday-adjustment/{id}'
   #swagger.parameters["id"] = {
     in: "path",
     required: true,

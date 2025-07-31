@@ -80,32 +80,21 @@ export const GetLeaveByIdSchema = z.object({
 
 export type GetLeaveByIdRequest = z.infer<typeof GetLeaveByIdSchema>;
 
-export const GetAllLeavesSchema = z.object({
-  onlyApproved: z.preprocess((val) => {
-    if (val === 'true') return true;
-    if (val === 'false') return false;
-    return val; // zostawiamy inne wartości, żeby Zod wywalił błąd
-  }, z.boolean({ message: 'Approved status must be of values TRUE/FALSE' }).optional()),
-});
-
-export type GetAllLeavesRequest = z.infer<typeof GetAllLeavesSchema>;
-
-export const RemoveLeaveSchema = z.object({
+export const DisapproveLeaveSchema = z.object({
   leaveId: z
     .string({ message: 'Leave id must be string' })
     .uuid('Leave id must be UUID'),
 });
 
-export type RemoveLeaveRequest = z.infer<typeof RemoveLeaveSchema>;
+export type DisapproveLeaveRequest = z.infer<typeof DisapproveLeaveSchema>;
 
-export const UpdateLeaveSchema = z.object({
+export const ApproveLeaveSchema = z.object({
   leaveId: z
     .string({ message: 'Leave id must be string' })
     .uuid('Leave id must be UUID'),
-  isApproved: z.boolean({ message: 'Approved statust must be TRUE or FALSE' }),
 });
 
-export type UpdateLeaveRequest = z.infer<typeof UpdateLeaveSchema>;
+export type ApproveLeaveRequest = z.infer<typeof ApproveLeaveSchema>;
 
 export const UpdateLeaveAdminSchema = z
   .object({

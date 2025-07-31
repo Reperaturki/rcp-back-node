@@ -13,6 +13,7 @@ router.post(
   #swagger.tags = ['Card Reader']
   #swagger.summary = 'Create a new card reader'
   #swagger.description = 'Creates a new card reader and stores it in the system.'
+  #swagger.path = '/card-reader/create',
   #swagger.requestBody = {
     required: true,
     content: {
@@ -62,6 +63,7 @@ router.get(
   #swagger.tags = ['Card Reader']
   #swagger.summary = 'Get all card readers'
   #swagger.description = 'Returns a list of all card readers in the system.'
+  #swagger.path = '/card-reader/list',
   #swagger.responses[200] = {
     description: 'List of card readers',
     content: {
@@ -100,6 +102,7 @@ router.get(
   #swagger.tags = ['Card Reader']
   #swagger.summary = 'Get card reader by ID'
   #swagger.description = 'Fetches details of a specific card reader by its ID.'
+  #swagger.path = '/card-reader/{readerId}',
   #swagger.parameters['readerId'] = {
     in: 'path',
     required: true,
@@ -133,6 +136,7 @@ router.delete(
   #swagger.tags = ['Card Reader']
   #swagger.summary = 'Delete card reader'
   #swagger.description = 'Marks the card reader as deleted in the system.'
+  #swagger.path = '/card-reader/{readerId}',
   #swagger.parameters['readerId'] = {
     in: 'path',
     required: true,
@@ -159,6 +163,56 @@ router.delete(
 
 router.put(
   '/:readerId',
+  /* 
+  #swagger.tags = ['Card Reader'],
+  #swagger.summary = 'Updates a card reader by ID',
+  #swagger.description = 'Updates the details of a specific card reader. Requires admin privileges.',
+  #swagger.path = '/card-reader/{readerId}',
+  #swagger.parameters['readerId'] = {
+    in: 'path',
+    description: 'UUID of the card reader to update',
+    required: true,
+    type: 'string',
+    format: 'uuid',
+    example: 'd9e2a99b-4321-4abc-afdd-112233445566'
+  },
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            name: { type: 'string', example: 'Main Entrance Reader' },
+            type: { type: 'string', enum: ['ENTRY', 'EXIT', 'BOTH'], example: 'BOTH' }
+          },
+          required: ['name', 'type']
+        }
+      }
+    }
+  },
+  #swagger.responses[200] = {
+    description: 'Card reader successfully updated',
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid', example: 'd9e2a99b-4321-4abc-afdd-112233445566' },
+            name: { type: 'string', example: 'Main Entrance Reader' },
+            type: { type: 'string', enum: ['ENTRY', 'EXIT', 'BOTH'], example: 'BOTH' },
+            metadata: { type: 'object', nullable: true },
+            createdAt: { type: 'string', format: 'date-time', example: '2024-12-31T12:34:56Z' },
+            updatedAt: { type: 'string', format: 'date-time', example: '2025-07-31T10:00:00Z' },
+            deletedAt: { type: ['string', 'null'], format: 'date-time', nullable: true, example: null }
+          }
+        }
+      }
+    }
+  },
+  #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' },
+  #swagger.responses[404] = { description: 'Card reader not found' },
+  */
   requireAuth(Roles.ADMIN),
   CardReaderController.updateReader
 );

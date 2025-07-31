@@ -2,11 +2,9 @@ import { Request, Response, NextFunction } from 'express';
 import { LeaveService } from '../services/LeaveService';
 import {
   RequestForLeaveSchema,
-  RemoveLeaveSchema,
-  UpdateLeaveSchema,
+  DisapproveLeaveSchema,
+  ApproveLeaveSchema,
   GetLeaveByIdSchema,
-  GetAllLeavesRequest,
-  GetAllLeavesSchema,
   AddLeaveSchema,
   UpdateLeaveAdminSchema,
   GenerateLeaveRequestSchema,
@@ -49,8 +47,6 @@ export class LeaveController {
 
   static async getAll(req: Request, res: Response, next: NextFunction) {
     try {
-      const validatedData = GetAllLeavesSchema.parse(req.body);
-
       const result = await LeaveService.getAllLeaves();
       res.status(200).json(result);
       return;
@@ -74,11 +70,11 @@ export class LeaveController {
     }
   }
 
-  static async removeLeave(req: Request, res: Response, next: NextFunction) {
+  static async disapproveLeave(req: Request, res: Response, next: NextFunction) {
     try {
-      const validatedData = RemoveLeaveSchema.parse(req.params);
+      const validatedData = DisapproveLeaveSchema.parse(req.params);
 
-      const result = await LeaveService.removeLeave(validatedData.leaveId);
+      const result = await LeaveService.disapproveLeave(validatedData.leaveId);
       res.status(200).json(result);
       return;
     } catch (error) {
@@ -87,18 +83,14 @@ export class LeaveController {
     }
   }
 
-  static async updateLeave(req: Request, res: Response, next: NextFunction) {
+  static async approveLeave(req: Request, res: Response, next: NextFunction) {
     try {
-      // Probably should also validate if the hours of leave are not greater than employment type hours
-      const validatedData = UpdateLeaveSchema.parse({
+      const validatedData = ApproveLeaveSchema.parse({
         ...req.params,
         ...req.body,
       });
 
-      const result = await LeaveService.updateLeave(
-        validatedData.leaveId,
-        validatedData.isApproved
-      );
+      const result = await LeaveService.approveLeave(validatedData.leaveId);
       res.status(200).json(result);
       return;
     } catch (error) {
@@ -109,7 +101,6 @@ export class LeaveController {
 
   static async updateLeaveAdmin(req: Request, res: Response, next: NextFunction) {
     try {
-      // Probably should also validate if the hours of leave are not greater than employment type hours
       const validatedData = UpdateLeaveAdminSchema.parse({
         ...req.params,
         ...req.body,

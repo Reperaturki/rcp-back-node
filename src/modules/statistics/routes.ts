@@ -13,6 +13,7 @@ router.get(
   #swagger.tags = ['Statistics']
   #swagger.summary = 'Get summary statistics'
   #swagger.description = 'Returns an overview of system statistics including employee count, attendance count, active cards, and attendance days.'
+  #swagger.path = '/statistics/summary'
   #swagger.responses[200] = {
     description: 'System summary data',
     content: {
@@ -39,6 +40,7 @@ router.get(
   #swagger.tags = ['Statistics']
   #swagger.summary = 'Get attendance chart data'
   #swagger.description = 'Returns a list of labels (e.g., dates) and attendance counts for charting purposes.'
+  #swagger.path = '/statistics/attendance-chart-data'
   #swagger.responses[200] = {
     description: 'Chart data for attendance',
     content: {

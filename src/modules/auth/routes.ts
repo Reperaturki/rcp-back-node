@@ -15,6 +15,7 @@ router.post(
   #swagger.tags = ['Auth']
   #swagger.summary = 'Log in to the system'
   #swagger.description = 'Authenticate a user using local strategy (username/password).'
+  #swagger.path = '/auth/login'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -64,6 +65,7 @@ router.post(
   #swagger.tags = ['Auth']
   #swagger.summary = 'Log out'
   #swagger.description = 'Logs the current user out by destroying the session.'
+  #swagger.path = '/auth/logout'
   #swagger.responses[200] = {
     description: 'Logged out successfully',
     schema: { type: "string", example: "Logged out" }
@@ -78,6 +80,7 @@ router.post(
   #swagger.tags = ['Auth']
   #swagger.summary = 'Change password'
   #swagger.description = 'Allows an authenticated user to change their password.'
+  #swagger.path = '/auth/change-password'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -116,6 +119,7 @@ router.post(
   #swagger.tags = ['Auth']
   #swagger.summary = 'Request password reset'
   #swagger.description = 'Initiates password reset and sends an email with reset link if user exists.'
+  #swagger.path = '/auth/request-password-reset'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -153,6 +157,7 @@ router.post(
   #swagger.tags = ['Auth']
   #swagger.summary = 'Reset password'
   #swagger.description = 'Resets user password using token provided in the email.'
+  #swagger.path = '/auth/reset-password'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -190,6 +195,7 @@ router.post(
   #swagger.tags = ['Auth']
   #swagger.summary = 'Create new invitation'
   #swagger.description = 'Allows an admin to invite a new user to the system.'
+  #swagger.path = '/auth/invite'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -228,6 +234,7 @@ router.post(
   #swagger.tags = ['Auth']
   #swagger.summary = 'Resend invitation'
   #swagger.description = 'Resends an invitation email to a user.'
+  #swagger.path = '/auth/invite/resend'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -265,6 +272,7 @@ router.post(
   #swagger.tags = ['Auth']
   #swagger.summary = 'Accept invitation'
   #swagger.description = 'Accepts invitation and creates user account.'
+  #swagger.path = '/auth/invite/accept'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -302,6 +310,7 @@ router.delete(
   #swagger.tags = ['Auth']
   #swagger.summary = 'Remove invitation'
   #swagger.description = 'Deletes an existing pending invitation.'
+  #swagger.path = '/auth/invite/remove'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -339,6 +348,7 @@ router.get(
   #swagger.tags = ['Auth']
   #swagger.summary = 'List all invites'
   #swagger.description = 'Returns a list of all created invitations.'
+  #swagger.path = '/auth/invite/list'
   #swagger.responses[200] = {
     description: 'List of invites',
     content: {
@@ -372,6 +382,7 @@ router.get(
   #swagger.tags = ['Auth']
   #swagger.summary = 'Get invite by ID'
   #swagger.description = 'Returns a specific invitation by its ID.'
+  #swagger.path = '/auth/invite/{id}'
   #swagger.parameters["id"] = {
     in: "path",
     required: true,

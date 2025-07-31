@@ -1,7 +1,5 @@
 import { Router } from 'express';
 import { CardController } from './controllers/CardController';
-import { isAuthenticated } from '../../middlewares/authMiddleware';
-import { isAdmin } from '../../middlewares/isAdmin';
 import { requireAuth } from '../../middlewares/isInRole';
 import { Roles } from '../../constants/roles';
 
@@ -13,6 +11,7 @@ router.get(
   #swagger.tags = ['Card']
   #swagger.summary = 'Get all cards'
   #swagger.description = 'Returns a list of all cards in the system along with assigned employee and metadata.'
+  #swagger.path = '/card'
   #swagger.responses[200] = {
     description: 'List of cards',
     content: {
@@ -59,6 +58,7 @@ router.post(
   #swagger.tags = ['Card']
   #swagger.summary = 'Assign a card'
   #swagger.description = 'Assigns a card to an employee.'
+  #swagger.path = '/card/assign'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -103,6 +103,7 @@ router.get(
   #swagger.tags = ['Card']
   #swagger.summary = 'Get cards assigned to employee'
   #swagger.description = 'Returns all cards assigned to a specific employee.'
+  #swagger.path = '/card/employee/{employeeId}'
   #swagger.parameters['employeeId'] = {
     in: 'path',
     required: true,
@@ -145,6 +146,7 @@ router.get(
   #swagger.tags = ['Card']
   #swagger.summary = 'Get card by ID'
   #swagger.description = 'Returns a single card with assigned employee and metadata.'
+  #swagger.path = '/card/{cardId}'
   #swagger.parameters['cardId'] = {
     in: 'path',
     required: true,
@@ -186,6 +188,7 @@ router.delete(
   #swagger.tags = ['Card']
   #swagger.summary = 'Delete card'
   #swagger.description = 'Deletes a card by its ID.'
+  #swagger.path = '/card/{cardId}'
   #swagger.parameters['cardId'] = {
     in: 'path',
     required: true,

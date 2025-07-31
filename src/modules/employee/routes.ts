@@ -1,7 +1,5 @@
 import { Router } from 'express';
 import { EmployeeController } from './controllers/EmployeeController';
-import { isAuthenticated } from '../../middlewares/authMiddleware';
-import { isAdmin } from '../../middlewares/isAdmin';
 import { requireAuth } from '../../middlewares/isInRole';
 import { Roles } from '../../constants/roles';
 
@@ -13,6 +11,7 @@ router.get(
   #swagger.tags = ['Employee']
   #swagger.summary = 'Get all employees'
   #swagger.description = 'Returns a paginated list of all employees.'
+  #swagger.path = '/employee/'
   #swagger.responses[200] = {
     description: 'List of employees',
     content: {
@@ -27,9 +26,19 @@ router.get(
                 properties: {
                   id: { type: "string" },
                   firstName: { type: "string" },
-                  middleName: { type: "string", nullable: true },
+                  middleName: {
+                    anyOf: [
+                      { type: "string" },
+                      { type: "null" }
+                    ]
+                  },
                   lastName: { type: "string" },
-                  metadata: { type: "object", nullable: true },
+                  metadata: {
+                    anyOf: [
+                      { type: "object" },
+                      { type: "null" }
+                    ]
+                  },
                   createdAt: { type: "string", format: "date-time" },
                   updatedAt: { type: "string", format: "date-time" }
                 }
@@ -49,54 +58,60 @@ router.get(
 );
 router.get(
   '/by-department/:departmentId',
+  /* 
+  #swagger.tags = ['Employee']
+  #swagger.summary = 'Get employees by department ID'
+  #swagger.description = 'Returns a list of employees assigned to a specific department. Requires authentication.'
+  #swagger.path = '/employee/by-department/{departmentId}'
+  #swagger.parameters['departmentId'] = {
+    in: 'path',
+    description: 'UUID of the department',
+    required: true,
+    type: 'string',
+    format: 'uuid',
+    example: 'b04d37b1-41e1-4657-b68f-08f6e798f489'
+  }
+  #swagger.responses[200] = {
+    description: 'List of employees assigned to the specified department',
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            employees: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string', format: 'uuid' },
+                  firstName: { type: 'string', example: 'John' },
+                  middleName: { type: ['string', 'null'], example: 'Edward' },
+                  lastName: { type: 'string', example: 'Doe' },
+                  department: {
+                    oneOf: [
+                      {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string', format: 'uuid' },
+                          name: { type: 'string', example: 'HR' }
+                        }
+                      },
+                      { type: 'null' }
+                    ]
+                  },
+                  createdAt: { type: 'string', format: 'date-time' },
+                  updatedAt: { type: 'string', format: 'date-time' }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  */
   requireAuth(),
   EmployeeController.getByDepartment
-);
-router.post(
-  '/',
-  /*
-  #swagger.tags = ['Employee']
-  #swagger.summary = 'Create a new employee'
-  #swagger.description = 'Adds a new employee to the system.'
-  #swagger.requestBody = {
-    required: true,
-    content: {
-      "application/json": {
-        schema: {
-          type: "object",
-          required: ["firstName", "lastName"],
-          properties: {
-            firstName: { type: "string", example: "Jan" },
-            middleName: { type: "string", nullable: true, example: "Adam" },
-            lastName: { type: "string", example: "Kowalski" },
-            metadata: { type: "object", nullable: true }
-          }
-        }
-      }
-    }
-  }
-  #swagger.responses[201] = {
-    description: 'Employee created',
-    content: {
-      "application/json": {
-        schema: {
-          type: "object",
-          properties: {
-            id: { type: "string" },
-            firstName: { type: "string" },
-            middleName: { type: "string", nullable: true },
-            lastName: { type: "string" },
-            metadata: { type: "object", nullable: true },
-            createdAt: { type: "string", format: "date-time" },
-            updatedAt: { type: "string", format: "date-time" }
-          }
-        }
-      }
-    }
-  }
-*/
-  requireAuth(Roles.ADMIN),
-  EmployeeController.create
 );
 router.get(
   '/:id',
@@ -104,6 +119,7 @@ router.get(
   #swagger.tags = ['Employee']
   #swagger.summary = 'Get one employee'
   #swagger.description = 'Returns full employee details by ID, including cards, leaves, employment records, and preferred hours.'
+  #swagger.path = '/employee/{employeeId}'
   #swagger.parameters['id'] = {
     in: 'path',
     required: true,
@@ -190,12 +206,81 @@ router.get(
   requireAuth(Roles.ADMIN),
   EmployeeController.getOne
 );
+router.post(
+  '/',
+  /*
+  #swagger.tags = ['Employee']
+  #swagger.summary = 'Create a new employee'
+  #swagger.description = 'Adds a new employee to the system.'
+  #swagger.path = '/employee/'
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          required: ["firstName", "lastName"],
+          properties: {
+            firstName: { type: "string", example: "Jan" },
+            middleName: {
+              anyOf: [
+                { type: "string" },
+                { type: "null" }
+              ],
+              example: "Adam"
+            },
+            lastName: { type: "string", example: "Kowalski" },
+            metadata: {
+              anyOf: [
+                { type: "object" },
+                { type: "null" }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[201] = {
+    description: 'Employee created',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            firstName: { type: "string" },
+            middleName: {
+              anyOf: [
+                { type: "string" },
+                { type: "null" }
+              ]
+            },
+            lastName: { type: "string" },
+            metadata: {
+              anyOf: [
+                { type: "object" },
+                { type: "null" }
+              ]
+            },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" }
+          }
+        }
+      }
+    }
+  }
+*/
+  requireAuth(Roles.ADMIN),
+  EmployeeController.create
+);
 router.patch(
   '/:employeeId',
   /*
   #swagger.tags = ['Employee']
   #swagger.summary = 'Update employee'
   #swagger.description = 'Updates details of an existing employee.'
+  #swagger.path = '/employee/{employeeId}'
   #swagger.parameters['employeeId'] = {
     in: 'path',
     required: true,
@@ -241,13 +326,13 @@ router.patch(
   requireAuth(Roles.ADMIN),
   EmployeeController.update
 );
-
 router.delete(
   '/:id',
   /*
   #swagger.tags = ['Employee']
   #swagger.summary = 'Delete employee'
   #swagger.description = 'Soft deletes the employee (marks as deleted).'
+  #swagger.path = '/employee/{employeeId}'
   #swagger.parameters['id'] = {
     in: 'path',
     required: true,

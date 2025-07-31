@@ -1,8 +1,6 @@
 import { Router } from 'express';
 import { EmploymentController } from './controllers/EmploymentController';
 import { PreferredWorkingHoursController } from './controllers/PreferredWorkingHoursController';
-import { isAuthenticated } from '../../middlewares/authMiddleware';
-import { isAdmin } from '../../middlewares/isAdmin';
 import { requireAuth } from '../../middlewares/isInRole';
 import { Roles } from '../../constants/roles';
 
@@ -56,6 +54,33 @@ router.post(
 );
 router.delete(
   '/employment-type/:employmentId',
+  /*
+  #swagger.tags = ['Employment'],
+  #swagger.summary = 'Delete employment type',
+  #swagger.description = 'Deletes an employment type by its ID. Requires admin privileges.',
+  #swagger.path = '/employment/employment-type/{employmentId}',
+  #swagger.parameters['employmentId'] = {
+    in: 'path',
+    description: 'UUID of the employment type',
+    required: true,
+    type: 'string',
+    format: 'uuid',
+    example: '5f2e65ac-95a4-47be-9b6c-df7f7ff4c999'
+  },
+  #swagger.responses[200] = {
+    description: 'Employment type deleted successfully',
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            message: { type: 'string', example: 'Employment type deleted successfully.' }
+          }
+        }
+      }
+    }
+  },
+  */
   requireAuth(Roles.ADMIN),
   EmploymentController.deleteEmploymentType
 );
@@ -200,6 +225,41 @@ router.post(
 );
 router.delete(
   '/unassign-employment/:employeeId/:employmentTypeId',
+  /*
+  #swagger.tags = ['Employment'],
+  #swagger.summary = 'Unassign employment type from employee',
+  #swagger.description = 'Unassigns a specific employment type from a given employee. Requires admin privileges.',
+  #swagger.path = '/employment/unassign-employment/{employeeId}/{employmentTypeId}',
+  #swagger.parameters['employeeId'] = {
+    in: 'path',
+    description: 'UUID of the employee',
+    required: true,
+    type: 'string',
+    format: 'uuid',
+    example: '9ad0ae34-f3db-4761-a481-807f87ec62cb'
+  },
+  #swagger.parameters['employmentTypeId'] = {
+    in: 'path',
+    description: 'UUID of the employment type',
+    required: true,
+    type: 'string',
+    format: 'uuid',
+    example: '03d0e14d-d2a6-4ff9-9de6-71dc8a86f23e'
+  },
+  #swagger.responses[200] = {
+    description: 'Employment type unassigned successfully from the employee',
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            message: { type: 'string', example: 'Employment type unassigned successfully.' }
+          }
+        }
+      }
+    }
+  },
+  */
   requireAuth(Roles.ADMIN),
   EmploymentController.unassignEmployment
 );

@@ -14,7 +14,7 @@ router.post(
   #swagger.tags = ['Attendance']
   #swagger.summary = 'Registers an attendance by reading card data'
   #swagger.description = 'Endpoint to save a card reading from a specific reader. Used for calculating attendance and working hours.'
-  #swagger.path = '/attendance/read',
+  #swagger.path = '/attendance/read'
   #swagger.parameters['x-reader-id'] = {
     in: 'header',
     description: 'UUID of the reader making the request',
@@ -83,13 +83,40 @@ router.post(
   isAdminOrReader,
   AttendanceController.registerAttendance
 );
-
 router.delete(
   '/:attendanceId',
+  /*
+  #swagger.tags = ['Attendance']
+  #swagger.summary = 'Deletes a specific attendance record by ID'
+  #swagger.description = 'Endpoint to remove an attendance entry identified by its UUID. Requires admin privileges.'
+  #swagger.path = '/attendance/{attendanceId}'
+  #swagger.parameters['attendanceId'] = {
+    in: 'path',
+    description: 'UUID of the attendance record to delete',
+    required: true,
+    type: 'string',
+    format: 'uuid',
+    example: '8df4c8b6-bb62-4b2a-9a1e-39c99132c0de'
+  }
+  #swagger.responses[200] = {
+    description: 'Attendance record successfully deleted',
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            message: { type: 'string', example: 'Attendance record deleted successfully' }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
+  #swagger.responses[404] = { description: 'Attendance record not found' }
+  */
   requireAuth(Roles.ADMIN),
   AttendanceController.deleteAttendance
 );
-
 router.get(
   '/monthly/:employeeId/:year/:month',
   /*
@@ -283,6 +310,7 @@ router.get(
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get monthly norm for employee"
   #swagger.description = "Returns expected working time for each day of the month, considering holidays, leaves, and special adjustments."
+  #swagger.path = '/attendance/monthly-norm/{employeeId}/{year}/{month}'
   #swagger.parameters["employeeId"] = {
     in: "path", required: true, type: "string", example: "e9bed270-80fc-4420-8dfe-192e4f92fe47"
   }
@@ -337,6 +365,7 @@ router.get(
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get full monthly attendance report"
   #swagger.description = "Returns a detailed summary of the employee's attendance for the specified month."
+  #swagger.path = '/attendance/monthly-report/{employeeId}/{year}/{month}'
   #swagger.parameters["employeeId"] = {
     in: "path", required: true, type: "string"
   }
@@ -402,9 +431,10 @@ router.get(
 router.get(
   '/monthly-report/csv/:employeeId/:year/:month',
   /*
-  #swagger.tags = ['Attendance']
+  #swagger.tags = ['Attendance', 'Reports']
   #swagger.summary = "Download monthly CSV report"
   #swagger.description = "Returns a CSV stream for employee's monthly attendance."
+  #swagger.path = '/attendance/monthly-report/csv/{employeeId}/{year}/{month}'
   #swagger.produces = ["text/csv"]
   #swagger.parameters["employeeId"] = {
     in: "path", required: true, type: "string"
@@ -430,9 +460,10 @@ router.get(
 router.get(
   '/monthly-report/pdf/:employeeId/:year/:month',
   /*
-  #swagger.tags = ['Attendance']
+  #swagger.tags = ['Attendance', 'Reports']
   #swagger.summary = "Download monthly PDF report"
   #swagger.description = "Returns a PDF stream with employee's attendance report for printing or preview."
+  #swagger.path = '/attendance/monthly-report/pdf/{employeeId}/{year}/{month}'
   #swagger.produces = ["application/pdf"]
   #swagger.parameters["employeeId"] = {
     in: "path", required: true, type: "string"
@@ -457,16 +488,153 @@ router.get(
 );
 router.get(
   '/monthly-report/everyone/pdf/:year/:month',
+  /*
+  #swagger.tags = ['Attendance', 'Reports']
+  #swagger.summary = 'Download monthly PDF report for everyone'
+  #swagger.description = 'Generates and downloads a comprehensive PDF report for all employees for the specified year and month. Admin access required.'
+  #swagger.path = '/attendance/monthly-report/everyone/pdf/{year}/{month}'
+  #swagger.parameters['year'] = {
+    in: 'path',
+    description: 'Year of the report (4 digits)',
+    required: true,
+    type: 'string',
+    pattern: '^\\d{4}$',
+    example: '2025'
+  }
+  #swagger.parameters['month'] = {
+    in: 'path',
+    description: 'Month of the report (2 digits, 01-12)',
+    required: true,
+    type: 'string',
+    pattern: '^(0[1-9]|1[0-2])$',
+    example: '07'
+  }
+  #swagger.responses[200] = {
+    description: 'PDF report successfully generated and streamed',
+    content: {
+      "application/pdf": {
+        schema: {
+          type: 'string',
+          format: 'binary'
+        },
+        headers: {
+          'Content-Disposition': {
+            description: 'Suggested filename for the PDF',
+            schema: {
+              type: 'string',
+              example: 'monthly_report_2025_07.pdf'
+            }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
+  */
   requireAuth(Roles.ADMIN),
   AttendanceController.downloadMonthlyPdfReportForEveryone
 );
 router.get(
   '/monthly-report/attendance-list/pdf/:employeeId/:year/:month',
+  /*
+  #swagger.tags = ['Attendance', 'Reports']
+  #swagger.summary = 'Download monthly attendance list PDF for one employee'
+  #swagger.description = 'Generates and downloads a PDF attendance list for a specified employee for the given year and month. Admin access required.'
+  #swagger.path = '/attendance/monthly-report/attendance-list/pdf/{employeeId}/{year}/{month}'
+  #swagger.parameters['employeeId'] = {
+    in: 'path',
+    description: 'UUID of the employee',
+    required: true,
+    type: 'string',
+    format: 'uuid',
+    example: 'e3a1b15f-1234-4abc-8fdd-1234567890ab'
+  }
+  #swagger.parameters['year'] = {
+    in: 'path',
+    description: 'Year of the report (4 digits)',
+    required: true,
+    type: 'string',
+    pattern: '^\\d{4}$',
+    example: '2025'
+  }
+  #swagger.parameters['month'] = {
+    in: 'path',
+    description: 'Month of the report (2 digits, 01-12)',
+    required: true,
+    type: 'string',
+    pattern: '^(0[1-9]|1[0-2])$',
+    example: '07'
+  }
+  #swagger.responses[200] = {
+    description: 'PDF attendance list successfully generated and streamed',
+    content: {
+      "application/pdf": {
+        schema: {
+          type: 'string',
+          format: 'binary'
+        },
+        headers: {
+          'Content-Disposition': {
+            description: 'Suggested filename for the PDF',
+            schema: {
+              type: 'string',
+              example: 'attendance_list_john_doe_2025_07.pdf'
+            }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
+  */
   requireAuth(Roles.ADMIN),
   AttendanceController.downloadMonthlyAttendanceList
 );
 router.get(
   '/monthly-report/attendance-list/everyone/pdf/:year/:month',
+  /*
+  #swagger.tags = ['Attendance', 'Reports']
+  #swagger.summary = 'Download monthly attendance list PDF for all employees'
+  #swagger.description = 'Generates and downloads a PDF attendance list for all employees for the specified year and month. Admin access required.'
+  #swagger.path = '/attendance/monthly-report/attendance-list/everyone/pdf/{year}/{month}'
+  #swagger.parameters['year'] = {
+    in: 'path',
+    description: 'Year of the report (4 digits)',
+    required: true,
+    type: 'string',
+    pattern: '^\\d{4}$',
+    example: '2025'
+  }
+  #swagger.parameters['month'] = {
+    in: 'path',
+    description: 'Month of the report (2 digits, 01-12)',
+    required: true,
+    type: 'string',
+    pattern: '^(0[1-9]|1[0-2])$',
+    example: '07'
+  }
+  #swagger.responses[200] = {
+    description: 'PDF attendance list for all employees successfully generated and streamed',
+    content: {
+      "application/pdf": {
+        schema: {
+          type: 'string',
+          format: 'binary'
+        },
+        headers: {
+          'Content-Disposition': {
+            description: 'Suggested filename for the PDF',
+            schema: {
+              type: 'string',
+              example: 'attendance_list_all_2025_07.pdf'
+            }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
+  */
   requireAuth(Roles.ADMIN),
   AttendanceController.downloadMonthlyAttendanceListForEveryone
 );
@@ -476,6 +644,7 @@ router.get(
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get unregistered card reads"
   #swagger.description = "Returns card reads which failed due to missing card or employee, stored temporarily in Redis."
+  #swagger.path = '/attendance/unregistered'
   #swagger.responses[200] = {
     description: "List of unregistered card reads",
     content: {
@@ -501,6 +670,73 @@ router.get(
 );
 router.get(
   '/daily',
+  /*
+  #swagger.tags = ['Attendance']
+  #swagger.summary = 'Fetches attendance records for a specific date'
+  #swagger.description = 'Returns all attendance entries registered on the given date. Requires admin authentication.'
+  #swagger.path = '/attendance/daily'
+  #swagger.parameters['date'] = {
+    in: 'query',
+    description: 'Date for which attendance data is requested (format: YYYY-MM-DD)',
+    required: true,
+    type: 'string',
+    example: '2025-07-31'
+  }
+  #swagger.responses[200] = {
+    description: 'List of attendance records for the specified date',
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            attendances: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string', format: 'uuid', example: '8df4c8b6-bb62-4b2a-9a1e-39c99132c0de' },
+                  timestamp: { type: 'string', format: 'date-time', example: '2025-07-31T08:15:30Z' },
+                  employee: {
+                    oneOf: [
+                      {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string', format: 'uuid', example: 'e3a1b15f-1234-4abc-8fdd-1234567890ab' },
+                          firstName: { type: 'string', example: 'John' },
+                          lastName: { type: 'string', example: 'Doe' }
+                        }
+                      },
+                      { type: 'null' }
+                    ]
+                  },
+                  card: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', format: 'uuid', example: 'c1f5b16d-5678-4abc-9fdd-9876543210cd' },
+                      key: { type: 'string', example: '123' },
+                      metadata: { type: 'object', nullable: true }
+                    }
+                  },
+                  reader: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', format: 'uuid', example: 'd9e2a99b-4321-4abc-afdd-112233445566' },
+                      name: { type: 'string', example: 'Main Entrance Reader' },
+                      type: { type: 'string', example: 'ENTRY' },
+                      metadata: { type: 'object', nullable: true }
+                    }
+                  },
+                  metadata: { type: 'object', nullable: true }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
+  */
   requireAuth(Roles.ADMIN),
   AttendanceController.getAttendanceForDate
 );
@@ -510,6 +746,7 @@ router.get(
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get all attendance records for an employee"
   #swagger.description = "Returns all attendance records for an employee, paginated and optionally sorted."
+  #swagger.path = '/attendance/{employeeId}'
   #swagger.parameters["employeeId"] = {
     in: "path", required: true, type: "string"
   }

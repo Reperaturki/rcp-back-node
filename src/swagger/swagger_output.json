@@ -179,6 +179,48 @@
         }
       }
     },
+    "/attendance/{attendanceId}": {
+      "delete": {
+        "tags": ["Attendance"],
+        "summary": "Deletes a specific attendance record by ID",
+        "description": "Endpoint to remove an attendance entry identified by its UUID. Requires admin privileges.",
+        "parameters": [
+          {
+            "name": "attendanceId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the attendance record to delete",
+            "format": "uuid",
+            "example": "8df4c8b6-bb62-4b2a-9a1e-39c99132c0de"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attendance record successfully deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Attendance record deleted successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin privileges required"
+          },
+          "404": {
+            "description": "Attendance record not found"
+          }
+        }
+      }
+    },
     "/attendance/monthly/{employeeId}/{year}/{month}": {
       "get": {
         "tags": ["Attendance"],
@@ -479,7 +521,7 @@
         }
       }
     },
-    "/monthly-norm/{employeeId}/{year}/{month}": {
+    "/attendance/monthly-norm/{employeeId}/{year}/{month}": {
       "get": {
         "tags": ["Attendance"],
         "summary": "Get monthly norm for employee",
@@ -573,7 +615,7 @@
         }
       }
     },
-    "/monthly-report/{employeeId}/{year}/{month}": {
+    "/attendance/monthly-report/{employeeId}/{year}/{month}": {
       "get": {
         "tags": ["Attendance"],
         "summary": "Get full monthly attendance report",
@@ -721,9 +763,9 @@
         }
       }
     },
-    "/monthly-report/csv/{employeeId}/{year}/{month}": {
+    "/attendance/monthly-report/csv/{employeeId}/{year}/{month}": {
       "get": {
-        "tags": ["Attendance"],
+        "tags": ["Attendance", "Reports"],
         "summary": "Download monthly CSV report",
         "description": "Returns a CSV stream for employee's monthly attendance.",
         "produces": ["text/csv"],
@@ -762,9 +804,9 @@
         }
       }
     },
-    "/monthly-report/pdf/{employeeId}/{year}/{month}": {
+    "/attendance/monthly-report/pdf/{employeeId}/{year}/{month}": {
       "get": {
-        "tags": ["Attendance"],
+        "tags": ["Attendance", "Reports"],
         "summary": "Download monthly PDF report",
         "description": "Returns a PDF stream with employee's attendance report for printing or preview.",
         "produces": ["application/pdf"],
@@ -803,7 +845,175 @@
         }
       }
     },
-    "/unregistered": {
+    "/attendance/monthly-report/everyone/pdf/{year}/{month}": {
+      "get": {
+        "tags": ["Attendance", "Reports"],
+        "summary": "Download monthly PDF report for everyone",
+        "description": "Generates and downloads a comprehensive PDF report for all employees for the specified year and month. Admin access required.",
+        "produces": ["text/pdf; charset=utf-8"],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Year of the report (4 digits)",
+            "pattern": "^\\d{4}$",
+            "example": "2025"
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Month of the report (2 digits, 01-12)",
+            "pattern": "^(0[1-9]|1[0-2])$",
+            "example": "07"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF report successfully generated and streamed",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "headers": {
+                  "Content-Disposition": {
+                    "description": "Suggested filename for the PDF",
+                    "schema": {
+                      "type": "string",
+                      "example": "monthly_report_2025_07.pdf"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin privileges required"
+          }
+        }
+      }
+    },
+    "/attendance/monthly-report/attendance-list/pdf/{employeeId}/{year}/{month}": {
+      "get": {
+        "tags": ["Attendance", "Reports"],
+        "summary": "Download monthly attendance list PDF for one employee",
+        "description": "Generates and downloads a PDF attendance list for a specified employee for the given year and month. Admin access required.",
+        "produces": ["text/pdf; charset=utf-8"],
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the employee",
+            "format": "uuid",
+            "example": "e3a1b15f-1234-4abc-8fdd-1234567890ab"
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Year of the report (4 digits)",
+            "pattern": "^\\d{4}$",
+            "example": "2025"
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Month of the report (2 digits, 01-12)",
+            "pattern": "^(0[1-9]|1[0-2])$",
+            "example": "07"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF attendance list successfully generated and streamed",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "headers": {
+                  "Content-Disposition": {
+                    "description": "Suggested filename for the PDF",
+                    "schema": {
+                      "type": "string",
+                      "example": "attendance_list_john_doe_2025_07.pdf"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin privileges required"
+          }
+        }
+      }
+    },
+    "/attendance/monthly-report/attendance-list/everyone/pdf/{year}/{month}": {
+      "get": {
+        "tags": ["Attendance", "Reports"],
+        "summary": "Download monthly attendance list PDF for all employees",
+        "description": "Generates and downloads a PDF attendance list for all employees for the specified year and month. Admin access required.",
+        "produces": ["text/pdf; charset=utf-8"],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Year of the report (4 digits)",
+            "pattern": "^\\d{4}$",
+            "example": "2025"
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Month of the report (2 digits, 01-12)",
+            "pattern": "^(0[1-9]|1[0-2])$",
+            "example": "07"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF attendance list for all employees successfully generated and streamed",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "headers": {
+                  "Content-Disposition": {
+                    "description": "Suggested filename for the PDF",
+                    "schema": {
+                      "type": "string",
+                      "example": "attendance_list_all_2025_07.pdf"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin privileges required"
+          }
+        }
+      }
+    },
+    "/attendance/unregistered": {
       "get": {
         "tags": ["Attendance"],
         "summary": "Get unregistered card reads",
@@ -843,7 +1053,128 @@
         }
       }
     },
-    "/{employeeId}": {
+    "/attendance/daily": {
+      "get": {
+        "tags": ["Attendance"],
+        "summary": "Fetches attendance records for a specific date",
+        "description": "Returns all attendance entries registered on the given date. Requires admin authentication.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "Date for which attendance data is requested (format: YYYY-MM-DD)",
+            "required": true,
+            "type": "string",
+            "example": "2025-07-31"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of attendance records for the specified date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "attendances": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "example": "8df4c8b6-bb62-4b2a-9a1e-39c99132c0de"
+                          },
+                          "timestamp": {
+                            "type": "string",
+                            "format": "date-time",
+                            "example": "2025-07-31T08:15:30Z"
+                          },
+                          "employee": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "example": "e3a1b15f-1234-4abc-8fdd-1234567890ab"
+                                  },
+                                  "firstName": {
+                                    "type": "string",
+                                    "example": "John"
+                                  },
+                                  "lastName": {
+                                    "type": "string",
+                                    "example": "Doe"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "card": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "example": "c1f5b16d-5678-4abc-9fdd-9876543210cd"
+                              },
+                              "key": {
+                                "type": "string",
+                                "example": "123"
+                              },
+                              "metadata": {
+                                "type": "object",
+                                "nullable": true
+                              }
+                            }
+                          },
+                          "reader": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "example": "d9e2a99b-4321-4abc-afdd-112233445566"
+                              },
+                              "name": {
+                                "type": "string",
+                                "example": "Main Entrance Reader"
+                              },
+                              "type": {
+                                "type": "string",
+                                "example": "ENTRY"
+                              },
+                              "metadata": {
+                                "type": "object",
+                                "nullable": true
+                              }
+                            }
+                          },
+                          "metadata": {
+                            "type": "object",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin privileges required"
+          }
+        }
+      }
+    },
+    "/attendance/{employeeId}": {
       "get": {
         "tags": ["Attendance"],
         "summary": "Get all attendance records for an employee",
@@ -963,91 +1294,9 @@
             }
           }
         }
-      },
-      "patch": {
-        "tags": ["Employee"],
-        "summary": "Update employee",
-        "description": "Updates details of an existing employee.",
-        "parameters": [
-          {
-            "name": "employeeId",
-            "in": "path",
-            "required": true,
-            "type": "string",
-            "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Employee updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "firstName": {
-                      "type": "string"
-                    },
-                    "middleName": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "lastName": {
-                      "type": "string"
-                    },
-                    "metadata": {
-                      "type": "object",
-                      "nullable": true
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "firstName": {
-                    "type": "string",
-                    "example": "Jan"
-                  },
-                  "middleName": {
-                    "type": "string",
-                    "nullable": true,
-                    "example": "Adam"
-                  },
-                  "lastName": {
-                    "type": "string",
-                    "example": "Nowak"
-                  },
-                  "metadata": {
-                    "type": "object",
-                    "nullable": true
-                  }
-                }
-              }
-            }
-          }
-        }
       }
     },
-    "/login": {
+    "/auth/login": {
       "post": {
         "tags": ["Auth"],
         "summary": "Log in to the system",
@@ -1117,7 +1366,7 @@
         }
       }
     },
-    "/logout": {
+    "/auth/logout": {
       "post": {
         "tags": ["Auth"],
         "summary": "Log out",
@@ -1145,7 +1394,7 @@
         }
       }
     },
-    "/change-password": {
+    "/auth/change-password": {
       "post": {
         "tags": ["Auth"],
         "summary": "Change password",
@@ -1191,7 +1440,7 @@
         }
       }
     },
-    "/request-password-reset": {
+    "/auth/request-password-reset": {
       "post": {
         "tags": ["Auth"],
         "summary": "Request password reset",
@@ -1241,7 +1490,7 @@
         }
       }
     },
-    "/reset-password": {
+    "/auth/reset-password": {
       "post": {
         "tags": ["Auth"],
         "summary": "Reset password",
@@ -1287,7 +1536,7 @@
         }
       }
     },
-    "/invite": {
+    "/auth/invite": {
       "post": {
         "tags": ["Auth"],
         "summary": "Create new invitation",
@@ -1333,7 +1582,7 @@
         }
       }
     },
-    "/invite/resend": {
+    "/auth/invite/resend": {
       "post": {
         "tags": ["Auth"],
         "summary": "Resend invitation",
@@ -1375,7 +1624,7 @@
         }
       }
     },
-    "/invite/accept": {
+    "/auth/invite/accept": {
       "post": {
         "tags": ["Auth"],
         "summary": "Accept invitation",
@@ -1421,7 +1670,7 @@
         }
       }
     },
-    "/invite/remove": {
+    "/auth/invite/remove": {
       "delete": {
         "tags": ["Auth"],
         "summary": "Remove invitation",
@@ -1466,7 +1715,7 @@
         }
       }
     },
-    "/invite/list": {
+    "/auth/invite/list": {
       "get": {
         "tags": ["Auth"],
         "summary": "List all invites",
@@ -1520,7 +1769,7 @@
         }
       }
     },
-    "/invite/{id}": {
+    "/auth/invite/{id}": {
       "get": {
         "tags": ["Auth"],
         "summary": "Get invite by ID",
@@ -1578,14 +1827,14 @@
         }
       }
     },
-    "/": {
+    "/card": {
       "get": {
-        "tags": ["Workday adjustment"],
-        "summary": "Get all workday adjustments",
-        "description": "Returns a paginated list of all workday adjustments.",
+        "tags": ["Card"],
+        "summary": "Get all cards",
+        "description": "Returns a list of all cards in the system along with assigned employee and metadata.",
         "responses": {
           "200": {
-            "description": "List of workday adjustments",
+            "description": "List of cards",
             "content": {
               "application/json": {
                 "schema": {
@@ -1632,266 +1881,14 @@
                       }
                     },
                     "count": {
-                      "type": "number",
-                      "example": 2
-                    },
-                    "offset": {
-                      "type": "number",
-                      "example": 0
-                    },
-                    "limit": {
-                      "type": "number",
-                      "example": 100
-                    },
-                    "employees": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "firstName": {
-                            "type": "string"
-                          },
-                          "middleName": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "lastName": {
-                            "type": "string"
-                          },
-                          "metadata": {
-                            "type": "object",
-                            "nullable": true
-                          },
-                          "createdAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "updatedAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          }
-                        }
-                      }
-                    },
-                    "adjustments": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "date": {
-                            "type": "string",
-                            "format": "date"
-                          },
-                          "time": {
-                            "type": "string",
-                            "example": "08:00"
-                          },
-                          "type": {
-                            "type": "string",
-                            "example": "EARLY"
-                          },
-                          "reason": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "metadata": {
-                            "type": "object",
-                            "nullable": true
-                          },
-                          "createdAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "updatedAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          }
-                        }
-                      }
-                    }
-                  },
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "date": {
-                        "type": "string",
-                        "format": "date"
-                      },
-                      "hours": {
-                        "type": "number"
-                      },
-                      "metadata": {
-                        "type": "object",
-                        "nullable": true
-                      },
-                      "employee": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "firstName": {
-                            "type": "string"
-                          },
-                          "lastName": {
-                            "type": "string"
-                          }
-                        }
-                      },
-                      "createdAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "updatedAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": ["Workday adjustment"],
-        "summary": "Create a new workday adjustment",
-        "description": "Adds a new adjustment to the employee workday calendar.",
-        "responses": {
-          "201": {
-            "description": "Adjustment created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "firstName": {
-                      "type": "string"
-                    },
-                    "middleName": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "lastName": {
-                      "type": "string"
-                    },
-                    "metadata": {
-                      "type": "object",
-                      "nullable": true
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "date": {
-                      "type": "string",
-                      "format": "date"
-                    },
-                    "hours": {
                       "type": "number"
                     },
-                    "employee": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "firstName": {
-                          "type": "string"
-                        },
-                        "lastName": {
-                          "type": "string"
-                        }
-                      }
+                    "offset": {
+                      "type": "number"
                     },
-                    "time": {
-                      "type": "string",
-                      "example": "07:45"
-                    },
-                    "type": {
-                      "type": "string",
-                      "example": "EARLY"
-                    },
-                    "reason": {
-                      "type": "string",
-                      "nullable": true
+                    "limit": {
+                      "type": "number"
                     }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["date", "time", "type"],
-                "properties": {
-                  "firstName": {
-                    "type": "string",
-                    "example": "Jan"
-                  },
-                  "middleName": {
-                    "type": "string",
-                    "nullable": true,
-                    "example": "Adam"
-                  },
-                  "lastName": {
-                    "type": "string",
-                    "example": "Kowalski"
-                  },
-                  "metadata": {
-                    "type": "object",
-                    "nullable": true
-                  },
-                  "employeeId": {
-                    "type": "string",
-                    "format": "uuid",
-                    "example": "f713efde-1fd0-4f7b-9bcf-725703c6fda1"
-                  },
-                  "date": {
-                    "type": "string",
-                    "format": "date",
-                    "example": "2025-05-15"
-                  },
-                  "hours": {
-                    "type": "number",
-                    "example": 8
-                  },
-                  "time": {
-                    "type": "string",
-                    "example": "07:45"
-                  },
-                  "type": {
-                    "type": "string",
-                    "example": "EARLY"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "nullable": true,
-                    "example": "Zmiana godzin pracy"
                   }
                 }
               }
@@ -1900,7 +1897,7 @@
         }
       }
     },
-    "/assign": {
+    "/card/assign": {
       "post": {
         "tags": ["Card"],
         "summary": "Assign a card",
@@ -1970,7 +1967,7 @@
         }
       }
     },
-    "/employee/{employeeId}": {
+    "/card/employee/{employeeId}": {
       "get": {
         "tags": ["Card"],
         "summary": "Get cards assigned to employee",
@@ -2027,7 +2024,7 @@
         }
       }
     },
-    "/{cardId}": {
+    "/card/{cardId}": {
       "get": {
         "tags": ["Card"],
         "summary": "Get card by ID",
@@ -2121,7 +2118,7 @@
         }
       }
     },
-    "/create": {
+    "/card-reader/create": {
       "post": {
         "tags": ["Card Reader"],
         "summary": "Create a new card reader",
@@ -2197,7 +2194,7 @@
         }
       }
     },
-    "/list": {
+    "/card-reader/list": {
       "get": {
         "tags": ["Card Reader"],
         "summary": "Get all card readers",
@@ -2253,7 +2250,7 @@
         }
       }
     },
-    "/{readerId}": {
+    "/card-reader/{readerId}": {
       "get": {
         "tags": ["Card Reader"],
         "summary": "Get card reader by ID",
@@ -2331,14 +2328,675 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": ["Card Reader"],
+        "summary": "Updates a card reader by ID",
+        "description": "Updates the details of a specific card reader. Requires admin privileges.",
+        "parameters": [
+          {
+            "name": "readerId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the card reader to update",
+            "format": "uuid",
+            "example": "d9e2a99b-4321-4abc-afdd-112233445566"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Card reader successfully updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "example": "d9e2a99b-4321-4abc-afdd-112233445566"
+                    },
+                    "name": {
+                      "type": "string",
+                      "example": "Main Entrance Reader"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": ["ENTRY", "EXIT", "BOTH"],
+                      "example": "BOTH"
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2024-12-31T12:34:56Z"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2025-07-31T10:00:00Z"
+                    },
+                    "deletedAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time",
+                      "nullable": true,
+                      "example": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin privileges required"
+          },
+          "404": {
+            "description": "Card reader not found"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Main Entrance Reader"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": ["ENTRY", "EXIT", "BOTH"],
+                    "example": "BOTH"
+                  }
+                },
+                "required": ["name", "type"]
+              }
+            }
+          }
+        }
       }
     },
-    "/{id}": {
+    "/department": {
+      "get": {
+        "tags": ["Department"],
+        "summary": "Get all departments",
+        "description": "Returns a list of all departments with basic information and associated user (if any). Requires admin access.",
+        "responses": {
+          "200": {
+            "description": "List of departments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "departments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "user": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "email": {
+                                    "type": "string"
+                                  },
+                                  "username": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Department"],
+        "summary": "Create a new department",
+        "description": "Creates a new department with the specified name and optional user ID. Requires admin access.",
+        "responses": {
+          "201": {
+            "description": "Department created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "deletedAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Marketing"
+                  },
+                  "userId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "e0c233d0-38a3-4729-8494-d2fe2ba4a06c"
+                  }
+                },
+                "required": ["name", "userId"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/department/{departmentId}": {
+      "get": {
+        "tags": ["Department"],
+        "summary": "Get department details",
+        "description": "Returns details of a specific department by ID. Requires admin access.",
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the department",
+            "example": "b04d37b1-41e1-4657-b68f-08f6e798f489"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Department details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "user": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "email": {
+                              "type": "string"
+                            },
+                            "username": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Department"],
+        "summary": "Delete a department",
+        "description": "Deletes a department by its UUID. Requires admin access.",
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the department to delete",
+            "example": "b04d37b1-41e1-4657-b68f-08f6e798f489"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Department successfully deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Department deleted successfully"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Department"],
+        "summary": "Update a department",
+        "description": "Updates the name and/or userId of a specific department. Requires admin access.",
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the department",
+            "example": "b04d37b1-41e1-4657-b68f-08f6e798f489"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Department updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": ["string", "null"],
+                      "format": "uuid"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "deletedAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Updated Department Name"
+                  },
+                  "userId": {
+                    "type": ["string", "null"],
+                    "format": "uuid",
+                    "example": "e0c233d0-38a3-4729-8494-d2fe2ba4a06c"
+                  }
+                },
+                "required": ["name", "userId"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/employee/": {
+      "get": {
+        "tags": ["Employee"],
+        "summary": "Get all employees",
+        "description": "Returns a paginated list of all employees.",
+        "responses": {
+          "200": {
+            "description": "List of employees",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "employees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "middleName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "metadata": {
+                            "anyOf": [
+                              {
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "number"
+                    },
+                    "offset": {
+                      "type": "number"
+                    },
+                    "limit": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Employee"],
+        "summary": "Create a new employee",
+        "description": "Adds a new employee to the system.",
+        "responses": {
+          "201": {
+            "description": "Employee created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "middleName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lastName": {
+                      "type": "string"
+                    },
+                    "metadata": {
+                      "anyOf": [
+                        {
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["firstName", "lastName"],
+                "properties": {
+                  "firstName": {
+                    "type": "string",
+                    "example": "Jan"
+                  },
+                  "middleName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "example": "Adam"
+                  },
+                  "lastName": {
+                    "type": "string",
+                    "example": "Kowalski"
+                  },
+                  "metadata": {
+                    "anyOf": [
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/employee/by-department/{departmentId}": {
+      "get": {
+        "tags": ["Employee"],
+        "summary": "Get employees by department ID",
+        "description": "Returns a list of employees assigned to a specific department. Requires authentication.",
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the department",
+            "format": "uuid",
+            "example": "b04d37b1-41e1-4657-b68f-08f6e798f489"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of employees assigned to the specified department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "employees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "firstName": {
+                            "type": "string",
+                            "example": "John"
+                          },
+                          "middleName": {
+                            "type": ["string", "null"],
+                            "example": "Edward"
+                          },
+                          "lastName": {
+                            "type": "string",
+                            "example": "Doe"
+                          },
+                          "department": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "example": "HR"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/employee/{employeeId}": {
       "get": {
         "tags": ["Employee"],
         "summary": "Get one employee",
         "description": "Returns full employee details by ID, including cards, leaves, employment records, and preferred hours.",
         "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
           {
             "name": "id",
             "in": "path",
@@ -2497,23 +3155,110 @@
           }
         }
       },
-      "delete": {
-        "tags": ["Workday adjustment"],
-        "summary": "Delete workday adjustment",
-        "description": "Removes a specific workday adjustment by ID.",
+      "patch": {
+        "tags": ["Employee"],
+        "summary": "Update employee",
+        "description": "Updates details of an existing employee.",
         "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Employee updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "middleName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "lastName": {
+                      "type": "string"
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "firstName": {
+                    "type": "string",
+                    "example": "Jan"
+                  },
+                  "middleName": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "Adam"
+                  },
+                  "lastName": {
+                    "type": "string",
+                    "example": "Nowak"
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Employee"],
+        "summary": "Delete employee",
+        "description": "Soft deletes the employee (marks as deleted).",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
           {
             "name": "id",
             "in": "path",
             "required": true,
             "type": "string",
-            "format": "uuid",
-            "example": "d7dcb4f2-324e-4970-baaa-dde0a5a9f0f2"
+            "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
           }
         ],
         "responses": {
           "200": {
-            "description": "Adjustment deleted successfully",
+            "description": "Employee deleted",
             "content": {
               "application/json": {
                 "schema": {
@@ -2521,7 +3266,7 @@
                   "properties": {
                     "message": {
                       "type": "string",
-                      "example": "Adjustment deleted successfully"
+                      "example": "Employee successfully deleted."
                     }
                   }
                 }
@@ -2602,6 +3347,42 @@
                     "type": "object",
                     "example": {
                       "note": "dla programistów"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/employment/employment-type/{employmentId}": {
+      "delete": {
+        "tags": ["Employment"],
+        "summary": "Delete employment type",
+        "description": "Deletes an employment type by its ID. Requires admin privileges.",
+        "parameters": [
+          {
+            "name": "employmentId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the employment type",
+            "format": "uuid",
+            "example": "5f2e65ac-95a4-47be-9b6c-df7f7ff4c999"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Employment type deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Employment type deleted successfully."
                     }
                   }
                 }
@@ -2855,6 +3636,54 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/employment/unassign-employment/{employeeId}/{employmentTypeId}": {
+      "delete": {
+        "tags": ["Employment"],
+        "summary": "Unassign employment type from employee",
+        "description": "Unassigns a specific employment type from a given employee. Requires admin privileges.",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the employee",
+            "format": "uuid",
+            "example": "9ad0ae34-f3db-4761-a481-807f87ec62cb"
+          },
+          {
+            "name": "employmentTypeId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the employment type",
+            "format": "uuid",
+            "example": "03d0e14d-d2a6-4ff9-9de6-71dc8a86f23e"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Employment type unassigned successfully from the employee",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Employment type unassigned successfully."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created"
           }
         }
       }
@@ -3135,7 +3964,7 @@
         }
       }
     },
-    "/{year}": {
+    "/holiday/{year}": {
       "get": {
         "tags": ["Holiday"],
         "summary": "Get holidays for a given year",
@@ -3197,7 +4026,7 @@
         }
       }
     },
-    "/add": {
+    "/holiday/add": {
       "post": {
         "tags": ["Holiday"],
         "summary": "Add a new holiday",
@@ -3269,77 +4098,71 @@
         }
       }
     },
-    "/remaining/{employeeId}": {
-      "get": {
-        "tags": ["Leave"],
-        "summary": "Get remaining leave hours for an employee",
-        "description": "Returns how many leave hours the employee has used and how many are left.",
+    "/holiday/{id}": {
+      "delete": {
+        "tags": ["Holiday"],
+        "summary": "Delete a holiday",
+        "description": "Deletes a specific holiday by its ID.",
         "parameters": [
           {
-            "name": "employeeId",
+            "name": "id",
             "in": "path",
             "required": true,
             "type": "string",
             "format": "uuid",
-            "example": "88dc2853-1144-4cd0-81fb-6b91c09c7cbe"
+            "example": "2d7c60d0-3fc3-4a6f-b2a9-b20f9d11e2a4"
           }
         ],
         "responses": {
           "200": {
-            "description": "Remaining leave data",
+            "description": "Holiday successfully deleted",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "usedHours": {
-                      "type": "number",
-                      "example": 16
-                    },
-                    "remainingHours": {
-                      "type": "number",
-                      "example": 104
+                    "message": {
+                      "type": "string",
+                      "example": "Holiday deleted successfully."
                     }
                   }
                 }
               }
             }
+          },
+          "204": {
+            "description": "No Content"
           }
         }
       }
     },
-    "/{leaveId}": {
-      "get": {
+    "/leave": {
+      "post": {
         "tags": ["Leave"],
-        "summary": "Get leave by ID",
-        "description": "Returns the details of a specific leave.",
-        "parameters": [
-          {
-            "name": "leaveId",
-            "in": "path",
-            "required": true,
-            "type": "string",
-            "format": "uuid",
-            "example": "d841a3e0-1cde-4e45-bd9c-999d25e6ed94"
-          }
-        ],
+        "summary": "Add a leave request",
+        "description": "Creates a leave request for an employee. Requires admin privileges.",
         "responses": {
-          "200": {
-            "description": "Leave record details",
+          "201": {
+            "description": "Leave request created successfully",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "id": {
-                      "type": "string"
+                      "type": "string",
+                      "format": "uuid"
                     },
-                    "date": {
+                    "startDate": {
                       "type": "string",
                       "format": "date"
                     },
-                    "hours": {
-                      "type": "number"
+                    "endDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "isApproved": {
+                      "type": "boolean"
                     },
                     "metadata": {
                       "type": "object",
@@ -3349,7 +4172,8 @@
                       "type": "object",
                       "properties": {
                         "id": {
-                          "type": "string"
+                          "type": "string",
+                          "format": "uuid"
                         },
                         "firstName": {
                           "type": "string"
@@ -3371,35 +4195,33 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized: admin role required"
           }
-        }
-      },
-      "delete": {
-        "tags": ["Leave"],
-        "summary": "Delete a leave record",
-        "description": "Removes a specific leave from the system.",
-        "parameters": [
-          {
-            "name": "leaveId",
-            "in": "path",
-            "required": true,
-            "type": "string",
-            "format": "uuid",
-            "example": "fae98f54-eabb-4a53-b0e9-768de962fe3a"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Leave successfully removed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string",
-                      "example": "Leave removed successfully"
-                    }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["employeeId", "startDate", "endDate"],
+                "properties": {
+                  "employeeId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "e3a1b15f-1234-4abc-8fdd-1234567890ab"
+                  },
+                  "startDate": {
+                    "type": "string",
+                    "format": "date",
+                    "example": "2025-08-01"
+                  },
+                  "endDate": {
+                    "type": "string",
+                    "format": "date",
+                    "example": "2025-08-05"
                   }
                 }
               }
@@ -3407,37 +4229,112 @@
           }
         }
       },
-      "patch": {
+      "get": {
         "tags": ["Leave"],
-        "summary": "Update a leave record",
-        "description": "Updates the date, hours, or metadata of a leave.",
-        "parameters": [
-          {
-            "name": "leaveId",
-            "in": "path",
-            "required": true,
-            "type": "string",
-            "format": "uuid",
-            "example": "be21f6e6-89c6-4e0f-b24f-3b1749ae3e7d"
-          }
-        ],
+        "summary": "Get all leaves",
+        "description": "Retrieves all leave requests. Requires admin or manager role.",
         "responses": {
           "200": {
-            "description": "Leave updated successfully",
+            "description": "List of leave requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "leaves": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "startDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "endDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "isApproved": {
+                            "type": "boolean"
+                          },
+                          "metadata": {
+                            "type": ["object", "null"],
+                            "nullable": true
+                          },
+                          "employee": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "rejectedAt": {
+                            "type": ["string", "null"],
+                            "format": "date-time",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin or leave manager required"
+          }
+        }
+      }
+    },
+    "/leave/request": {
+      "post": {
+        "tags": ["Leave"],
+        "summary": "Request a leave (pending status)",
+        "description": "\r  Allows an employee to **request** a leave record. \r \r  The leave will be created with **pending** status and must be later reviewed and approved by an administrator.\r \r  - Requires one of the roles: **ADMIN** or **LEAVES_REQUESTER**.\r  - ADMINs may optionally create leaves directly using the /leave/add endpoint instead.\r  ",
+        "responses": {
+          "201": {
+            "description": "Leave request successfully created (pending)",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "id": {
-                      "type": "string"
+                      "type": "string",
+                      "format": "uuid"
                     },
-                    "date": {
+                    "startDate": {
                       "type": "string",
                       "format": "date"
                     },
-                    "hours": {
-                      "type": "number"
+                    "endDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "isApproved": {
+                      "type": "boolean",
+                      "example": false
                     },
                     "metadata": {
                       "type": "object",
@@ -3477,15 +4374,22 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": ["employeeId", "startDate", "endDate"],
                 "properties": {
-                  "date": {
+                  "employeeId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "f713efde-1fd0-4f7b-9bcf-725703c6fda1"
+                  },
+                  "startDate": {
                     "type": "string",
                     "format": "date",
-                    "example": "2025-06-20"
+                    "example": "2025-06-10"
                   },
-                  "hours": {
-                    "type": "number",
-                    "example": 4
+                  "endDate": {
+                    "type": "string",
+                    "format": "date",
+                    "example": "2025-06-15"
                   },
                   "metadata": {
                     "type": "object",
@@ -3498,7 +4402,383 @@
         }
       }
     },
-    "/summary": {
+    "/leave/{leaveId}": {
+      "get": {
+        "tags": ["Leave"],
+        "summary": "Get leave by ID",
+        "description": "Returns the details of a specific leave.",
+        "parameters": [
+          {
+            "name": "leaveId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "uuid",
+            "example": "d841a3e0-1cde-4e45-bd9c-999d25e6ed94"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave record details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "startDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "endDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "isApproved": {
+                      "type": "boolean"
+                    },
+                    "metadata": {
+                      "type": ["object", "null"],
+                      "nullable": true
+                    },
+                    "employee": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "firstName": {
+                          "type": "string"
+                        },
+                        "lastName": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "rejectedAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "startDate",
+                    "endDate",
+                    "isApproved",
+                    "employee",
+                    "createdAt",
+                    "updatedAt",
+                    "rejectedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin role required"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Leave"],
+        "summary": "Reject a leave request (Leave Manager only)",
+        "description": "\r  Allows a **Leave Manager** to **reject** an existing leave request.\r \r  ⚠️ This endpoint is used **only for rejecting** leave requests (setting isApproved to false or deleting them entirely, depending on business logic). \r  To **approve** a leave request, use the dedicated approval endpoint.\r \r  - Requires one of the roles: **ADMIN** or **LEAVES_MANAGER**.\r  - Only leave requests with status 'PENDING' should be rejected.\r  ",
+        "parameters": [
+          {
+            "name": "leaveId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "uuid",
+            "example": "be21f6e6-89c6-4e0f-b24f-3b1749ae3e7d"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave request rejected successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Leave request rejected successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Leave request not found"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Leave"],
+        "summary": "Approve a leave request (Leave Manager only)",
+        "description": "\r  Allows a **Leave Manager** to **approve** an existing leave request.\r \r  ⚠️ This endpoint **only approves** leave requests (sets isApproved to true). \r  To **reject** a leave request, use a dedicated endpoint for rejecting leaves.\r \r  - Requires one of the roles: **ADMIN** or **LEAVES_MANAGER**.\r  - Only leave requests with status 'PENDING' can be approved.\r  ",
+        "parameters": [
+          {
+            "name": "leaveId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "uuid",
+            "example": "be21f6e6-89c6-4e0f-b24f-3b1749ae3e7d"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave approved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "startDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "endDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "isApproved": {
+                      "type": "boolean"
+                    },
+                    "metadata": {
+                      "type": ["object", "null"],
+                      "nullable": true
+                    },
+                    "employee": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "firstName": {
+                          "type": "string"
+                        },
+                        "lastName": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "startDate",
+                    "endDate",
+                    "isApproved",
+                    "employee",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["isApproved"],
+                "properties": {
+                  "isApproved": {
+                    "type": "boolean",
+                    "example": true,
+                    "description": "Must be true to approve the leave."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/leave/pdf/{leaveId}": {
+      "get": {
+        "tags": ["Leave", "Reports"],
+        "summary": "Download leave request PDF",
+        "description": "Generates and streams a PDF version of a leave request. Requires admin or manager role.",
+        "produces": [
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document;"
+        ],
+        "parameters": [
+          {
+            "name": "leaveId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the leave request",
+            "format": "uuid",
+            "example": "f9a7b13c-22d4-4abc-afdd-442233556677"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave request PDF generated and streamed",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "Suggested filename",
+                "schema": {
+                  "type": "string",
+                  "example": "leave_request_f9a7b13c.pdf"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/leave/admin/{leaveId}": {
+      "patch": {
+        "tags": ["Leave"],
+        "summary": "Update leave status (admin)",
+        "description": "Allows an admin to update a leave request status and date range.",
+        "parameters": [
+          {
+            "name": "leaveId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the leave request to update",
+            "format": "uuid",
+            "example": "f9a7b13c-22d4-4abc-afdd-442233556677"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave request updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "startDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "endDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "isApproved": {
+                      "type": "boolean"
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "employee": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "firstName": {
+                          "type": "string"
+                        },
+                        "lastName": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin role required"
+          },
+          "404": {
+            "description": "Leave request not found"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "newStatus": {
+                    "type": "string",
+                    "enum": ["APPROVED", "PENDING", "DISAPPROVED"],
+                    "example": "APPROVED"
+                  },
+                  "startDate": {
+                    "type": "string",
+                    "format": "date",
+                    "example": "2025-08-01"
+                  },
+                  "endDate": {
+                    "type": "string",
+                    "format": "date",
+                    "example": "2025-08-05"
+                  }
+                },
+                "required": ["newStatus", "startDate", "endDate"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/statistics/summary": {
       "get": {
         "tags": ["Statistics"],
         "summary": "Get summary statistics",
@@ -3535,7 +4815,7 @@
         }
       }
     },
-    "/attendance-chart-data": {
+    "/statistics/attendance-chart-data": {
       "get": {
         "tags": ["Statistics"],
         "summary": "Get attendance chart data",
@@ -3570,7 +4850,7 @@
         }
       }
     },
-    "/me": {
+    "/user/me": {
       "get": {
         "tags": ["User"],
         "summary": "Get current user",
@@ -3622,7 +4902,121 @@
         }
       }
     },
-    "/me/update": {
+    "/user": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Get users by role",
+        "description": "Returns a list of users filtered by role.",
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "description": "Name of the role to filter users by",
+            "example": "EMPLOYEE"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of users with the specified role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "users": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "b7a2dc7d-13ae-42a6-9c45-80a2a3a9c5bb"
+                          },
+                          "email": {
+                            "type": "string",
+                            "example": "jan.kowalski@example.com"
+                          },
+                          "username": {
+                            "type": "string",
+                            "example": "jan.kowalski"
+                          },
+                          "role": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "example": "a2d0e1b5-142e-4c79-8d94-01ecafadf5ea"
+                              },
+                              "name": {
+                                "type": "string",
+                                "example": "EMPLOYEE"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "example": "2024-01-01T08:00:00.000Z"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "example": "2024-06-01T08:00:00.000Z"
+                              }
+                            }
+                          },
+                          "department": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "example": "d1e2f3a4-b5c6-7d8e-9f01-23456789abcd"
+                              },
+                              "name": {
+                                "type": "string",
+                                "example": "IT Department"
+                              }
+                            }
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "example": "2024-03-10T09:30:00.000Z"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "example": "2024-06-15T14:45:00.000Z"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid role parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "Role is required"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/me/update": {
       "put": {
         "tags": ["User"],
         "summary": "Update current user",
@@ -3690,7 +5084,166 @@
         }
       }
     },
-    "/{year}/{month}": {
+    "/workday-adjustment": {
+      "get": {
+        "tags": ["Workday adjustment"],
+        "summary": "Get all workday adjustments",
+        "description": "Returns a paginated list of all workday adjustments.",
+        "responses": {
+          "200": {
+            "description": "List of workday adjustments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "adjustments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "time": {
+                            "type": "string",
+                            "example": "08:00"
+                          },
+                          "type": {
+                            "type": "string",
+                            "example": "EARLY"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "metadata": {
+                            "type": "object",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "example": 2
+                    },
+                    "offset": {
+                      "type": "number",
+                      "example": 0
+                    },
+                    "limit": {
+                      "type": "number",
+                      "example": 100
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Workday adjustment"],
+        "summary": "Create a new workday adjustment",
+        "description": "Adds a new adjustment to the employee workday calendar.",
+        "responses": {
+          "201": {
+            "description": "Adjustment created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "time": {
+                      "type": "string",
+                      "example": "07:45"
+                    },
+                    "type": {
+                      "type": "string",
+                      "example": "EARLY"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["date", "time", "type"],
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "example": "2025-05-15"
+                  },
+                  "time": {
+                    "type": "string",
+                    "example": "07:45"
+                  },
+                  "type": {
+                    "type": "string",
+                    "example": "EARLY"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "Zmiana godzin pracy"
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workday-adjustment/{year}/{month}": {
       "get": {
         "tags": ["Workday adjustment"],
         "summary": "Get workday adjustments by year and month",
@@ -3760,7 +5313,7 @@
         }
       }
     },
-    "/{adjustmentId}": {
+    "/workday-adjustment/{adjustmentId}": {
       "get": {
         "tags": ["Workday adjustment"],
         "summary": "Get workday adjustment by ID",
@@ -3817,6 +5370,44 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/workday-adjustment/{id}": {
+      "delete": {
+        "tags": ["Workday adjustment"],
+        "summary": "Delete workday adjustment",
+        "description": "Removes a specific workday adjustment by ID.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "uuid",
+            "example": "d7dcb4f2-324e-4970-baaa-dde0a5a9f0f2"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Adjustment deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Adjustment deleted successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
           }
         }
       }

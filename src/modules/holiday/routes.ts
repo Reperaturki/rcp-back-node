@@ -13,6 +13,7 @@ router.get(
   #swagger.tags = ['Holiday']
   #swagger.summary = 'Get holidays for a given year'
   #swagger.description = 'Returns a list of holidays defined for a specific year.'
+  #swagger.path = '/holiday/{year}'
   #swagger.parameters['year'] = {
     in: 'path',
     required: true,
@@ -51,6 +52,7 @@ router.post(
   #swagger.tags = ['Holiday']
   #swagger.summary = 'Add a new holiday'
   #swagger.description = 'Adds a new holiday to the calendar. Used to define non-working days.'
+  #swagger.path = '/holiday/add'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -95,6 +97,7 @@ router.delete(
   #swagger.tags = ['Holiday']
   #swagger.summary = 'Delete a holiday'
   #swagger.description = 'Deletes a specific holiday by its ID.'
+  #swagger.path = '/holiday/{id}'
   #swagger.parameters['id'] = {
     in: 'path',
     required: true,
