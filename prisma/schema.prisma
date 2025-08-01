@@ -143,6 +143,8 @@ model Leave {
   startDate       DateTime
   endDate   DateTime
   isApproved Boolean @default(false)
+  type       String? @default("Urlop wypoczynkowy")//VACATION, BEREAVEMENT_LEAVE, PARENTAL_LEAVE
+  reason     String?
   metadata   Json?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt

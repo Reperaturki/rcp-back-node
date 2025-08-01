@@ -19,7 +19,9 @@ export class LeaveController {
       const result = await LeaveService.requestForLeave(
         validatedData.employeeId,
         validatedData.startDate,
-        validatedData.endDate
+        validatedData.endDate,
+        validatedData.newType,
+        validatedData.reason
       );
       res.status(201).json(result);
       return;
@@ -36,7 +38,8 @@ export class LeaveController {
       const result = await LeaveService.addLeave(
         validatedData.employeeId,
         validatedData.startDate,
-        validatedData.endDate
+        validatedData.endDate,
+        validatedData.newType
       );
       res.status(201).json(result);
       return;
@@ -111,6 +114,7 @@ export class LeaveController {
         validatedData.leaveId,
         validatedData.startDate,
         validatedData.endDate,
+        validatedData.newType,
         validatedData.newStatus
       );
       res.status(200).json(result);

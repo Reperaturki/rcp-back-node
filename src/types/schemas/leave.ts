@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { LeaveTypes } from '../../constants/leaveTypes';
+import { LeaveStatus } from '../../constants/leaveStatus';
 
 export const RequestForLeaveSchema = z
   .object({
@@ -21,6 +23,8 @@ export const RequestForLeaveSchema = z
         new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
         'Invalid end date format, expected: YYYY-MM-DD'
       ),
+    newType: z.nativeEnum(LeaveTypes),
+    reason: z.string({ message: 'Reason must be string' }),
   })
   .refine(
     (data) => {
@@ -32,7 +36,16 @@ export const RequestForLeaveSchema = z
       message: 'Start date must be before end date',
       path: ['startDate'],
     }
-  );
+  )
+  .superRefine((data, ctx) => {
+    if (data.newType === LeaveTypes.BEREAVEMENT && !data.reason) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Reason is required when type is Urlop okolicznościowy',
+        path: ['reason'],
+      });
+    }
+  });
 
 export type RequestForLeaveRequest = z.infer<typeof RequestForLeaveSchema>;
 
@@ -57,6 +70,7 @@ export const AddLeaveSchema = z
         new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
         'Invalid end date format, expected: YYYY-MM-DD'
       ),
+    newType: z.nativeEnum(LeaveTypes),
   })
   .refine(
     (data) => {
@@ -101,10 +115,7 @@ export const UpdateLeaveAdminSchema = z
     leaveId: z
       .string({ message: 'Leave id must be string' })
       .uuid('Leave id must be UUID'),
-    newStatus: z.enum(['APPROVED', 'PENDING', 'DISAPPROVED'], {
-      required_error: 'Status is required',
-      invalid_type_error: 'Invalid status type',
-    }),
+    newStatus: z.nativeEnum(LeaveStatus),
     startDate: z
       .string({ message: 'Date must be string' })
       .min(10, 'Start date it too short')
@@ -121,12 +132,13 @@ export const UpdateLeaveAdminSchema = z
         new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
         'Invalid end date format, expected: YYYY-MM-DD'
       ),
+    newType: z.nativeEnum(LeaveTypes),
   })
   .refine(
     (data) => {
       const start = new Date(data.startDate);
       const end = new Date(data.endDate);
-      return start < end;
+      return start <= end;
     },
     {
       message: 'Start date must be before end date',

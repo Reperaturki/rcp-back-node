@@ -20,12 +20,16 @@ import Docxtemplater from 'docxtemplater';
 import { TimeUtilities } from '../../../utils/timeUtils';
 import { Readable, PassThrough } from 'stream';
 import * as ExcelJS from 'exceljs';
+import { LeaveStatus } from '../../../constants/leaveStatus';
+import { LeaveTypes, LeaveTypesLabels } from '../../../constants/leaveTypes';
 
 export class LeaveService {
   static async requestForLeave(
     employeeId: string,
     startDate: string,
-    endDate: string
+    endDate: string,
+    type: string,
+    reason: string
   ): Promise<RequestForLeaveResponse> {
     const startDateFormatted = new Date(startDate);
     const endDateFormatted = new Date(endDate);
@@ -98,6 +102,8 @@ export class LeaveService {
         employeeId,
         startDate: startDateFormatted,
         endDate: endDateFormatted,
+        type,
+        reason,
       },
       select: {
         id: true,
@@ -114,6 +120,8 @@ export class LeaveService {
         },
         createdAt: true,
         updatedAt: true,
+        type: true,
+        reason: true,
       },
     });
 
@@ -138,7 +146,8 @@ export class LeaveService {
   static async addLeave(
     employeeId: string,
     startDate: string,
-    endDate: string
+    endDate: string,
+    type: string
   ): Promise<AddLeaveResponse> {
     const startDateFormatted = new Date(startDate);
     const endDateFormatted = new Date(endDate);
@@ -212,6 +221,7 @@ export class LeaveService {
         startDate: startDateFormatted,
         endDate: endDateFormatted,
         isApproved: true,
+        type,
       },
       select: {
         id: true,
@@ -228,21 +238,26 @@ export class LeaveService {
         },
         createdAt: true,
         updatedAt: true,
+        type: true,
       },
     });
   }
 
   static async getAllLeaves(): Promise<GetAllLeavesResponse> {
-    const where: Prisma.LeaveWhereInput = {};
-
     const leaves = await prisma.leave.findMany({
-      where,
+      where: {
+        createdAt: {
+          gte: new Date(new Date().getFullYear(), 0, 1),
+          lt: new Date(new Date().getFullYear() + 1, 0, 1),
+        },
+      },
       select: {
         id: true,
         startDate: true,
         endDate: true,
         isApproved: true,
         metadata: true,
+        type: true,
         employee: {
           select: {
             id: true,
@@ -300,6 +315,12 @@ export class LeaveService {
       endDate: new Date(existingLeave.endDate).toISOString().slice(0, 10),
       workdaysAmount: workingDays,
       daysAmount: totalDays,
+      leaveType:
+        LeaveTypesLabels[existingLeave.type as LeaveTypes] ?? 'Nieznany typ urlopu',
+      leaveReason:
+        existingLeave.reason === LeaveTypes.BEREAVEMENT
+          ? existingLeave.reason
+          : 'Nie dotyczy',
     });
 
     // Generujemy plik jako buffer
@@ -318,19 +339,19 @@ export class LeaveService {
     year: number,
     month: number
   ): Promise<DownloadMonthlyReportOptimaResponse> {
+    const startOfMonthFormatted = new Date(year, month - 1, 1, 0, 0, 0, 0);
     const endOfMonthFormatted = new Date(year, month, 0, 23, 59, 59, 999);
-    const startOfMonthFormatted = new Date(year, month - 1, 0, 23, 59, 59, 999);
 
     const headers = [
-      "'Kod",
-      "'Nazwisko",
-      "'Imie",
-      "'Nazwa_do_importu",
-      "'Data_od",
-      "'Data_do",
-      "'Przyczyna",
-      "'Nieobecnosc_na_czesc_dnia",
-      "'Urlop_na_zadanie",
+      'Kod',
+      'Nazwisko',
+      'Imie',
+      'Nazwa_do_importu',
+      'Data_od',
+      'Data_do',
+      'Przyczyna',
+      'Nieobecnosc_na_czesc_dnia',
+      'Urlop_na_zadanie',
     ];
     const leaveType = 'Urlop wypoczynkowy';
     const reason = 'Nie dotyczy';
@@ -358,7 +379,10 @@ export class LeaveService {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Nieobecnosci');
 
-    sheet.addRow(headers);
+    const headerRow = sheet.addRow(headers);
+    headerRow.eachCell((cell) => {
+      cell.numFmt = '@';
+    });
 
     existingLeaves.forEach((leave) => {
       const acronym = `${leave.employee.lastName} ${leave.employee.firstName}`
@@ -367,15 +391,21 @@ export class LeaveService {
 
       const startDateFormatted = TimeUtilities.formatDateYYYYMMDD(leave.startDate);
       const endDateFormatted = TimeUtilities.formatDateYYYYMMDD(leave.endDate);
-      sheet.addRow([
-        `'${acronym}`,
-        `'${leave.employee.lastName.toUpperCase()}`,
-        `'${leave.employee.firstName.toUpperCase()}`,
-        `'${leaveType}`,
-        `'${startDateFormatted}`,
-        `'${endDateFormatted}`,
-        `'${reason}`,
+      const row = sheet.addRow([
+        acronym,
+        leave.employee.lastName.toUpperCase(),
+        leave.employee.firstName.toUpperCase(),
+        leaveType,
+        startDateFormatted,
+        endDateFormatted,
+        reason,
+        '',
+        '',
       ]);
+
+      row.eachCell((cell) => {
+        cell.numFmt = '@';
+      });
     });
 
     const buffer = await workbook.xlsx.writeBuffer();
@@ -397,6 +427,7 @@ export class LeaveService {
         endDate: true,
         isApproved: true,
         metadata: true,
+        type: true,
         employee: {
           select: {
             id: true,
@@ -490,6 +521,7 @@ export class LeaveService {
         endDate: true,
         isApproved: true,
         metadata: true,
+        type: true,
         employee: {
           select: {
             id: true,
@@ -507,14 +539,15 @@ export class LeaveService {
     leaveId: string,
     startDate: string,
     endDate: string,
-    newStatus: 'APPROVED' | 'PENDING' | 'DISAPPROVED'
+    type: string,
+    newStatus: LeaveStatus
   ): Promise<UpdateLeaveAdminResponse> {
     const startDateFormatted = new Date(startDate);
     const endDateFormatted = new Date(endDate);
     endDateFormatted.setHours(23, 59, 59, 999);
 
     // 🛑 Walidacja statusu
-    if (!['APPROVED', 'PENDING', 'DISAPPROVED'].includes(newStatus)) {
+    if (!Object.values(LeaveStatus).includes(newStatus)) {
       throw new AppError(
         ErrorNames.BAD_REQUEST,
         409,
@@ -532,7 +565,7 @@ export class LeaveService {
     }
 
     // ✅ Jeśli NIE jest DISAPPROVED, sprawdzamy kolizje i etat
-    if (newStatus !== 'DISAPPROVED') {
+    if (newStatus !== LeaveStatus.DISAPPROVED) {
       const [existingLeaveResult, employmentRecordResult] = await Promise.allSettled(
         [
           prisma.leave.findFirst({
@@ -599,28 +632,31 @@ export class LeaveService {
     let data: Prisma.LeaveUpdateInput;
 
     switch (newStatus) {
-      case 'APPROVED':
+      case LeaveStatus.APPROVED:
         data = {
           rejectedAt: null,
           isApproved: true,
           startDate: startDateFormatted,
           endDate: endDateFormatted,
+          type,
         };
         break;
-      case 'PENDING':
+      case LeaveStatus.PENDING:
         data = {
           rejectedAt: null,
           isApproved: false,
           startDate: startDateFormatted,
           endDate: endDateFormatted,
+          type,
         };
         break;
-      case 'DISAPPROVED':
+      case LeaveStatus.DISAPPROVED:
         data = {
           rejectedAt: new Date(),
           isApproved: false,
           startDate: startDateFormatted,
           endDate: endDateFormatted,
+          type,
         };
         break;
     }
@@ -642,6 +678,7 @@ export class LeaveService {
             lastName: true,
           },
         },
+        type: true,
         createdAt: true,
         updatedAt: true,
       },
