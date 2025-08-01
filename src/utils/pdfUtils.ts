@@ -11,20 +11,29 @@ export type SummaryData = {
 };
 
 export class PDFSectionBuilder {
-  private doc: PDFDocument;
+  public doc: PDFDocument;
   private date: Date;
   private year: string;
   private month: string;
 
-  constructor(doc: PDFDocument, date: Date) {
-    this.doc = doc;
+  constructor(date: Date, doc?: PDFDocument) {
+    this.doc =
+      doc ??
+      new PDFDocument({
+        margins: {
+          top: 12,
+          bottom: 0,
+          left: 30,
+          right: 30,
+        },
+      });
+
     this.date = date;
     this.year = date.toLocaleDateString('default', {
       year: 'numeric',
     });
     this.month = date.toLocaleDateString('pl-PL', { month: 'long' });
     this.month = this.month.charAt(0).toUpperCase() + this.month.slice(1);
-    console.log(this.month);
   }
 
   setFont(fontName: string, fontPath: string) {
@@ -167,7 +176,7 @@ export class PDFSectionBuilder {
         prepareHeader: () => this.doc.font('OpenSans').fontSize(10),
         prepareRow: () => this.doc.font('OpenSans').fontSize(9),
         columnsSize: [80, 80, 80, 100, 100, 100],
-        padding: [5, 5, 5, 5],
+        padding: [3, 3, 3, 3],
         columnSpacing: 5,
         divider: {
           header: { disabled: false, width: 1, opacity: 1 },
@@ -222,7 +231,7 @@ export class PDFSectionBuilder {
         prepareHeader: () => this.doc.font('OpenSans').fontSize(10),
         prepareRow: () => this.doc.font('OpenSans').fontSize(9),
         columnsSize: [180, 180, 180],
-        padding: [5, 5, 5, 5],
+        padding: [3, 3, 3, 3],
         columnSpacing: 5,
         divider: {
           header: { disabled: false, width: 1, opacity: 1 },

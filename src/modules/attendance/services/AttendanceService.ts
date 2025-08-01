@@ -1491,19 +1491,7 @@ export class AttendanceService {
       throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee not found.');
     }
 
-    const doc = new PDFDocument({
-      margins: {
-        top: 6,
-        bottom: 0,
-        left: 30,
-        right: 30,
-      },
-    });
-
-    const stream = new PassThrough();
-    doc.pipe(stream);
-
-    const builder = new PDFSectionBuilder(doc, formattedDate);
+    const builder = new PDFSectionBuilder(formattedDate);
     builder.setFont(
       'OpenSans',
       path.join(__dirname, '../../../assets/fonts/Roboto-Regular.ttf')
@@ -1515,7 +1503,9 @@ export class AttendanceService {
       report.reportData
     );
 
-    doc.end();
+    const stream = new PassThrough();
+    builder.doc.pipe(stream);
+    builder.doc.end();
 
     return {
       fileName: `monthly_report_${employeeId}_${year}_${month}.pdf`,
@@ -1539,20 +1529,7 @@ export class AttendanceService {
       throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'No active employees.');
     }
 
-    const doc = new PDFDocument({
-      margins: {
-        top: 6,
-        bottom: 0,
-        left: 30,
-        right: 30,
-      },
-    });
-
-    const stream = new PassThrough();
-
-    doc.pipe(stream);
-
-    const builder = new PDFSectionBuilder(doc, formattedDate);
+    const builder = new PDFSectionBuilder(formattedDate);
     builder.setFont(
       'OpenSans',
       path.join(__dirname, '../../../assets/fonts/Roboto-Regular.ttf')
@@ -1572,11 +1549,13 @@ export class AttendanceService {
           `Błąd generowanie raportu dla pracownika. Powód: ${e.message}`
         );
       } finally {
-        doc.addPage();
+        builder.doc.addPage();
       }
     }
 
-    doc.end();
+    const stream = new PassThrough();
+    builder.doc.pipe(stream);
+    builder.doc.end();
 
     return {
       fileName: `monthly_report_EVERYONE_${year}_${month}.pdf`,
@@ -1600,18 +1579,7 @@ export class AttendanceService {
       throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee not found.');
     }
 
-    const doc = new PDFDocument({
-      margins: {
-        top: 6,
-        bottom: 0,
-        left: 30,
-        right: 30,
-      },
-    });
-    const stream = new PassThrough();
-    doc.pipe(stream);
-
-    const builder = new PDFSectionBuilder(doc, formattedDate);
+    const builder = new PDFSectionBuilder(formattedDate);
     builder.setFont(
       'OpenSans',
       path.join(__dirname, '../../../assets/fonts/Roboto-Regular.ttf')
@@ -1622,7 +1590,9 @@ export class AttendanceService {
       report.reportData
     );
 
-    doc.end();
+    const stream = new PassThrough();
+    builder.doc.pipe(stream);
+    builder.doc.end();
 
     return {
       fileName: `monthly_report_${employeeId}_${year}_${month}.pdf`,
@@ -1647,19 +1617,7 @@ export class AttendanceService {
       throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'No active employees.');
     }
 
-    const doc = new PDFDocument({
-      margins: {
-        top: 6,
-        bottom: 0,
-        left: 30,
-        right: 30,
-      },
-    });
-
-    const stream = new PassThrough();
-    doc.pipe(stream);
-
-    const builder = new PDFSectionBuilder(doc, formattedDate);
+    const builder = new PDFSectionBuilder(formattedDate);
     builder.setFont(
       'OpenSans',
       path.join(__dirname, '../../../assets/fonts/Roboto-Regular.ttf')
@@ -1678,11 +1636,13 @@ export class AttendanceService {
           `Błąd generowanie listy dla pracownika. Powód: ${e.message}`
         );
       } finally {
-        doc.addPage();
+        builder.doc.addPage();
       }
     }
 
-    doc.end();
+    const stream = new PassThrough();
+    builder.doc.pipe(stream);
+    builder.doc.end();
 
     return {
       fileName: `attendance_list_EVERYONE_${year}_${month}.pdf`,
