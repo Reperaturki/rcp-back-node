@@ -20,7 +20,7 @@ import Docxtemplater from 'docxtemplater';
 import { TimeUtilities } from '../../../utils/timeUtils';
 import { Readable, PassThrough } from 'stream';
 import * as ExcelJS from 'exceljs';
-import { LeaveStatus } from '../../../constants/leaveStatus';
+import { LeaveStatuses } from '../../../constants/leaveStatus';
 import { LeaveTypes, LeaveTypesLabels } from '../../../constants/leaveTypes';
 
 export class LeaveService {
@@ -28,8 +28,8 @@ export class LeaveService {
     employeeId: string,
     startDate: string,
     endDate: string,
-    type: string,
-    reason: string
+    type: LeaveTypes,
+    reason?: string
   ): Promise<RequestForLeaveResponse> {
     const startDateFormatted = new Date(startDate);
     const endDateFormatted = new Date(endDate);
@@ -103,7 +103,7 @@ export class LeaveService {
         startDate: startDateFormatted,
         endDate: endDateFormatted,
         type,
-        reason,
+        reason: type === LeaveTypes.BEREAVEMENT ? reason ?? null : null,
       },
       select: {
         id: true,
@@ -147,7 +147,8 @@ export class LeaveService {
     employeeId: string,
     startDate: string,
     endDate: string,
-    type: string
+    type: LeaveTypes,
+    reason?: string
   ): Promise<AddLeaveResponse> {
     const startDateFormatted = new Date(startDate);
     const endDateFormatted = new Date(endDate);
@@ -222,6 +223,7 @@ export class LeaveService {
         endDate: endDateFormatted,
         isApproved: true,
         type,
+        reason: type === LeaveTypes.BEREAVEMENT ? reason ?? null : null,
       },
       select: {
         id: true,
@@ -239,6 +241,7 @@ export class LeaveService {
         createdAt: true,
         updatedAt: true,
         type: true,
+        reason: true,
       },
     });
   }
@@ -428,6 +431,7 @@ export class LeaveService {
         isApproved: true,
         metadata: true,
         type: true,
+        reason: true,
         employee: {
           select: {
             id: true,
@@ -539,15 +543,16 @@ export class LeaveService {
     leaveId: string,
     startDate: string,
     endDate: string,
-    type: string,
-    newStatus: LeaveStatus
+    type: LeaveTypes,
+    newStatus: LeaveStatuses,
+    reason?: string
   ): Promise<UpdateLeaveAdminResponse> {
     const startDateFormatted = new Date(startDate);
     const endDateFormatted = new Date(endDate);
     endDateFormatted.setHours(23, 59, 59, 999);
 
     // 🛑 Walidacja statusu
-    if (!Object.values(LeaveStatus).includes(newStatus)) {
+    if (!Object.values(LeaveStatuses).includes(newStatus)) {
       throw new AppError(
         ErrorNames.BAD_REQUEST,
         409,
@@ -565,7 +570,7 @@ export class LeaveService {
     }
 
     // ✅ Jeśli NIE jest DISAPPROVED, sprawdzamy kolizje i etat
-    if (newStatus !== LeaveStatus.DISAPPROVED) {
+    if (newStatus !== LeaveStatuses.DISAPPROVED) {
       const [existingLeaveResult, employmentRecordResult] = await Promise.allSettled(
         [
           prisma.leave.findFirst({
@@ -632,31 +637,34 @@ export class LeaveService {
     let data: Prisma.LeaveUpdateInput;
 
     switch (newStatus) {
-      case LeaveStatus.APPROVED:
+      case LeaveStatuses.APPROVED:
         data = {
           rejectedAt: null,
           isApproved: true,
           startDate: startDateFormatted,
           endDate: endDateFormatted,
           type,
+          reason: type === LeaveTypes.BEREAVEMENT ? reason ?? null : null,
         };
         break;
-      case LeaveStatus.PENDING:
+      case LeaveStatuses.PENDING:
         data = {
           rejectedAt: null,
           isApproved: false,
           startDate: startDateFormatted,
           endDate: endDateFormatted,
           type,
+          reason: type === LeaveTypes.BEREAVEMENT ? reason ?? null : null,
         };
         break;
-      case LeaveStatus.DISAPPROVED:
+      case LeaveStatuses.DISAPPROVED:
         data = {
           rejectedAt: new Date(),
           isApproved: false,
           startDate: startDateFormatted,
           endDate: endDateFormatted,
           type,
+          reason: type === LeaveTypes.BEREAVEMENT ? reason ?? null : null,
         };
         break;
     }
@@ -679,6 +687,7 @@ export class LeaveService {
           },
         },
         type: true,
+        reason: true,
         createdAt: true,
         updatedAt: true,
       },

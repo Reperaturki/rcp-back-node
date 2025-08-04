@@ -20,7 +20,7 @@ export class LeaveController {
         validatedData.employeeId,
         validatedData.startDate,
         validatedData.endDate,
-        validatedData.newType,
+        validatedData.type,
         validatedData.reason
       );
       res.status(201).json(result);
@@ -39,7 +39,8 @@ export class LeaveController {
         validatedData.employeeId,
         validatedData.startDate,
         validatedData.endDate,
-        validatedData.newType
+        validatedData.type,
+        validatedData.reason
       );
       res.status(201).json(result);
       return;
@@ -115,7 +116,8 @@ export class LeaveController {
         validatedData.startDate,
         validatedData.endDate,
         validatedData.newType,
-        validatedData.newStatus
+        validatedData.newStatus,
+        validatedData.newReason
       );
       res.status(200).json(result);
       return;

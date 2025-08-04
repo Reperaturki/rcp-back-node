@@ -25,6 +25,7 @@ export interface AddLeaveResponse {
   isApproved: boolean;
   metadata?: JsonValue;
   type: string | null;
+  reason: string | null;
   employee: {
     id: string;
     firstName: string;
@@ -41,6 +42,7 @@ export interface GetLeaveByIdResponse {
   isApproved: boolean;
   metadata?: JsonValue;
   type: string | null;
+  reason: string | null;
   employee: {
     id: string;
     firstName: string;
@@ -97,6 +99,7 @@ export interface UpdateLeaveAdminResponse {
   isApproved: boolean;
   metadata?: JsonValue;
   type: string | null;
+  reason: string | null;
   employee: {
     id: string;
     firstName: string;

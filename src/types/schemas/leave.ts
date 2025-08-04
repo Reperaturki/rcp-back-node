@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { LeaveTypes } from '../../constants/leaveTypes';
-import { LeaveStatus } from '../../constants/leaveStatus';
+import { LeaveStatuses } from '../../constants/leaveStatus';
 
 export const RequestForLeaveSchema = z
   .object({
@@ -23,8 +23,8 @@ export const RequestForLeaveSchema = z
         new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
         'Invalid end date format, expected: YYYY-MM-DD'
       ),
-    newType: z.nativeEnum(LeaveTypes),
-    reason: z.string({ message: 'Reason must be string' }),
+    type: z.nativeEnum(LeaveTypes),
+    reason: z.string({ message: 'Reason must be string' }).optional(),
   })
   .refine(
     (data) => {
@@ -38,10 +38,11 @@ export const RequestForLeaveSchema = z
     }
   )
   .superRefine((data, ctx) => {
-    if (data.newType === LeaveTypes.BEREAVEMENT && !data.reason) {
+    if (data.type === LeaveTypes.BEREAVEMENT && !data.reason) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Reason is required when type is Urlop okolicznościowy',
+        message:
+          'Musisz podać powód jeśli wybranem typem urlopu jest okolicznościowy.',
         path: ['reason'],
       });
     }
@@ -70,7 +71,8 @@ export const AddLeaveSchema = z
         new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
         'Invalid end date format, expected: YYYY-MM-DD'
       ),
-    newType: z.nativeEnum(LeaveTypes),
+    type: z.nativeEnum(LeaveTypes),
+    reason: z.string({ message: 'Reason must be string' }).optional(),
   })
   .refine(
     (data) => {
@@ -82,7 +84,16 @@ export const AddLeaveSchema = z
       message: 'Start date must be before end date',
       path: ['startDate'],
     }
-  );
+  )
+  .superRefine((data, ctx) => {
+    if (data.type === LeaveTypes.BEREAVEMENT && !data.reason) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Reason is required when type is Urlop okolicznościowy',
+        path: ['reason'],
+      });
+    }
+  });
 
 export type AddLeaveRequest = z.infer<typeof AddLeaveSchema>;
 
@@ -115,7 +126,6 @@ export const UpdateLeaveAdminSchema = z
     leaveId: z
       .string({ message: 'Leave id must be string' })
       .uuid('Leave id must be UUID'),
-    newStatus: z.nativeEnum(LeaveStatus),
     startDate: z
       .string({ message: 'Date must be string' })
       .min(10, 'Start date it too short')
@@ -133,6 +143,8 @@ export const UpdateLeaveAdminSchema = z
         'Invalid end date format, expected: YYYY-MM-DD'
       ),
     newType: z.nativeEnum(LeaveTypes),
+    newReason: z.string({ message: 'Reason must be string' }).optional(),
+    newStatus: z.nativeEnum(LeaveStatuses),
   })
   .refine(
     (data) => {
@@ -144,7 +156,16 @@ export const UpdateLeaveAdminSchema = z
       message: 'Start date must be before end date',
       path: ['startDate'],
     }
-  );
+  )
+  .superRefine((data, ctx) => {
+    if (data.newType === LeaveTypes.BEREAVEMENT && !data.newReason) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'New reason is required when type is Urlop okolicznościowy',
+        path: ['newReason'],
+      });
+    }
+  });
 
 export type UpdateLeaveAdminRequest = z.infer<typeof UpdateLeaveAdminSchema>;
 
