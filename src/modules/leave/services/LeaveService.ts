@@ -266,6 +266,12 @@ export class LeaveService {
             id: true,
             firstName: true,
             lastName: true,
+            department: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
           },
         },
         createdAt: true,
