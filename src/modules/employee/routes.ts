@@ -53,7 +53,7 @@ router.get(
     }
   }
 */
-  requireAuth(Roles.ADMIN),
+  requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
   EmployeeController.getAll
 );
 router.get(

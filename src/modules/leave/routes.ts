@@ -182,7 +182,7 @@ router.get(
   }
   #swagger.responses[401] = { description: 'Unauthorized: admin or leave manager required' }
   */
-  requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
+  requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER, Roles.LEAVES_VIEWER]),
   LeaveController.getAll
 );
 router.get(

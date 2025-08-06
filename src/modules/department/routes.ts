@@ -12,7 +12,7 @@ router.get(
   /* 
   #swagger.tags = ['Department']
   #swagger.summary = 'Get all departments'
-  #swagger.description = 'Returns a list of all departments with basic information and associated user (if any). Requires admin access.'
+  #swagger.description = 'Returns a list of all departments with basic information and associated user (if any).'
   #swagger.path = '/department'
   #swagger.responses[200] = {
     description: 'List of departments',
@@ -52,7 +52,7 @@ router.get(
     }
   }
   */
-  requireAuth(Roles.ADMIN),
+  requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER, Roles.LEAVES_VIEWER]),
   DepartmentController.GetAllDepartments
 );
 router.get(
