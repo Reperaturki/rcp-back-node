@@ -57,7 +57,7 @@ router.post(
   }
   #swagger.responses[401] = { description: 'Unauthorized: admin role required' }
   */
-  requireAuth(Roles.ADMIN),
+  requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
   LeaveController.addLeave
 );
 router.post(
