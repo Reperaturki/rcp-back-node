@@ -1284,13 +1284,13 @@ export class AttendanceService {
         adjustedEndTime = end;
       }
 
-      // Cut more than 2 hours overtime on weekdays - made for request in order to avoid unpleasant situations
-      // like worker doing e.g. 4 hours overtime each day and not showing up whole last week of the month
+      // Cut more than 4 hours overtime on weekdays - made for request in order to avoid unpleasant situations
+      // like worker doing e.g. 8 hours overtime each day and not showing up whole last week of the month
       if (isCurrentMonth && dayOfWeek !== 6 && dayType !== 'Leave') {
         let overtime = workedMinutes - requiredMinutes;
-        if (overtime > 120 && !noEmploymentType) {
-          overtime = 120;
-          workedMinutes = requiredMinutes + 120;
+        if (overtime > 240 && !noEmploymentType) {
+          overtime = 240;
+          workedMinutes = requiredMinutes + 240;
         }
       }
 
