@@ -362,8 +362,6 @@ export class LeaveService {
       'Nieobecnosc_na_czesc_dnia',
       'Urlop_na_zadanie',
     ];
-    const leaveType = 'Urlop wypoczynkowy';
-    const reason = 'Nie dotyczy';
 
     const existingLeaves = await prisma.leave.findMany({
       where: {
@@ -397,7 +395,8 @@ export class LeaveService {
       const acronym = `${leave.employee.lastName} ${leave.employee.firstName}`
         .toUpperCase()
         .slice(0, 21);
-
+      const leaveType = leave.type;
+      const reason = leave.reason ?? 'Nie dotyczy';
       const startDateFormatted = TimeUtilities.formatDateYYYYMMDD(leave.startDate);
       const endDateFormatted = TimeUtilities.formatDateYYYYMMDD(leave.endDate);
       const row = sheet.addRow([
