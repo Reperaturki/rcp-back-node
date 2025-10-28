@@ -327,7 +327,7 @@ export class LeaveService {
       leaveType:
         LeaveTypesLabels[existingLeave.type as LeaveTypes] ?? 'Nieznany typ urlopu',
       leaveReason:
-        existingLeave.reason === LeaveTypes.BEREAVEMENT
+        existingLeave.type === LeaveTypes.BEREAVEMENT
           ? existingLeave.reason
           : 'Nie dotyczy',
     });
