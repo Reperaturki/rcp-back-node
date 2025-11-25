@@ -161,7 +161,7 @@ router.delete(
   CardReaderController.deleteReader
 );
 
-router.put(
+router.patch(
   '/:readerId',
   /* 
   #swagger.tags = ['Card Reader'],
