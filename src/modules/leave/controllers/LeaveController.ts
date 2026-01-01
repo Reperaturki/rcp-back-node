@@ -9,6 +9,7 @@ import {
   UpdateLeaveAdminSchema,
   GenerateLeaveRequestSchema,
   GenerateMonthlyReportOptimaSchema,
+  GetAllLeavesSchema,
 } from '../../../types/schemas/leave';
 
 export class LeaveController {
@@ -52,7 +53,11 @@ export class LeaveController {
 
   static async getAll(req: Request, res: Response, next: NextFunction) {
     try {
-      const result = await LeaveService.getAllLeaves();
+      const validatedData = GetAllLeavesSchema.parse(req.query);
+      const result = await LeaveService.getAllLeaves(
+        validatedData.limit,
+        validatedData.offset
+      );
       res.status(200).json(result);
       return;
     } catch (error) {
