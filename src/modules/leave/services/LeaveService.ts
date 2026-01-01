@@ -251,14 +251,12 @@ export class LeaveService {
     });
   }
 
-  static async getAllLeaves(): Promise<GetAllLeavesResponse> {
-    const now = new Date();
-    const from = new Date(now.getFullYear() - 1, now.getMonth(), 1);
-
   static async getAllLeaves(
     limit: number | undefined,
     offset: number | undefined
   ): Promise<GetAllLeavesResponse> {
+    const now = new Date();
+    const from = new Date(now.getFullYear() - 1, now.getMonth(), 1);
     const leaves = await prisma.leave.findMany({
       where: {
         createdAt: {
