@@ -1,6 +1,6 @@
-import { EmailService } from '../../../modules/notification/services/EmailService';
-import { prisma } from '../../../config/database';
-import { AppError, ErrorNames } from '../../../errors/errorHandler';
+import { EmailService } from "../../../modules/notification/services/EmailService";
+import { prisma } from "../../../config/database";
+import { AppError, ErrorNames } from "../../../errors/errorHandler";
 import {
   RequestForLeaveResponse,
   DisapproveLeaveResponse,
@@ -11,17 +11,17 @@ import {
   UpdateLeaveAdminResponse,
   DownloadLeaveRequestResponse,
   DownloadMonthlyReportOptimaResponse,
-} from '../../../types/models/leave';
-import { Prisma } from '@prisma/client';
-import path from 'path';
-import fs from 'fs';
-import PizZip from 'pizzip';
-import Docxtemplater from 'docxtemplater';
-import { TimeUtilities } from '../../../utils/timeUtils';
-import { Readable, PassThrough } from 'stream';
-import * as ExcelJS from 'exceljs';
-import { LeaveStatuses } from '../../../constants/leaveStatus';
-import { LeaveTypes, LeaveTypesLabels } from '../../../constants/leaveTypes';
+} from "../../../types/models/leave";
+import { Prisma } from "@prisma/client";
+import path from "path";
+import fs from "fs";
+import PizZip from "pizzip";
+import Docxtemplater from "docxtemplater";
+import { TimeUtilities } from "../../../utils/timeUtils";
+import { Readable, PassThrough } from "stream";
+import * as ExcelJS from "exceljs";
+import { LeaveStatuses } from "../../../constants/leaveStatus";
+import { LeaveTypes, LeaveTypesLabels } from "../../../constants/leaveTypes";
 
 export class LeaveService {
   static async requestForLeave(
@@ -61,7 +61,7 @@ export class LeaveService {
       }),
     ]);
 
-    if (result[0].status === 'rejected') {
+    if (result[0].status === "rejected") {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -71,7 +71,7 @@ export class LeaveService {
 
     const existingLeave = result[0].value;
 
-    if (result[1].status === 'rejected') {
+    if (result[1].status === "rejected") {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -85,7 +85,7 @@ export class LeaveService {
       throw new AppError(
         ErrorNames.CONFLICT,
         409,
-        'Leave already exists for this date.'
+        "Leave already exists for this date."
       );
     }
 
@@ -128,16 +128,21 @@ export class LeaveService {
     const leaveManagers = await prisma.user.findMany({
       where: {
         role: {
-          name: 'leavesManager',
+          name: "leavesManager",
         },
       },
     });
 
     leaveManagers.forEach((manager) => {
-      EmailService.sendEmail(manager.email, 'Nowy wniosek urlopowy', 'new-leave', {
-        employeeName: `${newLeave.employee.firstName} ${newLeave.employee.lastName}`,
-        managerName: `${manager.username}`,
-      });
+      EmailService.sendEmail(
+        manager.email,
+        "Nowy wniosek urlopowy",
+        "new-leave",
+        {
+          employeeName: `${newLeave.employee.firstName} ${newLeave.employee.lastName}`,
+          managerName: `${manager.username}`,
+        }
+      );
     });
 
     return newLeave;
@@ -180,7 +185,7 @@ export class LeaveService {
       }),
     ]);
 
-    if (result[0].status === 'rejected') {
+    if (result[0].status === "rejected") {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -190,7 +195,7 @@ export class LeaveService {
 
     const existingLeave = result[0].value;
 
-    if (result[1].status === 'rejected') {
+    if (result[1].status === "rejected") {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -204,7 +209,7 @@ export class LeaveService {
       throw new AppError(
         ErrorNames.CONFLICT,
         409,
-        'Leave already exists for this date.'
+        "Leave already exists for this date."
       );
     }
 
@@ -247,11 +252,14 @@ export class LeaveService {
   }
 
   static async getAllLeaves(): Promise<GetAllLeavesResponse> {
+    const now = new Date();
+    const from = new Date(now.getFullYear() - 1, now.getMonth(), 1);
+
     const leaves = await prisma.leave.findMany({
       where: {
         createdAt: {
-          gte: new Date(new Date().getFullYear(), 0, 1),
-          lt: new Date(new Date().getFullYear() + 1, 0, 1),
+          gte: from,
+          lt: now,
         },
       },
       select: {
@@ -279,7 +287,7 @@ export class LeaveService {
         rejectedAt: true,
       },
       orderBy: {
-        createdAt: 'desc',
+        createdAt: "desc",
       },
     });
 
@@ -299,19 +307,24 @@ export class LeaveService {
     });
 
     if (!existingLeave) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Leave not found.');
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        "Leave not found."
+      );
     }
 
-    const { totalDays, workingDays } = TimeUtilities.countWorkingDaysWithHolidays(
-      existingLeave.startDate,
-      existingLeave.endDate
-    );
+    const { totalDays, workingDays } =
+      TimeUtilities.countWorkingDaysWithHolidays(
+        existingLeave.startDate,
+        existingLeave.endDate
+      );
 
     const templatePath = path.resolve(
       __dirname,
-      '../../../templates/doc/leaveRequest.docx'
+      "../../../templates/doc/leaveRequest.docx"
     );
-    const templateContent = fs.readFileSync(templatePath, 'binary');
+    const templateContent = fs.readFileSync(templatePath, "binary");
 
     const zip = new PizZip(templateContent);
     const doc = new Docxtemplater(zip);
@@ -319,21 +332,22 @@ export class LeaveService {
     doc.render({
       lastName: existingLeave.employee.lastName,
       firstName: existingLeave.employee.firstName,
-      currentDate: new Date().toLocaleDateString('pl-PL').slice(0, 10),
+      currentDate: new Date().toLocaleDateString("pl-PL").slice(0, 10),
       startDate: new Date(existingLeave.startDate).toISOString().slice(0, 10),
       endDate: new Date(existingLeave.endDate).toISOString().slice(0, 10),
       workdaysAmount: workingDays,
       daysAmount: totalDays,
       leaveType:
-        LeaveTypesLabels[existingLeave.type as LeaveTypes] ?? 'Nieznany typ urlopu',
+        LeaveTypesLabels[existingLeave.type as LeaveTypes] ??
+        "Nieznany typ urlopu",
       leaveReason:
         existingLeave.type === LeaveTypes.BEREAVEMENT
           ? existingLeave.reason
-          : 'Nie dotyczy',
+          : "Nie dotyczy",
     });
 
     // Generujemy plik jako buffer
-    const buffer = doc.getZip().generate({ type: 'nodebuffer' });
+    const buffer = doc.getZip().generate({ type: "nodebuffer" });
 
     const stream = new PassThrough();
     stream.end(buffer);
@@ -352,15 +366,15 @@ export class LeaveService {
     const endOfMonthFormatted = new Date(year, month, 0, 23, 59, 59, 999);
 
     const headers = [
-      'Kod',
-      'Nazwisko',
-      'Imie',
-      'Nazwa_do_importu',
-      'Data_od',
-      'Data_do',
-      'Przyczyna',
-      'Nieobecnosc_na_czesc_dnia',
-      'Urlop_na_zadanie',
+      "Kod",
+      "Nazwisko",
+      "Imie",
+      "Nazwa_do_importu",
+      "Data_od",
+      "Data_do",
+      "Przyczyna",
+      "Nieobecnosc_na_czesc_dnia",
+      "Urlop_na_zadanie",
     ];
 
     const existingLeaves = await prisma.leave.findMany({
@@ -380,15 +394,19 @@ export class LeaveService {
     });
 
     if (!existingLeaves) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Leaves not found.');
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        "Leaves not found."
+      );
     }
 
     const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet('Nieobecnosci');
+    const sheet = workbook.addWorksheet("Nieobecnosci");
 
     const headerRow = sheet.addRow(headers);
     headerRow.eachCell((cell) => {
-      cell.numFmt = '@';
+      cell.numFmt = "@";
     });
 
     existingLeaves.forEach((leave) => {
@@ -396,8 +414,10 @@ export class LeaveService {
         .toUpperCase()
         .slice(0, 21);
       const leaveType = leave.type;
-      const reason = leave.reason ?? 'Nie dotyczy';
-      const startDateFormatted = TimeUtilities.formatDateYYYYMMDD(leave.startDate);
+      const reason = leave.reason ?? "Nie dotyczy";
+      const startDateFormatted = TimeUtilities.formatDateYYYYMMDD(
+        leave.startDate
+      );
       const endDateFormatted = TimeUtilities.formatDateYYYYMMDD(leave.endDate);
       const row = sheet.addRow([
         acronym,
@@ -407,12 +427,12 @@ export class LeaveService {
         startDateFormatted,
         endDateFormatted,
         reason,
-        '',
-        '',
+        "",
+        "",
       ]);
 
       row.eachCell((cell) => {
-        cell.numFmt = '@';
+        cell.numFmt = "@";
       });
     });
 
@@ -454,20 +474,26 @@ export class LeaveService {
       throw new AppError(
         ErrorNames.RESOURCE_NOT_FOUND,
         404,
-        'Leave of provided ID not found'
+        "Leave of provided ID not found"
       );
     }
 
     return leave;
   }
 
-  static async disapproveLeave(leaveId: string): Promise<DisapproveLeaveResponse> {
+  static async disapproveLeave(
+    leaveId: string
+  ): Promise<DisapproveLeaveResponse> {
     const leave = await prisma.leave.findUnique({
       where: { id: leaveId, rejectedAt: null, isApproved: false },
     });
 
     if (!leave) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Leave not found.');
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        "Leave not found."
+      );
     }
 
     await prisma.leave.update({
@@ -477,7 +503,7 @@ export class LeaveService {
       },
     });
 
-    return { message: 'Leave deleted successfully' };
+    return { message: "Leave deleted successfully" };
   }
 
   static async approveLeave(leaveId: string): Promise<ApproveLeaveResponse> {
@@ -486,14 +512,18 @@ export class LeaveService {
     });
 
     if (!leave) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Leave not found.');
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        "Leave not found."
+      );
     }
 
     if (leave.rejectedAt || leave.isApproved) {
       throw new AppError(
         ErrorNames.FORBIDDEN,
         403,
-        'You have no permissions to modify rejected and approved leave'
+        "You have no permissions to modify rejected and approved leave"
       );
     }
 
@@ -561,7 +591,7 @@ export class LeaveService {
       throw new AppError(
         ErrorNames.BAD_REQUEST,
         409,
-        'Unknown leave status provided.'
+        "Unknown leave status provided."
       );
     }
 
@@ -571,13 +601,17 @@ export class LeaveService {
     });
 
     if (!leave) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Leave not found.');
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        "Leave not found."
+      );
     }
 
     // ✅ Jeśli NIE jest DISAPPROVED, sprawdzamy kolizje i etat
     if (newStatus !== LeaveStatuses.DISAPPROVED) {
-      const [existingLeaveResult, employmentRecordResult] = await Promise.allSettled(
-        [
+      const [existingLeaveResult, employmentRecordResult] =
+        await Promise.allSettled([
           prisma.leave.findFirst({
             where: {
               employeeId: leave.employeeId,
@@ -602,10 +636,9 @@ export class LeaveService {
               },
             },
           }),
-        ]
-      );
+        ]);
 
-      if (existingLeaveResult.status === 'rejected') {
+      if (existingLeaveResult.status === "rejected") {
         throw new AppError(
           ErrorNames.DATABASE_ERROR,
           400,
@@ -613,7 +646,7 @@ export class LeaveService {
         );
       }
 
-      if (employmentRecordResult.status === 'rejected') {
+      if (employmentRecordResult.status === "rejected") {
         throw new AppError(
           ErrorNames.DATABASE_ERROR,
           400,
@@ -625,7 +658,7 @@ export class LeaveService {
         throw new AppError(
           ErrorNames.CONFLICT,
           409,
-          'Leave already exists for this date.'
+          "Leave already exists for this date."
         );
       }
 
@@ -699,9 +732,13 @@ export class LeaveService {
     });
   }
 
-  static async getLeavesForMonth(employeeId: string, year: number, month: number) {
+  static async getLeavesForMonth(
+    employeeId: string,
+    year: number,
+    month: number
+  ) {
     const startOfMonth = new Date(
-      `${year}-${month < 10 ? '0' + month : month}-01T00:00:00.000Z`
+      `${year}-${month < 10 ? "0" + month : month}-01T00:00:00.000Z`
     );
     const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
 
@@ -717,8 +754,8 @@ export class LeaveService {
   }
 
   static async getLeaveForDate(employeeId: string, date: string) {
-    const startOfDay = new Date(date + 'T00:00:00.000Z');
-    const endOfDay = new Date(date + 'T23:59:59.999Z');
+    const startOfDay = new Date(date + "T00:00:00.000Z");
+    const endOfDay = new Date(date + "T23:59:59.999Z");
 
     return await prisma.leave.findFirst({
       where: {

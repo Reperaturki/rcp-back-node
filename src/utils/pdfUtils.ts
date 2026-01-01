@@ -1,5 +1,5 @@
-import PDFDocument from 'pdfkit-table';
-import { GenerateMonthlyReportResponse } from '../types/models/attendance';
+import PDFDocument from "pdfkit-table";
+import { GenerateMonthlyReportResponse } from "../types/models/attendance";
 
 export type SummaryData = {
   totalWorked: string;
@@ -29,10 +29,10 @@ export class PDFSectionBuilder {
       });
 
     this.date = date;
-    this.year = date.toLocaleDateString('default', {
-      year: 'numeric',
+    this.year = date.toLocaleDateString("default", {
+      year: "numeric",
     });
-    this.month = date.toLocaleDateString('pl-PL', { month: 'long' });
+    this.month = date.toLocaleDateString("pl-PL", { month: "long" });
     this.month = this.month.charAt(0).toUpperCase() + this.month.slice(1);
   }
 
@@ -54,7 +54,10 @@ export class PDFSectionBuilder {
     this.doc.x = this.doc.page.margins.left;
   }
 
-  drawDivider(yOffset: number = 5, options?: { color?: string; width?: number }) {
+  drawDivider(
+    yOffset: number = 5,
+    options?: { color?: string; width?: number }
+  ) {
     const { left, right } = this.doc.page.margins;
     const xStart = left;
     const xEnd = this.doc.page.width - right;
@@ -63,7 +66,7 @@ export class PDFSectionBuilder {
     this.doc
       .moveTo(xStart, y)
       .lineTo(xEnd, y)
-      .strokeColor(options?.color || '#aaa')
+      .strokeColor(options?.color || "#aaa")
       .lineWidth(options?.width || 1)
       .stroke();
     this.doc.y += yOffset;
@@ -81,61 +84,64 @@ export class PDFSectionBuilder {
           this.doc.page.margins.top -
           this.doc.page.margins.bottom
       )
-      .fill('#FFFFFF');
+      .fill("#FFFFFF");
     this.doc.moveDown();
     this.doc
-      .fillColor('red')
+      .fillColor("red")
       .fontSize(14)
       .text(`Błąd generowania danych. Powód: ${error}`, {
-        align: 'center',
+        align: "center",
       });
   }
 
   addMonthlyReport(
     fullName: string,
     report: GenerateMonthlyReportResponse,
-    reportData: GenerateMonthlyReportResponse['reportData']
+    reportData: GenerateMonthlyReportResponse["reportData"]
   ) {
     const summaryData: SummaryData = {
-      totalWorked: `${String(report.totalWorkedHours).padStart(2, '0')}:${String(
-        report.totalWorkedMinutes
-      ).padStart(2, '0')}`,
-      required: `${String(report.requiredMonthlyHours).padStart(2, '0')}:${String(
-        report.requiredMonthlyMinutes
-      ).padStart(2, '0')}`,
-      deficit: `${String(report.missingNormHours).padStart(2, '0')}:${String(
+      totalWorked: `${String(report.totalWorkedHours).padStart(
+        2,
+        "0"
+      )}:${String(report.totalWorkedMinutes).padStart(2, "0")}`,
+      required: `${String(report.requiredMonthlyHours).padStart(
+        2,
+        "0"
+      )}:${String(report.requiredMonthlyMinutes).padStart(2, "0")}`,
+      deficit: `${String(report.missingNormHours).padStart(2, "0")}:${String(
         report.missingNormMinutes
-      ).padStart(2, '0')}`,
+      ).padStart(2, "0")}`,
       overtimeWeekdays: `${String(report.overtimeWeekdaysHours).padStart(
         2,
-        '0'
-      )}:${String(report.overtimeWeekdaysMinutes).padStart(2, '0')}`,
+        "0"
+      )}:${String(report.overtimeWeekdaysMinutes).padStart(2, "0")}`,
       overtimeSaturdays: `${String(report.overtimeSaturdaysHours).padStart(
         2,
-        '0'
-      )}:${String(report.overtimeSaturdaysMinutes).padStart(2, '0')}`,
-      overtimeTotal: `${String(report.finalOvertimeHours).padStart(2, '0')}:${String(
-        report.finalOvertimeMinutes
-      ).padStart(2, '0')}`,
+        "0"
+      )}:${String(report.overtimeSaturdaysMinutes).padStart(2, "0")}`,
+      overtimeTotal: `${String(report.finalOvertimeHours).padStart(
+        2,
+        "0"
+      )}:${String(report.finalOvertimeMinutes).padStart(2, "0")}`,
     };
 
     this.doc
       .fontSize(18)
-      .text(`${this.month} ${this.year}\n${fullName}`, { align: 'center' });
+      .text(`${this.month} ${this.year}\n${fullName}`, { align: "center" });
 
     this.drawDivider(5);
     this.drawJustifiedRow(
-      'Czas pracy:'.padEnd(15) + summaryData.totalWorked,
+      "Czas pracy:".padEnd(15) + summaryData.totalWorked,
       `Tydzień: ${summaryData.overtimeWeekdays}`,
       12
     );
     this.drawJustifiedRow(
-      'Norma:'.padEnd(15) + summaryData.required,
+      "Norma:".padEnd(15) + summaryData.required,
       `Soboty: ${summaryData.overtimeSaturdays}`,
       12
     );
     this.drawJustifiedRow(
-      'Różnica:'.padEnd(15) + summaryData.deficit,
+      "Różnica:".padEnd(15) + summaryData.deficit,
       `Łącznie: ${summaryData.overtimeTotal}`,
       12
     );
@@ -144,37 +150,37 @@ export class PDFSectionBuilder {
     this.doc.table(
       {
         headers: [
-          'Data',
-          'Start',
-          'Koniec',
-          'Wymagane',
-          'Przepracowane',
-          'Przerwy (min)',
+          "Data",
+          "Start",
+          "Koniec",
+          "Wymagane",
+          "Przepracowane",
+          "Przerwy (min)",
         ],
         rows: reportData.map((row) => [
           row.date,
           row.startTime,
           row.endTime,
-          row.requiredHours !== 0
-            ? String(row.requiredHours).padStart(2, '0') +
-              ':' +
-              String(row.requiredMinutes).padStart(2, '0')
-            : row.type === 'Leave'
-            ? 'UR'
-            : '-',
-          row.workedHours !== 0
-            ? String(row.workedHours).padStart(2, '0') +
-              ':' +
-              String(row.workedMinutes).padStart(2, '0')
-            : row.type === 'Leave'
-            ? 'UR'
-            : '-',
+          row.requiredHours !== 0 || row.requiredMinutes !== 0
+            ? String(row.requiredHours).padStart(2, "0") +
+              ":" +
+              String(row.requiredMinutes).padStart(2, "0")
+            : row.type === "Leave"
+            ? "UR"
+            : "-",
+          row.workedHours !== 0 || row.workedMinutes !== 0
+            ? String(row.workedHours).padStart(2, "0") +
+              ":" +
+              String(row.workedMinutes).padStart(2, "0")
+            : row.type === "Leave"
+            ? "UR"
+            : "-",
           row.shortBreakTime.toString(),
         ]),
       },
       {
-        prepareHeader: () => this.doc.font('OpenSans').fontSize(10),
-        prepareRow: () => this.doc.font('OpenSans').fontSize(9),
+        prepareHeader: () => this.doc.font("OpenSans").fontSize(10),
+        prepareRow: () => this.doc.font("OpenSans").fontSize(9),
         columnsSize: [80, 80, 80, 100, 100, 100],
         padding: [3, 3, 3, 3],
         columnSpacing: 5,
@@ -188,16 +194,16 @@ export class PDFSectionBuilder {
 
   addAttendanceList(
     fullName: string,
-    reportData: GenerateMonthlyReportResponse['reportData']
+    reportData: GenerateMonthlyReportResponse["reportData"]
   ) {
     this.doc.fontSize(18).text(`Lista obecności\n${this.month} ${this.year}`, {
-      align: 'center',
+      align: "center",
     });
     this.doc.moveDown();
 
     this.drawJustifiedRow(
       `Pracownik: ${fullName}`,
-      'Podpis: .......................',
+      "Podpis: .......................",
       12
     );
 
@@ -205,31 +211,31 @@ export class PDFSectionBuilder {
 
     this.doc.table(
       {
-        headers: ['Data', 'Dzień tygodnia', 'Czy obecny?'],
+        headers: ["Data", "Dzień tygodnia", "Czy obecny?"],
         rows: reportData.map((row) => {
-          const [day, month, year] = row.date.split('.');
-          const isoDate = `${year}-${month.padStart(2, '0')}-${day.padStart(
+          const [day, month, year] = row.date.split(".");
+          const isoDate = `${year}-${month.padStart(2, "0")}-${day.padStart(
             2,
-            '0'
+            "0"
           )}`;
-          const weekday = new Date(isoDate).toLocaleDateString('pl-PL', {
-            weekday: 'long',
+          const weekday = new Date(isoDate).toLocaleDateString("pl-PL", {
+            weekday: "long",
           });
 
           return [
             row.date,
             weekday,
-            row.startTime !== '-'
-              ? '| TAK |'
-              : row.type === 'Leave'
-              ? '| UR |'
-              : 'NIE',
+            row.startTime !== "-"
+              ? "| TAK |"
+              : row.type === "Leave"
+              ? "| UR |"
+              : "NIE",
           ];
         }),
       },
       {
-        prepareHeader: () => this.doc.font('OpenSans').fontSize(10),
-        prepareRow: () => this.doc.font('OpenSans').fontSize(9),
+        prepareHeader: () => this.doc.font("OpenSans").fontSize(10),
+        prepareRow: () => this.doc.font("OpenSans").fontSize(9),
         columnsSize: [180, 180, 180],
         padding: [3, 3, 3, 3],
         columnSpacing: 5,
