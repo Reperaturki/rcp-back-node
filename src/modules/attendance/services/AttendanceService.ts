@@ -836,7 +836,7 @@ export class AttendanceService {
     const result = await Promise.allSettled([
       HolidayService.getHolidaysForMonth(year, month),
       SpecialWorkdayAdjustmentService.getAdjustmentsForMonth(year, month),
-      LeaveService.getLeavesForMonth(employeeId, year, month),
+      LeaveService.getEmployeeLeavesForMonth(employeeId, year, month),
       prisma.employmentRecord.findFirst({
         where: {
           employeeId,
@@ -1002,7 +1002,7 @@ export class AttendanceService {
 
     const result = await Promise.allSettled([
       HolidayService.getHolidaysForMonth(year, month),
-      LeaveService.getLeavesForMonth(employeeId, year, month),
+      LeaveService.getEmployeeLeavesForMonth(employeeId, year, month),
       prisma.employmentRecord.findMany({
         where: {
           employeeId,

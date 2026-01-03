@@ -34,6 +34,12 @@ export class InviteService {
     const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7d
 
+    const link = `${process.env.FRONTEND_URL}/accept-invite?token=${token}`;
+
+    await EmailService.sendEmail(email, 'Zaproszenie do systemu RCP', 'invite', {
+      inviteLink: link,
+    });
+
     const invite = await prisma.invite.create({
       data: {
         email,
@@ -41,12 +47,6 @@ export class InviteService {
         expiresAt,
         roleId: selectedRole.id,
       },
-    });
-
-    const link = `${process.env.FRONTEND_URL}/accept-invite?token=${token}`;
-
-    await EmailService.sendEmail(email, 'Zaproszenie do systemu RCP', 'invite', {
-      inviteLink: link,
     });
 
     return { token };

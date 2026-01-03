@@ -1,5 +1,5 @@
-import { Request, Response, NextFunction } from 'express';
-import { LeaveService } from '../services/LeaveService';
+import { Request, Response, NextFunction } from "express";
+import { LeaveService } from "../services/LeaveService";
 import {
   RequestForLeaveSchema,
   DisapproveLeaveSchema,
@@ -10,10 +10,15 @@ import {
   GenerateLeaveRequestSchema,
   GenerateMonthlyReportOptimaSchema,
   GetAllLeavesSchema,
-} from '../../../types/schemas/leave';
+  GetAllLeavesForMonth,
+} from "../../../types/schemas/leave";
 
 export class LeaveController {
-  static async requestForLeave(req: Request, res: Response, next: NextFunction) {
+  static async requestForLeave(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) {
     try {
       const validatedData = RequestForLeaveSchema.parse(req.body);
 
@@ -66,6 +71,21 @@ export class LeaveController {
     }
   }
 
+  static async getAllForMonth(req: Request, res: Response, next: NextFunction) {
+    try {
+      const validatedData = GetAllLeavesForMonth.parse(req.params);
+      const result = await LeaveService.getAllLeavesForMonth(
+        validatedData.year,
+        validatedData.month
+      );
+      res.status(200).json(result);
+      return;
+    } catch (error) {
+      next(error);
+      return;
+    }
+  }
+
   static async getById(req: Request, res: Response, next: NextFunction) {
     try {
       const validatedData = GetLeaveByIdSchema.parse(req.params);
@@ -80,7 +100,11 @@ export class LeaveController {
     }
   }
 
-  static async disapproveLeave(req: Request, res: Response, next: NextFunction) {
+  static async disapproveLeave(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) {
     try {
       const validatedData = DisapproveLeaveSchema.parse(req.params);
 
@@ -109,7 +133,11 @@ export class LeaveController {
     }
   }
 
-  static async updateLeaveAdmin(req: Request, res: Response, next: NextFunction) {
+  static async updateLeaveAdmin(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) {
     try {
       const validatedData = UpdateLeaveAdminSchema.parse({
         ...req.params,
@@ -145,10 +173,13 @@ export class LeaveController {
       );
 
       res.setHeader(
-        'Content-Type',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document;'
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document;"
       );
-      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${fileName}"`
+      );
 
       stream.pipe(res);
       return;
@@ -173,10 +204,13 @@ export class LeaveController {
         );
 
       res.setHeader(
-        'Content-Type',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
       );
-      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${fileName}"`
+      );
 
       stream.pipe(res);
       return;

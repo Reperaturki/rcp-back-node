@@ -1,5 +1,5 @@
-import { JsonValue } from '@prisma/client/runtime/library';
-import { PassThrough } from 'stream';
+import { JsonValue } from "@prisma/client/runtime/library";
+import { PassThrough } from "stream";
 
 export interface RequestForLeaveResponse {
   id: string;
@@ -121,4 +121,27 @@ export interface DownloadLeaveRequestResponse {
 export interface DownloadMonthlyReportOptimaResponse {
   fileName: string;
   stream: PassThrough;
+}
+
+export interface GetAllLeavesForMonthResponse {
+  leaves: {
+    id: string;
+    startDate: Date;
+    endDate: Date;
+    isApproved: boolean;
+    metadata?: JsonValue;
+    type: string | null;
+    employee: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      department: {
+        id: string;
+        name: string;
+      } | null;
+    };
+    createdAt: Date;
+    updatedAt: Date;
+    rejectedAt: Date | null;
+  }[];
 }

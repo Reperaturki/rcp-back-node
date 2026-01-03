@@ -1,12 +1,12 @@
-import { Router } from 'express';
-import { LeaveController } from './controllers/LeaveController';
-import { requireAuth } from '../../middlewares/isInRole';
-import { Roles } from '../../constants/roles';
+import { Router } from "express";
+import { LeaveController } from "./controllers/LeaveController";
+import { requireAuth } from "../../middlewares/isInRole";
+import { Roles } from "../../constants/roles";
 
 const router = Router();
 
 router.post(
-  '/',
+  "/",
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Add a leave request'
@@ -61,7 +61,7 @@ router.post(
   LeaveController.addLeave
 );
 router.post(
-  '/request',
+  "/request",
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Request a leave (pending status)'
@@ -138,7 +138,7 @@ router.post(
   LeaveController.requestForLeave
 );
 router.get(
-  '/',
+  "/",
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Get all leaves'
@@ -184,6 +184,11 @@ router.get(
   */
   requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER, Roles.LEAVES_VIEWER]),
   LeaveController.getAll
+);
+router.get(
+  "/for-month/:year/:month",
+  requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER, Roles.LEAVES_VIEWER]),
+  LeaveController.getAllForMonth
 );
 router.get(
   `/:leaveId`,
@@ -234,7 +239,7 @@ router.get(
   LeaveController.getById
 );
 router.get(
-  '/request/pdf/:leaveId',
+  "/request/pdf/:leaveId",
   /*
   #swagger.tags = ['Leave', 'Reports']
   #swagger.summary = 'Download leave request PDF'
@@ -267,12 +272,12 @@ router.get(
   LeaveController.downloadLeaveRequest
 );
 router.get(
-  '/report/xlsx/:year/:month',
+  "/report/xlsx/:year/:month",
   requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
   LeaveController.downloadMonthlyReportOptimaXLSX
 );
 router.delete(
-  '/:leaveId',
+  "/:leaveId",
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Reject a leave request (Leave Manager only)'
@@ -314,7 +319,7 @@ router.delete(
   LeaveController.disapproveLeave
 );
 router.patch(
-  '/:leaveId',
+  "/:leaveId",
   /*
   #swagger.tags = ['Leave']
   #swagger.summary = 'Approve a leave request (Leave Manager only)'
@@ -386,7 +391,7 @@ router.patch(
   LeaveController.approveLeave
 );
 router.patch(
-  '/admin/:leaveId',
+  "/admin/:leaveId",
   /*
   #swagger.tags = ['Leave'],
   #swagger.summary = 'Update leave status (admin)',

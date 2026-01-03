@@ -11,6 +11,7 @@ import {
   UpdateLeaveAdminResponse,
   DownloadLeaveRequestResponse,
   DownloadMonthlyReportOptimaResponse,
+  GetAllLeavesForMonthResponse,
 } from "../../../types/models/leave";
 import { Prisma } from "@prisma/client";
 import path from "path";
@@ -736,7 +737,52 @@ export class LeaveService {
     });
   }
 
-  static async getLeavesForMonth(
+  static async getAllLeavesForMonth(
+    year: number,
+    month: number
+  ): Promise<GetAllLeavesForMonthResponse> {
+    const startOfMonth = new Date(
+      `${year}-${month < 10 ? "0" + month : month}-01T00:00:00.000Z`
+    );
+    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+
+    const leaves = await prisma.leave.findMany({
+      where: {
+        startDate: { lte: endOfMonth }, // zaczyna się przed lub w trakcie miesiąca
+        endDate: { gte: startOfMonth }, // kończy się po lub w trakcie miesiąca
+        rejectedAt: null,
+        isApproved: true,
+      },
+      select: {
+        id: true,
+        startDate: true,
+        endDate: true,
+        isApproved: true,
+        metadata: true,
+        type: true,
+        createdAt: true,
+        updatedAt: true,
+        rejectedAt: true,
+        employee: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            department: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return { leaves };
+  }
+
+  static async getEmployeeLeavesForMonth(
     employeeId: string,
     year: number,
     month: number
