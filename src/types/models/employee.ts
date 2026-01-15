@@ -10,6 +10,10 @@ export interface GetAllEmployeesResponse {
       id: string;
       name: string;
     } | null;
+    cards: {
+      id: string;
+      key: string;
+    }[];
     metadata?: JsonValue;
     createdAt: Date;
     updatedAt: Date;

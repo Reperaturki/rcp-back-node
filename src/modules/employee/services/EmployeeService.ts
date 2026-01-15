@@ -34,6 +34,12 @@ export class EmployeeService {
               name: true,
             },
           },
+          cards: {
+            select: {
+              id: true,
+              key: true,
+            },
+          },
         },
         skip: offset,
         take: limit,
