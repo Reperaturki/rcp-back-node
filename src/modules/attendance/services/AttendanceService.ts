@@ -1,8 +1,8 @@
-import { prisma } from "../../../config/database";
-import { AppError, ErrorNames, isAppError } from "../../../errors/errorHandler";
-import { HolidayService } from "../../holiday/services/HolidayService";
-import { LeaveService } from "../../leave/services/LeaveService";
-import { SpecialWorkdayAdjustmentService } from "../../workdayAdjustment/services/SpecialWorkdayAdjustmentService";
+import { prisma } from '../../../config/database';
+import { AppError, ErrorNames, isAppError } from '../../../errors/errorHandler';
+import { HolidayService } from '../../holiday/services/HolidayService';
+import { LeaveService } from '../../leave/services/LeaveService';
+import { SpecialWorkdayAdjustmentService } from '../../workdayAdjustment/services/SpecialWorkdayAdjustmentService';
 import {
   RegisterAttendanceResponse,
   DeleteAttendanceResponse,
@@ -16,13 +16,13 @@ import {
   GetUnregisteredCardReadsResponse,
   GetAttendanceForDateResponse,
   DownloadMonthlyAttendanceListResponse,
-} from "../../../types/models/attendance";
-import { createObjectCsvStringifier } from "csv-writer";
-import path from "path";
-import { PassThrough } from "stream";
-import PDFDocument from "pdfkit-table";
-import { redisClient } from "../../../config/redis";
-import { PDFSectionBuilder } from "../../../utils/pdfUtils";
+} from '../../../types/models/attendance';
+import { createObjectCsvStringifier } from 'csv-writer';
+import path from 'path';
+import { PassThrough } from 'stream';
+import PDFDocument from 'pdfkit-table';
+import { redisClient } from '../../../config/redis';
+import { PDFSectionBuilder } from '../../../utils/pdfUtils';
 
 export class AttendanceService {
   static buildLeaveMapForMonth(
@@ -44,7 +44,7 @@ export class AttendanceService {
         const isInMonth = current >= startOfMonth && current <= endOfMonth;
 
         if (isInMonth) {
-          const dateKey = current.toLocaleDateString("pl-PL");
+          const dateKey = current.toLocaleDateString('pl-PL');
           leaveMap.set(dateKey, requiredMinutes * 60);
         }
 
@@ -116,7 +116,7 @@ export class AttendanceService {
     //   );
     // }
 
-    if (cardResult.status === "fulfilled") {
+    if (cardResult.status === 'fulfilled') {
       if (!cardResult.value || !cardResult.value.employee) {
         const date = Date.now();
         await redisClient.set(
@@ -126,8 +126,8 @@ export class AttendanceService {
             readerId,
             timestamp: dateTimeRead,
             reason: !cardResult.value
-              ? "CARD_NOT_FOUND"
-              : "CARD_NOT_ASSIGNED_TO_EMPLOYEE",
+              ? 'CARD_NOT_FOUND'
+              : 'CARD_NOT_ASSIGNED_TO_EMPLOYEE',
           })
         );
 
@@ -140,8 +140,8 @@ export class AttendanceService {
           ErrorNames.RESOURCE_NOT_FOUND,
           404,
           !cardResult.value
-            ? "Card not found"
-            : "Card is not assigned to an employee"
+            ? 'Card not found'
+            : 'Card is not assigned to an employee'
         );
       }
     } else {
@@ -152,13 +152,9 @@ export class AttendanceService {
       );
     }
 
-    if (readerResult.status === "fulfilled") {
+    if (readerResult.status === 'fulfilled') {
       if (!readerResult.value) {
-        throw new AppError(
-          ErrorNames.RESOURCE_NOT_FOUND,
-          404,
-          "Reader not found"
-        );
+        throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Reader not found');
       }
     } else {
       throw new AppError(
@@ -169,10 +165,10 @@ export class AttendanceService {
     }
 
     // Określamy, czy to wejście czy wyjście
-    let action = "ENTRY"; // domyślnie zakładamy wejście
+    let action = 'ENTRY'; // domyślnie zakładamy wejście
 
-    if (readerResult.value.type === "EXIT") {
-      action = "EXIT";
+    if (readerResult.value.type === 'EXIT') {
+      action = 'EXIT';
     }
 
     // Zapisujemy odczyt w bazie
@@ -224,15 +220,15 @@ export class AttendanceService {
       where: { id: attendanceId },
     });
 
-    return { message: "Attendance deleted successfully!" };
+    return { message: 'Attendance deleted successfully!' };
   }
 
   static async getAttendanceForEmployee(
     employeeId: string,
     limit: number = 100,
     offset: number = 0,
-    _orderBy: string = "timestamp",
-    sort: string = "desc"
+    _orderBy: string = 'timestamp',
+    sort: string = 'desc'
   ): Promise<GetAttendanceForEmployeeResponse> {
     const result = await Promise.allSettled([
       prisma.attendance.findMany({
@@ -266,7 +262,7 @@ export class AttendanceService {
       }),
     ]);
 
-    if (result[0].status === "rejected") {
+    if (result[0].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -276,7 +272,7 @@ export class AttendanceService {
 
     const attendances = result[0].value;
 
-    if (result[1].status === "rejected") {
+    if (result[1].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -300,11 +296,11 @@ export class AttendanceService {
     month: number,
     limit: number = 100,
     offset: number = 0,
-    _orderBy: string = "timestamp",
-    sort: string = "desc"
+    _orderBy: string = 'timestamp',
+    sort: string = 'desc'
   ): Promise<GetMonthlyAttendanceForEmployeeResponse> {
     const startOfMonth = new Date(
-      `${year}-${month < 10 ? "0" + month : month}-01T00:00:00.000Z`
+      `${year}-${month < 10 ? '0' + month : month}-01T00:00:00.000Z`
     );
     const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
 
@@ -352,7 +348,7 @@ export class AttendanceService {
       }),
     ]);
 
-    if (result[0].status === "rejected") {
+    if (result[0].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -362,7 +358,7 @@ export class AttendanceService {
 
     const attendances = result[0].value;
 
-    if (result[1].status === "rejected") {
+    if (result[1].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -384,7 +380,7 @@ export class AttendanceService {
     employeeId: string,
     date: Date
   ): Promise<CalculateDailyNormResponse> {
-    const dateString = date.toISOString().split("T")[0];
+    const dateString = date.toISOString().split('T')[0];
 
     const result = await Promise.allSettled([
       prisma.employmentRecord.findFirst({
@@ -407,7 +403,7 @@ export class AttendanceService {
       LeaveService.getLeaveForDate(employeeId, dateString),
     ]);
 
-    if (result[0].status === "rejected") {
+    if (result[0].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -417,7 +413,7 @@ export class AttendanceService {
 
     const employment = result[0].value;
 
-    if (result[1].status === "rejected") {
+    if (result[1].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -427,7 +423,7 @@ export class AttendanceService {
 
     const preferredHours = result[1].value;
 
-    if (result[2].status === "rejected") {
+    if (result[2].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -437,7 +433,7 @@ export class AttendanceService {
 
     const adjustment = result[2].value;
 
-    if (result[3].status === "rejected") {
+    if (result[3].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -447,7 +443,7 @@ export class AttendanceService {
 
     const isHoliday = result[3].value;
 
-    if (result[4].status === "rejected") {
+    if (result[4].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -461,26 +457,26 @@ export class AttendanceService {
       throw new AppError(
         ErrorNames.RESOURCE_NOT_FOUND,
         404,
-        "No active employment record found."
+        'No active employment record found.'
       );
     }
 
     // I Obliczenia
     let requiredMinutes = employment.employmentType.workingHours * 60;
-    let adjustedStartTime = preferredHours?.startTime || "08:00";
+    let adjustedStartTime = preferredHours?.startTime || '08:00';
     let adjustedEndTime = new Date(date);
     adjustedEndTime.setHours(
-      parseInt(adjustedStartTime.split(":")[0]),
-      parseInt(adjustedStartTime.split(":")[1])
+      parseInt(adjustedStartTime.split(':')[0]),
+      parseInt(adjustedStartTime.split(':')[1])
     );
 
     if (adjustment) {
-      if (adjustment.type === "LATE_START") {
+      if (adjustment.type === 'LATE_START') {
         adjustedStartTime = adjustment.time;
-      } else if (adjustment.type === "EARLY_END") {
+      } else if (adjustment.type === 'EARLY_END') {
         adjustedEndTime.setHours(
-          parseInt(adjustment.time.split(":")[0]),
-          parseInt(adjustment.time.split(":")[1])
+          parseInt(adjustment.time.split(':')[0]),
+          parseInt(adjustment.time.split(':')[1])
         );
       }
     }
@@ -505,7 +501,7 @@ export class AttendanceService {
       requiredMinutes: requiredMinutes % 60,
       requiredHours: Math.ceil(requiredMinutes / 60),
       adjustedStartTime,
-      adjustedEndTime: adjustedEndTime.toLocaleTimeString("pl-PL"), // Format HH:MM
+      adjustedEndTime: adjustedEndTime.toLocaleTimeString('pl-PL'), // Format HH:MM
       isHoliday,
       isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
       totalLeaveMinutes,
@@ -516,8 +512,8 @@ export class AttendanceService {
     employeeId: string,
     date: string
   ): Promise<CalculateWorkHoursResponse> {
-    const startOfDay = new Date(date + "T00:00:00.000Z");
-    const endOfDay = new Date(date + "T23:59:59.999Z");
+    const startOfDay = new Date(date + 'T00:00:00.000Z');
+    const endOfDay = new Date(date + 'T23:59:59.999Z');
 
     const result = await Promise.allSettled([
       prisma.attendance.findMany({
@@ -528,7 +524,7 @@ export class AttendanceService {
             lte: endOfDay,
           },
         },
-        orderBy: { timestamp: "asc" },
+        orderBy: { timestamp: 'asc' },
       }),
       prisma.employmentRecord.findFirst({
         where: {
@@ -550,7 +546,7 @@ export class AttendanceService {
       LeaveService.getLeaveForDate(employeeId, date),
     ] as const);
 
-    if (result[0].status === "rejected") {
+    if (result[0].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -559,7 +555,7 @@ export class AttendanceService {
     }
     const attendanceRecords = result[0].value;
 
-    if (result[1].status === "rejected") {
+    if (result[1].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -568,7 +564,7 @@ export class AttendanceService {
     }
     const employment = result[1].value;
 
-    if (result[2].status === "rejected") {
+    if (result[2].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -577,7 +573,7 @@ export class AttendanceService {
     }
     const preferredHours = result[2].value;
 
-    if (result[3].status === "rejected") {
+    if (result[3].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -586,7 +582,7 @@ export class AttendanceService {
     }
     const isHoliday = result[3].value as boolean;
 
-    if (result[4].status === "rejected") {
+    if (result[4].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -595,7 +591,7 @@ export class AttendanceService {
     }
     const adjustment = result[4].value;
 
-    if (result[5].status === "rejected") {
+    if (result[5].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -608,7 +604,7 @@ export class AttendanceService {
       throw new AppError(
         ErrorNames.FORBIDDEN,
         403,
-        "Not enough records to calculate work hours."
+        'Not enough records to calculate work hours.'
       );
     }
 
@@ -616,11 +612,11 @@ export class AttendanceService {
       throw new AppError(
         ErrorNames.RESOURCE_NOT_FOUND,
         404,
-        "No active employment record found."
+        'No active employment record found.'
       );
     }
 
-    let startTime = preferredHours?.startTime || "08:00";
+    let startTime = preferredHours?.startTime || '08:00';
     let requiredMinutes = employment.employmentType.workingHours * 60;
     let adjustedStartTime = startTime;
 
@@ -638,9 +634,9 @@ export class AttendanceService {
 
     // Sprawdzenie, czy dzień ma specjalne dostosowania (np. późniejszy start)
     if (adjustment) {
-      if (adjustment.type === "LATE_START") adjustedStartTime = adjustment.time;
-      if (adjustment.type === "EARLY_END") {
-        const [h, m] = adjustment.time.split(":").map(Number);
+      if (adjustment.type === 'LATE_START') adjustedStartTime = adjustment.time;
+      if (adjustment.type === 'EARLY_END') {
+        const [h, m] = adjustment.time.split(':').map(Number);
         requiredMinutes = h * 60 + m;
       }
     }
@@ -652,9 +648,7 @@ export class AttendanceService {
 
     // Pobranie odczytów czasu pracy
     const entry = new Date(attendanceRecords[0].timestamp);
-    const exit = new Date(
-      attendanceRecords[attendanceRecords.length - 1].timestamp
-    );
+    const exit = new Date(attendanceRecords[attendanceRecords.length - 1].timestamp);
 
     let workMinutes = (exit.getTime() - entry.getTime()) / (1000 * 60);
     let shortBreakMinutes = 0;
@@ -711,11 +705,11 @@ export class AttendanceService {
       //   breakTimeUsed += breakDuration;
       // }
 
-      if (action === "EXIT") {
+      if (action === 'EXIT') {
         if (!firstExit) {
           firstExit = new Date(current.timestamp);
         }
-      } else if (action === "ENTRY") {
+      } else if (action === 'ENTRY') {
         if (firstExit) {
           const returnTime = new Date(current.timestamp);
           const breakDuration = Math.round(
@@ -751,25 +745,21 @@ export class AttendanceService {
 
     missingMinutes = Math.round(missingMinutes);
 
-    let normStatus = "Norma spełniona"; // Domyślnie
-    let adjustedEndTimeMessage = "";
+    let normStatus = 'Norma spełniona'; // Domyślnie
+    let adjustedEndTimeMessage = '';
 
     if (missingMinutes > 0 && entry.getDay() !== 6 && entry.getDay() !== 0) {
-      normStatus = "Brakuje do normy";
+      normStatus = 'Brakuje do normy';
       adjustedEndTimeMessage = `Brakuje ${Math.floor(missingMinutes / 60)}h ${
         missingMinutes % 60
       }m`;
-    } else if (
-      missingMinutes < 0 ||
-      entry.getDay() === 6 ||
-      entry.getDay() === 0
-    ) {
-      normStatus = "Ponad normę";
+    } else if (missingMinutes < 0 || entry.getDay() === 6 || entry.getDay() === 0) {
+      normStatus = 'Ponad normę';
       adjustedEndTimeMessage = `Ponad normę: ${Math.floor(
         Math.abs(missingMinutes) / 60
       )}h ${Math.round(Math.abs(missingMinutes) % 60)}m`;
     } else {
-      adjustedEndTimeMessage = "Norma spełniona co do joty";
+      adjustedEndTimeMessage = 'Norma spełniona co do joty';
     }
 
     // Obliczenie przewidywanej godziny wyjścia
@@ -780,10 +770,10 @@ export class AttendanceService {
 
     // let projectedExitTimeString = projectedExitTime.toLocaleTimeString("pl-PL"); // Format HH:MM
 
-    let projectedExitTimeString = new Intl.DateTimeFormat("pl-PL", {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "Europe/Warsaw",
+    let projectedExitTimeString = new Intl.DateTimeFormat('pl-PL', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Europe/Warsaw',
     }).format(projectedExitTime);
 
     console.log(`Brakuje do spełnienia normy: ${missingMinutes} minut`);
@@ -797,18 +787,16 @@ export class AttendanceService {
       // exit: new Date(
       //   attendanceRecords[attendanceRecords.length - 1].timestamp
       // ).toLocaleTimeString("pl-PL"),
-      entry: new Intl.DateTimeFormat("pl-PL", {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Europe/Warsaw",
+      entry: new Intl.DateTimeFormat('pl-PL', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Warsaw',
       }).format(new Date(attendanceRecords[0].timestamp)),
-      exit: new Intl.DateTimeFormat("pl-PL", {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Europe/Warsaw",
-      }).format(
-        new Date(attendanceRecords[attendanceRecords.length - 1].timestamp)
-      ),
+      exit: new Intl.DateTimeFormat('pl-PL', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Warsaw',
+      }).format(new Date(attendanceRecords[attendanceRecords.length - 1].timestamp)),
       hoursWorked: Math.floor(totalMinutes / 60),
       minutesWorked: Number(Math.round(totalMinutes % 60)),
       shortBreakMinutes: Number(Math.round(overBreakTime)),
@@ -818,7 +806,7 @@ export class AttendanceService {
       normMessage:
         entry.getDay() < 6 && entry.getDay() > 0
           ? `Etat: ${employment.employmentType.workingHours}h`
-          : "Brak normy do spełnienia",
+          : 'Brak normy do spełnienia',
       adjustedEndTime: adjustedEndTimeMessage,
     };
   }
@@ -829,7 +817,7 @@ export class AttendanceService {
     month: number
   ): Promise<CalculateMonthlyNormResponse> {
     const startOfMonth = new Date(
-      `${year}-${month < 10 ? "0" + month : month}-01T00:00:00.000Z`
+      `${year}-${month < 10 ? '0' + month : month}-01T00:00:00.000Z`
     );
     const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
 
@@ -847,7 +835,7 @@ export class AttendanceService {
       }),
     ]);
 
-    if (result[0].status === "rejected") {
+    if (result[0].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -857,7 +845,7 @@ export class AttendanceService {
 
     const holidays = result[0].value;
 
-    if (result[1].status === "rejected") {
+    if (result[1].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -867,7 +855,7 @@ export class AttendanceService {
 
     const adjustments = result[1].value;
 
-    if (result[2].status === "rejected") {
+    if (result[2].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -877,7 +865,7 @@ export class AttendanceService {
 
     const leaves = result[2].value;
 
-    if (result[3].status === "rejected") {
+    if (result[3].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -891,7 +879,7 @@ export class AttendanceService {
       throw new AppError(
         ErrorNames.RESOURCE_NOT_FOUND,
         404,
-        "No active employment record found."
+        'No active employment record found.'
       );
     }
 
@@ -909,9 +897,9 @@ export class AttendanceService {
     adjustments.forEach(
       (adjustment: { date: Date | string; type: string; time: string }) => {
         const dateKey =
-          typeof adjustment.date === "string"
+          typeof adjustment.date === 'string'
             ? adjustment.date
-            : adjustment.date.toLocaleDateString("pl-PL");
+            : adjustment.date.toLocaleDateString('pl-PL');
         adjustmentMap.set(dateKey, {
           type: adjustment.type,
           time: adjustment.time,
@@ -924,30 +912,28 @@ export class AttendanceService {
     // Iterujemy po dniach miesiąca, biorąc pod uwagę wszystkie wyjątki
     for (let day = 1; day <= endOfMonth.getDate(); day++) {
       const currentDate = new Date(year, month - 1, day);
-      const dateKey = currentDate.toLocaleDateString("pl-PL");
+      const dateKey = currentDate.toLocaleDateString('pl-PL');
       const dayOfWeek = currentDate.getDay(); // 0 = Niedziela, 6 = Sobota
 
       let dailyRequiredMinutes = requiredDailyMinutes;
-      let dayType = "Workday";
+      let dayType = 'Workday';
 
       // 🔹 Jeśli to **święto lub niedziela**, nie liczymy do normy.
       if (holidays.some((h) => h.date === dateKey) || dayOfWeek === 0) {
-        dayType = holidays.some((h) => h.date === dateKey)
-          ? "Holiday"
-          : "Sunday";
+        dayType = holidays.some((h) => h.date === dateKey) ? 'Holiday' : 'Sunday';
         dailyRequiredMinutes = 0;
       }
 
       // 🔹 Jeśli to **sobota**, norma = 0h (wszystko co przepracowane to nadgodziny).
       if (dayOfWeek === 6) {
-        dayType = "Saturday";
+        dayType = 'Saturday';
         dailyRequiredMinutes = 0;
       }
 
       // 🔹 Jeśli pracownik ma urlop, zmniejszamy wymaganą liczbę godzin.
       const leaveMinutes = leaveMap.get(dateKey) || 0;
       if (leaveMinutes > 0) {
-        dayType = "Leave";
+        dayType = 'Leave';
       }
       dailyRequiredMinutes -= leaveMinutes;
 
@@ -956,11 +942,11 @@ export class AttendanceService {
       let adjustmentInfo: { type: string; time: string } | null = null;
       if (adjustment) {
         adjustmentInfo = { type: adjustment.type, time: adjustment.time };
-        if (adjustment.type === "LATE_START") {
-          const hoursLost = parseInt(adjustment.time.split(":")[0]) * 60;
+        if (adjustment.type === 'LATE_START') {
+          const hoursLost = parseInt(adjustment.time.split(':')[0]) * 60;
           dailyRequiredMinutes -= hoursLost;
-        } else if (adjustment.type === "EARLY_END") {
-          dailyRequiredMinutes = parseInt(adjustment.time.split(":")[0]) * 60;
+        } else if (adjustment.type === 'EARLY_END') {
+          dailyRequiredMinutes = parseInt(adjustment.time.split(':')[0]) * 60;
         }
       }
 
@@ -992,7 +978,7 @@ export class AttendanceService {
     month: number
   ): Promise<GenerateMonthlyReportResponse> {
     const startOfMonth = new Date(
-      `${year}-${month < 10 ? "0" + month : month}-01T00:00:00.000Z`
+      `${year}-${month < 10 ? '0' + month : month}-01T00:00:00.000Z`
     );
     const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
 
@@ -1010,7 +996,7 @@ export class AttendanceService {
           OR: [{ endDate: null }, { endDate: { gte: startOfMonth } }],
         },
         orderBy: {
-          startDate: "asc",
+          startDate: 'asc',
         },
         include: { employmentType: true },
       }),
@@ -1030,11 +1016,11 @@ export class AttendanceService {
             lte: endOfMonth,
           },
         },
-        orderBy: { timestamp: "asc" },
+        orderBy: { timestamp: 'asc' },
       }),
     ]);
 
-    if (result[0].status === "rejected") {
+    if (result[0].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -1044,7 +1030,7 @@ export class AttendanceService {
 
     const holidays = result[0].value;
 
-    if (result[1].status === "rejected") {
+    if (result[1].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -1054,7 +1040,7 @@ export class AttendanceService {
 
     const leaves = result[1].value;
 
-    if (result[2].status === "rejected") {
+    if (result[2].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -1064,7 +1050,7 @@ export class AttendanceService {
 
     const employment = result[2].value;
 
-    if (result[3].status === "rejected") {
+    if (result[3].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -1074,7 +1060,7 @@ export class AttendanceService {
 
     const preferredHours = result[3].value;
 
-    if (result[4].status === "rejected") {
+    if (result[4].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -1084,7 +1070,7 @@ export class AttendanceService {
 
     const adjustments = result[4].value;
 
-    if (result[5].status === "rejected") {
+    if (result[5].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
@@ -1120,19 +1106,17 @@ export class AttendanceService {
     );
 
     const adjustmentMap = new Map<string, { type: string; time: string }>();
-    adjustments.forEach(
-      (adjustment: { date: Date; type: string; time: string }) => {
-        const dateKey = adjustment.date.toLocaleDateString("pl-PL");
-        adjustmentMap.set(dateKey, {
-          type: adjustment.type,
-          time: adjustment.time,
-        });
-      }
-    );
+    adjustments.forEach((adjustment: { date: Date; type: string; time: string }) => {
+      const dateKey = adjustment.date.toLocaleDateString('pl-PL');
+      adjustmentMap.set(dateKey, {
+        type: adjustment.type,
+        time: adjustment.time,
+      });
+    });
 
     const workMap = new Map<string, any[]>();
     workRecords.forEach((record: { timestamp: Date }) => {
-      const dateKey = new Date(record.timestamp).toLocaleDateString("pl-PL");
+      const dateKey = new Date(record.timestamp).toLocaleDateString('pl-PL');
       if (!workMap.has(dateKey)) workMap.set(dateKey, []);
       workMap.get(dateKey)?.push(record);
     });
@@ -1162,7 +1146,7 @@ export class AttendanceService {
         : endOfMonth);
       d.setDate(d.getDate() + 1)
     ) {
-      const dateKey = d.toLocaleDateString("pl-PL");
+      const dateKey = d.toLocaleDateString('pl-PL');
       const dayOfWeek = d.getDay();
       const currentEmployment = employment.find((employment) => {
         if (
@@ -1177,60 +1161,45 @@ export class AttendanceService {
           return employment;
         }
       });
-      let requiredMinutes =
-        currentEmployment?.employmentType.workingHours! * 60;
+      let requiredMinutes = currentEmployment?.employmentType.workingHours! * 60;
       if (!requiredMinutes) {
         noEmploymentType = true;
       }
-      let allowedBreakTime =
-        currentEmployment?.employmentType.breakTimeMinutes!;
-      let dayType = "Workday";
+      let allowedBreakTime = currentEmployment?.employmentType.breakTimeMinutes!;
+      let dayType = 'Workday';
       let shortBreakMinutes = 0;
       let attendanceRecords = workMap.get(dateKey) || [];
       let adjustedEndTime: Date | number =
         attendanceRecords.length >= 2
           ? attendanceRecords[attendanceRecords.length - 1].timestamp
           : 0;
-      // 🎯 Sprawdzamy święta i niedziele
-      if (holidays.some((h) => h.date === dateKey) || dayOfWeek === 0) {
-        dayType = holidays.some((h) => h.date === dateKey)
-          ? holidays.find((holiday) => holiday.date === dateKey)
-            ? holidays.find((holiday) => holiday.date === dateKey)!.name
-            : "Holiday"
-          : "Sunday";
-        requiredMinutes = 0;
-      }
-
-      // 🎯 Sobota - brak normy
-      if (dayOfWeek === 6) {
-        dayType = "Saturday";
-        requiredMinutes = 0;
-      }
-
-      // 🎯 Uwzględniamy urlop
       const leaveMinutes = leaveMap.get(dateKey) || 0;
-      if (leaveMinutes > 0) {
-        if (
-          leaveMinutes <
-          currentEmployment?.employmentType.workingHours! * 60
-        ) {
-          dayType = "Partial Leave";
-        } else {
-          dayType = "Leave";
+      const holiday = holidays.find((h) => h.date === dateKey);
+
+      if (holiday || dayOfWeek === 0 || dayOfWeek === 6) {
+        dayType = holiday ? holiday.name : dayOfWeek === 0 ? 'Sunday' : 'Saturday';
+        requiredMinutes = 0;
+      } else {
+        if (leaveMinutes > 0) {
+          if (leaveMinutes < currentEmployment?.employmentType.workingHours! * 60) {
+            dayType = 'Partial Leave';
+          } else {
+            dayType = 'Leave';
+          }
         }
+        requiredMinutes -= leaveMinutes;
       }
-      requiredMinutes -= leaveMinutes;
 
       // 🎯 Uwzględniamy firmowe dostosowania godzin pracy
       const adjustment = adjustmentMap.get(dateKey);
       let adjustmentInfo: { type: string; time: string } | null = null;
       if (adjustment) {
         adjustmentInfo = { type: adjustment.type, time: adjustment.time };
-        if (adjustment.type === "LATE_START") {
-          const hoursLost = parseInt(adjustment.time.split(":")[0]) * 60;
+        if (adjustment.type === 'LATE_START') {
+          const hoursLost = parseInt(adjustment.time.split(':')[0]) * 60;
           requiredMinutes -= hoursLost;
-        } else if (adjustment.type === "EARLY_END") {
-          requiredMinutes = parseInt(adjustment.time.split(":")[0]) * 60;
+        } else if (adjustment.type === 'EARLY_END') {
+          requiredMinutes = parseInt(adjustment.time.split(':')[0]) * 60;
         }
       }
 
@@ -1253,13 +1222,13 @@ export class AttendanceService {
           const record = attendanceRecords[i];
           const action = record.metadata?.action;
 
-          if (action === "EXIT") {
+          if (action === 'EXIT') {
             // Jeśli nie jesteśmy w trakcie przerwy, zapamiętaj pierwszy EXIT
             if (!firstExit) {
               firstExit = new Date(record.timestamp);
             }
             // Inne EXIT-y w tej samej przerwie ignorujemy
-          } else if (action === "ENTRY") {
+          } else if (action === 'ENTRY') {
             if (firstExit) {
               const returnTime = new Date(record.timestamp);
               const breakDuration = Math.round(
@@ -1285,7 +1254,7 @@ export class AttendanceService {
 
       // Cut more than 4 hours overtime on weekdays - made for request in order to avoid unpleasant situations
       // like worker doing e.g. 8 hours overtime each day and not showing up whole last week of the month
-      if (isCurrentMonth && dayOfWeek !== 6 && dayType !== "Leave") {
+      if (isCurrentMonth && dayOfWeek !== 6 && dayType !== 'Leave') {
         let overtime = workedMinutes - requiredMinutes;
         if (overtime > 240 && !noEmploymentType) {
           overtime = 240;
@@ -1318,20 +1287,20 @@ export class AttendanceService {
         shortBreakTime: shortBreakMinutes,
         startTime:
           attendanceRecords.length > 0
-            ? new Intl.DateTimeFormat("pl-PL", {
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZone: "Europe/Warsaw",
+            ? new Intl.DateTimeFormat('pl-PL', {
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: 'Europe/Warsaw',
               }).format(attendanceRecords[0].timestamp)
-            : "-",
+            : '-',
         endTime:
           attendanceRecords.length >= 2
-            ? new Intl.DateTimeFormat("pl-PL", {
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZone: "Europe/Warsaw",
-              }).format(adjustedEndTime) || "-"
-            : "-",
+            ? new Intl.DateTimeFormat('pl-PL', {
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: 'Europe/Warsaw',
+              }).format(adjustedEndTime) || '-'
+            : '-',
         leaveHours: Math.floor(leaveMinutes / 60),
         leaveMinutes: leaveMinutes % 60,
       });
@@ -1395,19 +1364,18 @@ export class AttendanceService {
 
     const csvWriter = createObjectCsvStringifier({
       header: [
-        { id: "date", title: "Data" },
-        { id: "startTime", title: "Rozpoczęcie pracy" },
-        { id: "endTime", title: "Zakończenie pracy" },
-        { id: "requiredHours", title: "Wymagana liczba godzin" },
-        { id: "workedHours", title: "Przepracowane godziny" },
-        { id: "shortBreakMinutes", title: "Przerwy (minuty)" },
-        { id: "shouldStart", title: "Preferowana godzina rozpoczęcia pracy" },
+        { id: 'date', title: 'Data' },
+        { id: 'startTime', title: 'Rozpoczęcie pracy' },
+        { id: 'endTime', title: 'Zakończenie pracy' },
+        { id: 'requiredHours', title: 'Wymagana liczba godzin' },
+        { id: 'workedHours', title: 'Przepracowane godziny' },
+        { id: 'shortBreakMinutes', title: 'Przerwy (minuty)' },
+        { id: 'shouldStart', title: 'Preferowana godzina rozpoczęcia pracy' },
       ],
     });
 
     const csvContent =
-      csvWriter.getHeaderString() +
-      csvWriter.stringifyRecords(report.reportData);
+      csvWriter.getHeaderString() + csvWriter.stringifyRecords(report.reportData);
 
     const stream = new PassThrough();
     stream.end(csvContent);
@@ -1432,17 +1400,13 @@ export class AttendanceService {
       where: { id: employeeId },
     });
     if (!employee) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Employee not found."
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee not found.');
     }
 
     const builder = new PDFSectionBuilder(formattedDate);
     builder.setFont(
-      "OpenSans",
-      path.join(__dirname, "../../../assets/fonts/Roboto-Regular.ttf")
+      'OpenSans',
+      path.join(__dirname, '../../../assets/fonts/Roboto-Regular.ttf')
     );
 
     builder.addMonthlyReport(
@@ -1470,30 +1434,22 @@ export class AttendanceService {
       where: {
         deletedAt: null,
       },
-      orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     });
 
     if (!employees) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "No active employees."
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'No active employees.');
     }
 
     const builder = new PDFSectionBuilder(formattedDate);
     builder.setFont(
-      "OpenSans",
-      path.join(__dirname, "../../../assets/fonts/Roboto-Regular.ttf")
+      'OpenSans',
+      path.join(__dirname, '../../../assets/fonts/Roboto-Regular.ttf')
     );
 
     for (const employee of employees) {
       try {
-        const report = await this.generateMonthlyReport(
-          employee.id,
-          year,
-          month
-        );
+        const report = await this.generateMonthlyReport(employee.id, year, month);
 
         builder.addMonthlyReport(
           `${employee.firstName} ${employee.lastName}`,
@@ -1532,17 +1488,13 @@ export class AttendanceService {
     });
 
     if (!employee) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Employee not found."
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee not found.');
     }
 
     const builder = new PDFSectionBuilder(formattedDate);
     builder.setFont(
-      "OpenSans",
-      path.join(__dirname, "../../../assets/fonts/Roboto-Regular.ttf")
+      'OpenSans',
+      path.join(__dirname, '../../../assets/fonts/Roboto-Regular.ttf')
     );
 
     builder.addAttendanceList(
@@ -1570,30 +1522,22 @@ export class AttendanceService {
       where: {
         deletedAt: null,
       },
-      orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     });
 
     if (!employees) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "No active employees."
-      );
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'No active employees.');
     }
 
     const builder = new PDFSectionBuilder(formattedDate);
     builder.setFont(
-      "OpenSans",
-      path.join(__dirname, "../../../assets/fonts/Roboto-Regular.ttf")
+      'OpenSans',
+      path.join(__dirname, '../../../assets/fonts/Roboto-Regular.ttf')
     );
 
     for (const employee of employees) {
       try {
-        const report = await this.generateMonthlyReport(
-          employee.id,
-          year,
-          month
-        );
+        const report = await this.generateMonthlyReport(employee.id, year, month);
 
         builder.addAttendanceList(
           `${employee.firstName} ${employee.lastName}`,
@@ -1621,8 +1565,8 @@ export class AttendanceService {
   static async getUnregisteredCardReads(): Promise<
     GetUnregisteredCardReadsResponse[]
   > {
-    const keys = await redisClient.keys("unregistered_card:*");
-    console.log("keys:", keys);
+    const keys = await redisClient.keys('unregistered_card:*');
+    console.log('keys:', keys);
 
     if (!keys.length) return [];
 
@@ -1645,7 +1589,7 @@ export class AttendanceService {
   static async getAttendanceForDate(
     date: string
   ): Promise<GetAttendanceForDateResponse> {
-    const utcStart = new Date(date + "T00:00:00.000Z");
+    const utcStart = new Date(date + 'T00:00:00.000Z');
     const StartDate = new Date(utcStart.getTime() - 12 * 60 * 60 * 1000);
     const EndDate = new Date(utcStart.getTime() + 38 * 60 * 60 * 1000 - 1);
 
@@ -1659,7 +1603,7 @@ export class AttendanceService {
         },
         orderBy: [
           {
-            timestamp: "asc",
+            timestamp: 'asc',
           },
         ],
         select: {
@@ -1692,7 +1636,7 @@ export class AttendanceService {
       }),
     ]);
 
-    if (result[0].status === "rejected") {
+    if (result[0].status === 'rejected') {
       throw new AppError(
         ErrorNames.DATABASE_ERROR,
         400,
