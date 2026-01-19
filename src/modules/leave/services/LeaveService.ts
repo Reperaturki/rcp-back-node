@@ -751,7 +751,6 @@ export class LeaveService {
         startDate: { lte: endOfMonth }, // zaczyna się przed lub w trakcie miesiąca
         endDate: { gte: startOfMonth }, // kończy się po lub w trakcie miesiąca
         rejectedAt: null,
-        isApproved: true,
       },
       select: {
         id: true,
