@@ -1138,7 +1138,7 @@ export class AttendanceService {
         ? new Date(
             startOfMonth.getFullYear(),
             startOfMonth.getMonth(),
-            new Date().getDate() - 1,
+            new Date().getDate(),
             23,
             59,
             999
