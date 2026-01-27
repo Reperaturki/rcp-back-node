@@ -1173,11 +1173,12 @@ export class AttendanceService {
         attendanceRecords.length >= 2
           ? attendanceRecords[attendanceRecords.length - 1].timestamp
           : 0;
-      const leaveMinutes = leaveMap.get(dateKey) || 0;
+      let leaveMinutes = leaveMap.get(dateKey) || 0;
       const holiday = holidays.find((h) => h.date === dateKey);
 
       if (holiday || dayOfWeek === 0 || dayOfWeek === 6) {
         dayType = holiday ? holiday.name : dayOfWeek === 0 ? 'Sunday' : 'Saturday';
+        leaveMinutes = 0;
         requiredMinutes = 0;
       } else {
         if (leaveMinutes > 0) {
