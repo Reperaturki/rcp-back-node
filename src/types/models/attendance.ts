@@ -165,6 +165,11 @@ export interface DownloadMonthlyAttendanceListForEveryoneResponse {
   stream: PassThrough;
 }
 
+export interface DownloadMonthlySummary {
+  fileName: string;
+  stream: PassThrough;
+}
+
 export interface GetUnregisteredCardReadsResponse {
   cardKey: string;
   readerId: string;

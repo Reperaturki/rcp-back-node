@@ -210,3 +210,20 @@ export const GetAttendanceForDateSchema = z.object({
 });
 
 export type GetAttendanceForDateRequest = z.infer<typeof GetAttendanceForDateSchema>;
+
+export const GenerateMonthlySummarySchema = z.object({
+  employeeId: z.string().uuid('Employee ID must be a string'),
+  year: z
+    .string()
+    .regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
+  month: z
+    .string()
+    .regex(
+      new RegExp(/^(?:0[1-9]|1[0-2])/),
+      'Invalid month format, must have two digits'
+    ),
+});
+
+export type GenerateMonthlySummaryRequest = z.infer<
+  typeof GenerateMonthlyAttendanceListSchema
+>;

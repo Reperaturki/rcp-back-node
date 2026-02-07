@@ -1651,4 +1651,41 @@ export class AttendanceService {
       attendances,
     };
   }
+
+  static async generateMonthlySummary(
+    employeeId: string,
+    year: number,
+    month: number
+  ): Promise<DownloadMonthlyAttendanceListResponse> {
+    const formattedDate = new Date(year, month, 0, 23, 59, 59, 999);
+
+    const report = await this.generateMonthlyReport(employeeId, year, month);
+    const employee = await prisma.employee.findUnique({
+      where: { id: employeeId },
+    });
+
+    if (!employee) {
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee not found.');
+    }
+
+    const builder = new PDFSectionBuilder(formattedDate);
+    builder.setFont(
+      'OpenSans',
+      path.join(__dirname, '../../../assets/fonts/Roboto-Regular.ttf')
+    );
+
+    builder.addAttendanceList(
+      `${employee.firstName} ${employee.lastName}`,
+      report.reportData
+    );
+
+    const stream = new PassThrough();
+    builder.doc.pipe(stream);
+    builder.doc.end();
+
+    return {
+      fileName: `monthly_report_${employeeId}_${year}_${month}.pdf`,
+      stream,
+    };
+  }
 }

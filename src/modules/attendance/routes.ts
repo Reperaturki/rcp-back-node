@@ -1,7 +1,5 @@
 import { Router } from 'express';
 import { AttendanceController } from './controllers/AttendanceController';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { isAuthenticated } from '../../middlewares/authMiddleware';
 import { isAdminOrReader } from '../../middlewares/isAdminOrReader';
 import { requireAuth } from '../../middlewares/isInRole';
 import { Roles } from '../../constants/roles';
@@ -637,6 +635,11 @@ router.get(
   */
   requireAuth(Roles.ADMIN),
   AttendanceController.downloadMonthlyAttendanceListForEveryone
+);
+router.get(
+  '/monthly-report/attendance-list/everyone/pdf/:year/:month',
+  requireAuth(Roles.ADMIN),
+  AttendanceController.downloadMonthlySummary
 );
 router.get(
   '/unregistered',

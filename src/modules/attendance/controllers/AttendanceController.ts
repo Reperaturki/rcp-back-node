@@ -13,6 +13,7 @@ import {
   GenerateMonthlyAttendanceListSchema,
   GenerateMonthlyReportForEveryoneSchema,
   GenerateMonthlyAttendanceListForEveryoneSchema,
+  GenerateMonthlySummarySchema,
 } from '../../../types/schemas/attendance';
 import { date } from 'zod';
 
@@ -332,6 +333,31 @@ export class AttendanceController {
       );
 
       res.status(200).json(attendances);
+    } catch (e) {
+      next(e);
+      return;
+    }
+  }
+
+  static async downloadMonthlySummary(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) {
+    try {
+      const validatedData = GenerateMonthlySummarySchema.parse(req.params);
+
+      const { fileName, stream } = await AttendanceService.generateMonthlySummary(
+        validatedData.employeeId,
+        parseInt(validatedData.year),
+        parseInt(validatedData.month)
+      );
+
+      res.setHeader('Content-Type', 'text/pdf; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+      stream.pipe(res);
+      return;
     } catch (e) {
       next(e);
       return;
