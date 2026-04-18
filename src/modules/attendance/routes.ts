@@ -452,7 +452,7 @@ router.get(
   }
 */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlyCsvReport,
+    AttendanceController.downloadMonthlyReportCSV,
 );
 router.get(
     '/monthly-report/pdf/:employeeId/:year/:month',
@@ -481,7 +481,7 @@ router.get(
   }
 */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlyPdfReport,
+    AttendanceController.downloadMonthlyReportPDF,
 );
 router.get(
     '/monthly-report/everyone/pdf/:year/:month',
@@ -529,7 +529,7 @@ router.get(
   #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
   */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlyPdfReportForEveryone,
+    AttendanceController.downloadMonthlyReportForEveryonePDF,
 );
 router.get(
     '/monthly-report/attendance-list/pdf/:employeeId/:year/:month',
@@ -585,7 +585,7 @@ router.get(
   #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
   */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlyAttendanceList,
+    AttendanceController.downloadMonthlyAttendanceListPDF,
 );
 router.get(
     '/monthly-report/attendance-list/everyone/pdf/:year/:month',
@@ -633,12 +633,7 @@ router.get(
   #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
   */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlyAttendanceListForEveryone,
-);
-router.get(
-    '/monthly-report/attendance-list/everyone/pdf/:year/:month',
-    requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlySummary,
+    AttendanceController.downloadMonthlyAttendanceListForEveryonePDF,
 );
 router.get(
     '/unregistered',
@@ -810,6 +805,16 @@ router.get(
 */
     requireAuth(Roles.ADMIN),
     AttendanceController.getAttendance,
+);
+router.get(
+    '/monthly-report/summary/json/:employeeId/:year/:month',
+    requireAuth(Roles.ADMIN),
+    AttendanceController.downloadMonthlySummaryJSON,
+);
+router.get(
+    '/monthly-report/summary/everyone/json/:year/:month',
+    requireAuth(Roles.ADMIN),
+    AttendanceController.downloadMonthlySummaryForEveryoneJSON,
 );
 
 export default router;
