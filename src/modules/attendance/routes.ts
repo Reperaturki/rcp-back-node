@@ -1,14 +1,13 @@
 import { Router } from 'express';
 import { AttendanceController } from './controllers/AttendanceController';
-import { isAdminOrReader } from '../../middlewares/isAdminOrReader';
 import { requireAuth } from '../../middlewares/isInRole';
 import { Roles } from '../../constants/roles';
 
 const router = Router();
 
 router.post(
-  '/read',
-  /*
+    '/read',
+    /*
   #swagger.tags = ['Attendance']
   #swagger.summary = 'Registers an attendance by reading card data'
   #swagger.description = 'Endpoint to save a card reading from a specific reader. Used for calculating attendance and working hours.'
@@ -78,12 +77,12 @@ router.post(
     }
   }
     */
-  isAdminOrReader,
-  AttendanceController.registerAttendance
+    requireAuth([Roles.ADMIN]),
+    AttendanceController.registerAttendance,
 );
 router.delete(
-  '/:attendanceId',
-  /*
+    '/:attendanceId',
+    /*
   #swagger.tags = ['Attendance']
   #swagger.summary = 'Deletes a specific attendance record by ID'
   #swagger.description = 'Endpoint to remove an attendance entry identified by its UUID. Requires admin privileges.'
@@ -112,12 +111,12 @@ router.delete(
   #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
   #swagger.responses[404] = { description: 'Attendance record not found' }
   */
-  requireAuth(Roles.ADMIN),
-  AttendanceController.deleteAttendance
+    requireAuth(Roles.ADMIN),
+    AttendanceController.deleteAttendance,
 );
 router.get(
-  '/monthly/:employeeId/:year/:month',
-  /*
+    '/monthly/:employeeId/:year/:month',
+    /*
     #swagger.tags = ['Attendance']
     #swagger.summary = "Get employee's monthly attendance"
     #swagger.description = "Used to display data about monthly attendance of the employee"
@@ -196,12 +195,12 @@ router.get(
       }
     }
   */
-  requireAuth(Roles.ADMIN),
-  AttendanceController.getMonthlyAttendanceForEmployee
+    requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
+    AttendanceController.getMonthlyAttendanceForEmployee,
 );
 router.get(
-  '/work-hours/:employeeId/:date',
-  /*
+    '/work-hours/:employeeId/:date',
+    /*
     #swagger.tags = ['Attendance']
     #swagger.summary = 'Get employee worked hours for the day'
     #swagger.description = 'Used mainly by card readers to display information to employee about his day at work.'
@@ -251,12 +250,12 @@ router.get(
       }
     }
   */
-  isAdminOrReader,
-  AttendanceController.getWorkHours
+    requireAuth([Roles.ADMIN]),
+    AttendanceController.getWorkHours,
 );
 router.get(
-  '/daily-norm/:employeeId/:date',
-  /* 
+    '/daily-norm/:employeeId/:date',
+    /* 
     #swagger.tags = ['Attendance']
     #swagger.summary = 'Get employee daily norm for the day'
     #swagger.description = 'Used maily by card reader to display information to employee about how much work does he has that day'
@@ -299,12 +298,12 @@ router.get(
       }
     }
   */
-  isAdminOrReader,
-  AttendanceController.calculateDailyNorm
+    requireAuth([Roles.ADMIN]),
+    AttendanceController.calculateDailyNorm,
 );
 router.get(
-  '/monthly-norm/:employeeId/:year/:month',
-  /*
+    '/monthly-norm/:employeeId/:year/:month',
+    /*
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get monthly norm for employee"
   #swagger.description = "Returns expected working time for each day of the month, considering holidays, leaves, and special adjustments."
@@ -354,12 +353,12 @@ router.get(
     }
   }
 */
-  requireAuth(Roles.ADMIN),
-  AttendanceController.getMonthlyNorm
+    requireAuth(Roles.ADMIN),
+    AttendanceController.getMonthlyNorm,
 );
 router.get(
-  '/monthly-report/:employeeId/:year/:month',
-  /*
+    '/monthly-report/:employeeId/:year/:month',
+    /*
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get full monthly attendance report"
   #swagger.description = "Returns a detailed summary of the employee's attendance for the specified month."
@@ -423,12 +422,12 @@ router.get(
     }
   }
 */
-  isAdminOrReader,
-  AttendanceController.generateMonthlyReport
+    requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
+    AttendanceController.generateMonthlyReport,
 );
 router.get(
-  '/monthly-report/csv/:employeeId/:year/:month',
-  /*
+    '/monthly-report/csv/:employeeId/:year/:month',
+    /*
   #swagger.tags = ['Attendance', 'Reports']
   #swagger.summary = "Download monthly CSV report"
   #swagger.description = "Returns a CSV stream for employee's monthly attendance."
@@ -452,12 +451,12 @@ router.get(
     }
   }
 */
-  requireAuth(Roles.ADMIN),
-  AttendanceController.downloadMonthlyCsvReport
+    requireAuth(Roles.ADMIN),
+    AttendanceController.downloadMonthlyCsvReport,
 );
 router.get(
-  '/monthly-report/pdf/:employeeId/:year/:month',
-  /*
+    '/monthly-report/pdf/:employeeId/:year/:month',
+    /*
   #swagger.tags = ['Attendance', 'Reports']
   #swagger.summary = "Download monthly PDF report"
   #swagger.description = "Returns a PDF stream with employee's attendance report for printing or preview."
@@ -481,12 +480,12 @@ router.get(
     }
   }
 */
-  requireAuth(Roles.ADMIN),
-  AttendanceController.downloadMonthlyPdfReport
+    requireAuth(Roles.ADMIN),
+    AttendanceController.downloadMonthlyPdfReport,
 );
 router.get(
-  '/monthly-report/everyone/pdf/:year/:month',
-  /*
+    '/monthly-report/everyone/pdf/:year/:month',
+    /*
   #swagger.tags = ['Attendance', 'Reports']
   #swagger.summary = 'Download monthly PDF report for everyone'
   #swagger.description = 'Generates and downloads a comprehensive PDF report for all employees for the specified year and month. Admin access required.'
@@ -529,12 +528,12 @@ router.get(
   }
   #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
   */
-  requireAuth(Roles.ADMIN),
-  AttendanceController.downloadMonthlyPdfReportForEveryone
+    requireAuth(Roles.ADMIN),
+    AttendanceController.downloadMonthlyPdfReportForEveryone,
 );
 router.get(
-  '/monthly-report/attendance-list/pdf/:employeeId/:year/:month',
-  /*
+    '/monthly-report/attendance-list/pdf/:employeeId/:year/:month',
+    /*
   #swagger.tags = ['Attendance', 'Reports']
   #swagger.summary = 'Download monthly attendance list PDF for one employee'
   #swagger.description = 'Generates and downloads a PDF attendance list for a specified employee for the given year and month. Admin access required.'
@@ -585,12 +584,12 @@ router.get(
   }
   #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
   */
-  requireAuth(Roles.ADMIN),
-  AttendanceController.downloadMonthlyAttendanceList
+    requireAuth(Roles.ADMIN),
+    AttendanceController.downloadMonthlyAttendanceList,
 );
 router.get(
-  '/monthly-report/attendance-list/everyone/pdf/:year/:month',
-  /*
+    '/monthly-report/attendance-list/everyone/pdf/:year/:month',
+    /*
   #swagger.tags = ['Attendance', 'Reports']
   #swagger.summary = 'Download monthly attendance list PDF for all employees'
   #swagger.description = 'Generates and downloads a PDF attendance list for all employees for the specified year and month. Admin access required.'
@@ -633,17 +632,17 @@ router.get(
   }
   #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
   */
-  requireAuth(Roles.ADMIN),
-  AttendanceController.downloadMonthlyAttendanceListForEveryone
+    requireAuth(Roles.ADMIN),
+    AttendanceController.downloadMonthlyAttendanceListForEveryone,
 );
 router.get(
-  '/monthly-report/attendance-list/everyone/pdf/:year/:month',
-  requireAuth(Roles.ADMIN),
-  AttendanceController.downloadMonthlySummary
+    '/monthly-report/attendance-list/everyone/pdf/:year/:month',
+    requireAuth(Roles.ADMIN),
+    AttendanceController.downloadMonthlySummary,
 );
 router.get(
-  '/unregistered',
-  /*
+    '/unregistered',
+    /*
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get unregistered card reads"
   #swagger.description = "Returns card reads which failed due to missing card or employee, stored temporarily in Redis."
@@ -668,12 +667,12 @@ router.get(
     }
   }
 */
-  requireAuth(Roles.ADMIN),
-  AttendanceController.getUnregisteredCardReads
+    requireAuth(Roles.ADMIN),
+    AttendanceController.getUnregisteredCardReads,
 );
 router.get(
-  '/daily',
-  /*
+    '/daily',
+    /*
   #swagger.tags = ['Attendance']
   #swagger.summary = 'Fetches attendance records for a specific date'
   #swagger.description = 'Returns all attendance entries registered on the given date. Requires admin authentication.'
@@ -740,12 +739,12 @@ router.get(
   }
   #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
   */
-  requireAuth(Roles.ADMIN),
-  AttendanceController.getAttendanceForDate
+    requireAuth(Roles.ADMIN),
+    AttendanceController.getAttendanceForDate,
 );
 router.get(
-  '/:employeeId',
-  /*
+    '/:employeeId',
+    /*
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get all attendance records for an employee"
   #swagger.description = "Returns all attendance records for an employee, paginated and optionally sorted."
@@ -809,8 +808,8 @@ router.get(
     }
   }
 */
-  requireAuth(Roles.ADMIN),
-  AttendanceController.getAttendance
+    requireAuth(Roles.ADMIN),
+    AttendanceController.getAttendance,
 );
 
 export default router;
