@@ -187,6 +187,60 @@ router.get(
 );
 router.get(
   "/for-month/:year/:month",
+  /*
+  #swagger.tags = ['Leave']
+  #swagger.summary = 'Get leaves for a specific month'
+  #swagger.description = 'Returns all leave requests that overlap the specified year and month. Available to administrators and leave roles.'
+  #swagger.path = '/leave/for-month/{year}/{month}'
+  #swagger.parameters['year'] = {
+    in: 'path',
+    required: true,
+    type: 'string',
+    pattern: '^\\d{4}$',
+    example: '2025'
+  }
+  #swagger.parameters['month'] = {
+    in: 'path',
+    required: true,
+    type: 'string',
+    pattern: '^(0[1-9]|1[0-2])$',
+    example: '08'
+  }
+  #swagger.responses[200] = {
+    description: 'List of leaves for the selected month',
+    content: {
+      "application/json": {
+        schema: {
+          type: 'object',
+          properties: {
+            leaves: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string', format: 'uuid' },
+                  startDate: { type: 'string', format: 'date' },
+                  endDate: { type: 'string', format: 'date' },
+                  isApproved: { type: 'boolean' },
+                  metadata: { type: ['object', 'null'], nullable: true },
+                  employee: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', format: 'uuid' },
+                      firstName: { type: 'string' },
+                      lastName: { type: 'string' }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[401] = { description: 'Unauthorized: missing leave permissions' }
+  */
   requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER, Roles.LEAVES_VIEWER]),
   LeaveController.getAllForMonth
 );
@@ -244,7 +298,7 @@ router.get(
   #swagger.tags = ['Leave', 'Reports']
   #swagger.summary = 'Download leave request PDF'
   #swagger.description = 'Generates and streams a PDF version of a leave request. Requires admin or manager role.'
-  #swagger.path = '/leave/pdf/{leaveId}'
+  #swagger.path = '/leave/request/pdf/{leaveId}'
   #swagger.parameters['leaveId'] = {
     in: 'path',
     description: 'UUID of the leave request',
@@ -267,12 +321,43 @@ router.get(
       }
     }
   }
+  #swagger.responses[401] = { description: 'Unauthorized: admin or leave manager role required' }
   */
   requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
   LeaveController.downloadLeaveRequest
 );
 router.get(
   "/report/xlsx/:year/:month",
+  /*
+  #swagger.tags = ['Leave', 'Reports']
+  #swagger.summary = 'Download monthly leave report XLSX'
+  #swagger.description = 'Generates and downloads a monthly leave report in XLSX format for Optima integration. Requires admin or leave manager role.'
+  #swagger.path = '/leave/report/xlsx/{year}/{month}'
+  #swagger.produces = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+  #swagger.parameters['year'] = {
+    in: 'path',
+    required: true,
+    type: 'string',
+    pattern: '^\\d{4}$',
+    example: '2025'
+  }
+  #swagger.parameters['month'] = {
+    in: 'path',
+    required: true,
+    type: 'string',
+    pattern: '^(0[1-9]|1[0-2])$',
+    example: '08'
+  }
+  #swagger.responses[200] = {
+    description: 'Monthly leave XLSX report generated and streamed',
+    content: {
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+        schema: { type: 'string', format: 'binary' }
+      }
+    }
+  }
+  #swagger.responses[401] = { description: 'Unauthorized: admin or leave manager role required' }
+  */
   requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
   LeaveController.downloadMonthlyReportOptimaXLSX
 );

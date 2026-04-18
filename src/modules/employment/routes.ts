@@ -12,6 +12,7 @@ router.post(
   #swagger.tags = ['Employment']
   #swagger.summary = 'Create new employment type'
   #swagger.description = 'Creates a new employment type with defined working hours and optional metadata.'
+  #swagger.path = '/employment/employment-type'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -48,6 +49,7 @@ router.post(
       }
     }
   }
+  #swagger.responses[401] = { description: 'Unauthorized: admin role required' }
 */
   requireAuth(Roles.ADMIN),
   EmploymentController.createEmploymentType
@@ -89,6 +91,8 @@ router.get(
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = 'Get all employment types'
+  #swagger.description = 'Returns all employment types available for assignment.'
+  #swagger.path = '/employment/employment-types'
   #swagger.responses[200] = {
     description: 'List of employment types',
     content: {
@@ -119,6 +123,7 @@ router.get(
       }
     }
   }
+  #swagger.responses[401] = { description: 'Unauthorized: admin role required' }
 */
   requireAuth(Roles.ADMIN),
   EmploymentController.getEmploymentTypes
@@ -128,6 +133,8 @@ router.get(
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = 'Get employment type by ID'
+  #swagger.description = 'Returns details of a single employment type.'
+  #swagger.path = '/employment/employment-types/{employmentTypeId}'
   #swagger.parameters['employmentTypeId'] = {
     in: 'path',
     required: true,
@@ -153,6 +160,7 @@ router.get(
       }
     }
   }
+  #swagger.responses[401] = { description: 'Unauthorized: admin role required' }
 */
   requireAuth(Roles.ADMIN),
   EmploymentController.getEmploymentTypeById
@@ -162,6 +170,8 @@ router.post(
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = 'Assign employment type to employee'
+  #swagger.description = 'Creates an employment record linking an employee to an employment type for a selected date range.'
+  #swagger.path = '/employment/assign-employment'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -219,6 +229,7 @@ router.post(
       }
     }
   }
+  #swagger.responses[401] = { description: 'Unauthorized: admin role required' }
 */
   requireAuth(Roles.ADMIN),
   EmploymentController.assignEmployment
@@ -268,6 +279,8 @@ router.get(
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = "Get employee's employment records"
+  #swagger.description = 'Returns employment history assigned to a specific employee.'
+  #swagger.path = '/employment/employee-employment/{employeeId}'
   #swagger.parameters['employeeId'] = {
     in: 'path',
     required: true,
@@ -313,6 +326,7 @@ router.get(
       }
     }
   }
+  #swagger.responses[401] = { description: 'Unauthorized: admin role required' }
 */
   requireAuth(Roles.ADMIN),
   EmploymentController.getEmployeeEmployment
@@ -323,6 +337,8 @@ router.post(
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = 'Set preferred working hours'
+  #swagger.description = 'Creates preferred working hours for an employee for a selected date range.'
+  #swagger.path = '/employment/preferred-working-hours'
   #swagger.requestBody = {
     required: true,
     content: {
@@ -369,6 +385,7 @@ router.post(
       }
     }
   }
+  #swagger.responses[401] = { description: 'Unauthorized: admin role required' }
 */
   requireAuth(Roles.ADMIN),
   PreferredWorkingHoursController.setPreferredWorkingHours
@@ -378,6 +395,8 @@ router.get(
   /*
   #swagger.tags = ['Employment']
   #swagger.summary = "Get employee's preferred working hours"
+  #swagger.description = 'Returns preferred working hours configured for a specific employee.'
+  #swagger.path = '/employment/preferred-working-hours/{employeeId}'
   #swagger.parameters['employeeId'] = {
     in: 'path',
     required: true,
@@ -412,6 +431,7 @@ router.get(
       }
     }
   }
+  #swagger.responses[401] = { description: 'Unauthorized: admin role required' }
 */
   requireAuth(Roles.ADMIN),
   PreferredWorkingHoursController.getPreferredWorkingHours

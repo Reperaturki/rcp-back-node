@@ -113,7 +113,7 @@ export interface GetMonthlySummaryResponse {
   overtimeHours: number;
 }
 
-export interface GenerateMonthlyReportResponse {
+export interface GetMonthlyReportResponse {
   // reportData: Record<string, any>;
   reportData: {
     date: string;
@@ -165,7 +165,7 @@ export interface DownloadMonthlyAttendanceListForEveryoneResponse {
   stream: PassThrough;
 }
 
-export interface DownloadMonthlySummary {
+export interface DownloadMonthlySummaryResponse {
   fileName: string;
   stream: PassThrough;
 }

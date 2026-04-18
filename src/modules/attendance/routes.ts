@@ -423,7 +423,7 @@ router.get(
   }
 */
     requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
-    AttendanceController.generateMonthlyReport,
+    AttendanceController.getMonthlyReport,
 );
 router.get(
     '/monthly-report/csv/:employeeId/:year/:month',
@@ -452,7 +452,7 @@ router.get(
   }
 */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlyReportCSV,
+    AttendanceController.downloadMonthlyReportCsv,
 );
 router.get(
     '/monthly-report/pdf/:employeeId/:year/:month',
@@ -481,7 +481,7 @@ router.get(
   }
 */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlyReportPDF,
+    AttendanceController.downloadMonthlyReportPdf,
 );
 router.get(
     '/monthly-report/everyone/pdf/:year/:month',
@@ -529,7 +529,7 @@ router.get(
   #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
   */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlyReportForEveryonePDF,
+    AttendanceController.downloadMonthlyReportForEveryonePdf,
 );
 router.get(
     '/monthly-report/attendance-list/pdf/:employeeId/:year/:month',
@@ -585,7 +585,7 @@ router.get(
   #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
   */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlyAttendanceListPDF,
+    AttendanceController.downloadMonthlyAttendanceListPdf,
 );
 router.get(
     '/monthly-report/attendance-list/everyone/pdf/:year/:month',
@@ -633,7 +633,7 @@ router.get(
   #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
   */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlyAttendanceListForEveryonePDF,
+    AttendanceController.downloadMonthlyAttendanceListForEveryonePdf,
 );
 router.get(
     '/unregistered',
@@ -808,13 +808,151 @@ router.get(
 );
 router.get(
     '/monthly-report/summary/json/:employeeId/:year/:month',
+    /*
+  #swagger.tags = ['Attendance', 'Reports']
+  #swagger.summary = 'Download monthly summary JSON for one employee'
+  #swagger.description = 'Generates and downloads a monthly attendance summary as a JSON file for the specified employee. Admin access required.'
+  #swagger.path = '/attendance/monthly-report/summary/json/{employeeId}/{year}/{month}'
+  #swagger.produces = ['application/json']
+  #swagger.parameters['employeeId'] = {
+    in: 'path',
+    description: 'UUID of the employee',
+    required: true,
+    type: 'string',
+    format: 'uuid',
+    example: 'e3a1b15f-1234-4abc-8fdd-1234567890ab'
+  }
+  #swagger.parameters['year'] = {
+    in: 'path',
+    description: 'Year of the summary (4 digits)',
+    required: true,
+    type: 'string',
+    pattern: '^\\d{4}$',
+    example: '2025'
+  }
+  #swagger.parameters['month'] = {
+    in: 'path',
+    description: 'Month of the summary (2 digits, 01-12)',
+    required: true,
+    type: 'string',
+    pattern: '^(0[1-9]|1[0-2])$',
+    example: '07'
+  }
+  #swagger.responses[200] = {
+    description: 'Monthly summary JSON successfully generated and streamed',
+    content: {
+      'application/json': {
+        schema: {
+          type: 'string',
+          format: 'binary'
+        },
+        headers: {
+          'Content-Disposition': {
+            description: 'Suggested filename for the JSON file',
+            schema: {
+              type: 'string',
+              example: 'Podsumowanie_Miesieczne_John_Doe_2025_07.json'
+            }
+          }
+        },
+        examples: {
+          sample: {
+            value: {
+              uuid: 'e3a1b15f-1234-4abc-8fdd-1234567890ab',
+              firstName: 'John',
+              lastName: 'Doe',
+              workedHours: 160,
+              workedMinutes: 0,
+              overtimeWeekdaysHours: 4,
+              overtimeWeekdaysMinutes: 30,
+              overtimeSaturdaysHours: 0,
+              overtimeSaturdaysMinutes: 0,
+              leaveHours: 8,
+              leaveMinutes: 0
+            }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
+  */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlySummaryJSON,
+    AttendanceController.downloadMonthlySummaryJson,
 );
 router.get(
     '/monthly-report/summary/everyone/json/:year/:month',
+    /*
+  #swagger.tags = ['Attendance', 'Reports']
+  #swagger.summary = 'Download monthly summary JSON for all employees'
+  #swagger.description = 'Generates and downloads a monthly attendance summary as a JSON file for all active employees. Admin access required.'
+  #swagger.path = '/attendance/monthly-report/summary/everyone/json/{year}/{month}'
+  #swagger.produces = ['application/json']
+  #swagger.parameters['year'] = {
+    in: 'path',
+    description: 'Year of the summary (4 digits)',
+    required: true,
+    type: 'string',
+    pattern: '^\\d{4}$',
+    example: '2025'
+  }
+  #swagger.parameters['month'] = {
+    in: 'path',
+    description: 'Month of the summary (2 digits, 01-12)',
+    required: true,
+    type: 'string',
+    pattern: '^(0[1-9]|1[0-2])$',
+    example: '07'
+  }
+  #swagger.responses[200] = {
+    description: 'Monthly summary JSON for all employees successfully generated and streamed',
+    content: {
+      'application/json': {
+        schema: {
+          type: 'string',
+          format: 'binary'
+        },
+        headers: {
+          'Content-Disposition': {
+            description: 'Suggested filename for the JSON file',
+            schema: {
+              type: 'string',
+              example: 'Podsumowanie_Miesieczne_EVERYONE_2025_07.json'
+            }
+          }
+        },
+        examples: {
+          sample: {
+            value: [
+              {
+                uuid: 'e3a1b15f-1234-4abc-8fdd-1234567890ab',
+                firstName: 'John',
+                lastName: 'Doe',
+                workedHours: 160,
+                workedMinutes: 0,
+                overtimeWeekdaysHours: 4,
+                overtimeWeekdaysMinutes: 30,
+                overtimeSaturdaysHours: 0,
+                overtimeSaturdaysMinutes: 0,
+                leaveHours: 8,
+                leaveMinutes: 0
+              },
+              {
+                uuid: 'f4b2c26a-4321-4def-9abc-abcdef123456',
+                firstName: 'Jane',
+                lastName: 'Smith',
+                error: 'Employee not found.'
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[401] = { description: 'Unauthorized: admin privileges required' }
+  */
     requireAuth(Roles.ADMIN),
-    AttendanceController.downloadMonthlySummaryForEveryoneJSON,
+    AttendanceController.downloadMonthlySummaryForEveryoneJson,
 );
 
 export default router;

@@ -10,9 +10,10 @@ const route = Router();
 route.get(
   '/',
   /*
-    #swagger.tags = ['Role'];
-    #swagger.summary = 'Get all roles';
-    #swagger.description = 'Returns a list of all available roles in the system.';
+    #swagger.tags = ['Role']
+    #swagger.summary = 'Get all roles'
+    #swagger.description = 'Returns a list of all roles available in the system. Access is restricted to administrators.'
+    #swagger.path = '/role'
     #swagger.responses[200] = {
       description: 'List of roles',
       content: {
@@ -38,6 +39,7 @@ route.get(
         }
       }
     }
+    #swagger.responses[401] = { description: 'Unauthorized: admin role required' }
     */
   requireAuth(Roles.ADMIN),
   RoleController.GetAllRoles

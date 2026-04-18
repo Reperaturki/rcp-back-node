@@ -6,10 +6,11 @@ router.get(
   "/",
   /*
     #swagger.tags = ['Health']
-    #swagger.summary = 'Test API connection'
-    #swagger.description = 'If API is up and running returns 200OK'
+    #swagger.summary = 'Check API health'
+    #swagger.description = 'Returns HTTP 200 when the API is up and running.'
+    #swagger.path = '/health'
     #swagger.responses[200] = {
-      description: 'OK response',
+      description: 'API is healthy'
     }
     */
   (req: Request, res: Response) => {

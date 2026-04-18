@@ -122,7 +122,7 @@ export const GetMonthlySummarySchema = z.object({
 
 export type GetMonthlySummaryRequest = z.infer<typeof GetMonthlySummarySchema>;
 
-export const GenerateMonthlyReportSchema = z.object({
+export const MonthlyReportParamsSchema = z.object({
     employeeId: z.string().uuid('Employee ID must be a string'),
     year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
     month: z
@@ -130,18 +130,18 @@ export const GenerateMonthlyReportSchema = z.object({
         .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
 });
 
-export type GenerateMonthlyReportRequest = z.infer<typeof GenerateMonthlyReportSchema>;
+export type MonthlyReportParams = z.infer<typeof MonthlyReportParamsSchema>;
 
-export const GenerateMonthlyReportForEveryoneSchema = z.object({
+export const MonthlyReportForEveryoneParamsSchema = z.object({
     year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
     month: z
         .string()
         .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
 });
 
-export type GenerateMonthlyReportForEveryoneRequest = z.infer<typeof GenerateMonthlyReportSchema>;
+export type MonthlyReportForEveryoneParams = z.infer<typeof MonthlyReportForEveryoneParamsSchema>;
 
-export const GenerateMonthlyAttendanceListSchema = z.object({
+export const MonthlyAttendanceListParamsSchema = z.object({
     employeeId: z.string().uuid('Employee ID must be a string'),
     year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
     month: z
@@ -149,19 +149,19 @@ export const GenerateMonthlyAttendanceListSchema = z.object({
         .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
 });
 
-export type GenerateMonthlyAttendanceListRequest = z.infer<
-    typeof GenerateMonthlyAttendanceListSchema
+export type MonthlyAttendanceListParams = z.infer<
+    typeof MonthlyAttendanceListParamsSchema
 >;
 
-export const GenerateMonthlyAttendanceListForEveryoneSchema = z.object({
+export const MonthlyAttendanceListForEveryoneParamsSchema = z.object({
     year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
     month: z
         .string()
         .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
 });
 
-export type GenerateMonthlyAttendanceListForEveryoneRequest = z.infer<
-    typeof GenerateMonthlyAttendanceListSchema
+export type MonthlyAttendanceListForEveryoneParams = z.infer<
+    typeof MonthlyAttendanceListForEveryoneParamsSchema
 >;
 
 export const GetAttendanceForDateSchema = z.object({
@@ -177,7 +177,7 @@ export const GetAttendanceForDateSchema = z.object({
 
 export type GetAttendanceForDateRequest = z.infer<typeof GetAttendanceForDateSchema>;
 
-export const GenerateMonthlySummarySchema = z.object({
+export const MonthlySummaryParamsSchema = z.object({
     employeeId: z.string().uuid('Employee ID must be a string'),
     year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
     month: z
@@ -185,15 +185,15 @@ export const GenerateMonthlySummarySchema = z.object({
         .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
 });
 
-export type GenerateMonthlySummaryRequest = z.infer<typeof GenerateMonthlyAttendanceListSchema>;
+export type MonthlySummaryParams = z.infer<typeof MonthlySummaryParamsSchema>;
 
-export const GenerateMonthlySummaryForEveryoneSchema = z.object({
+export const MonthlySummaryForEveryoneParamsSchema = z.object({
     year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
     month: z
         .string()
         .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
 });
 
-export type GenerateMonthlySummaryForEveryoneRequest = z.infer<
-    typeof GenerateMonthlyAttendanceListSchema
+export type MonthlySummaryForEveryoneParams = z.infer<
+    typeof MonthlySummaryForEveryoneParamsSchema
 >;

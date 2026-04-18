@@ -1,5 +1,5 @@
 import PDFDocument from "pdfkit-table";
-import { GenerateMonthlyReportResponse } from "../types/models/attendance";
+import { GetMonthlyReportResponse } from "../types/models/attendance";
 
 export type SummaryData = {
   totalWorked: string;
@@ -96,8 +96,8 @@ export class PDFSectionBuilder {
 
   addMonthlyReport(
     fullName: string,
-    report: GenerateMonthlyReportResponse,
-    reportData: GenerateMonthlyReportResponse["reportData"]
+    report: GetMonthlyReportResponse,
+    reportData: GetMonthlyReportResponse["reportData"]
   ) {
     const summaryData: SummaryData = {
       totalWorked: `${String(report.totalWorkedHours).padStart(
@@ -194,7 +194,7 @@ export class PDFSectionBuilder {
 
   addAttendanceList(
     fullName: string,
-    reportData: GenerateMonthlyReportResponse["reportData"]
+    reportData: GetMonthlyReportResponse["reportData"]
   ) {
     this.doc.fontSize(18).text(`Lista obecności\n${this.month} ${this.year}`, {
       align: "center",

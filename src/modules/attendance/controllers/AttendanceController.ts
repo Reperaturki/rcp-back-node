@@ -8,12 +8,13 @@ import {
     CalculateDaliyNormSchema,
     GetMonthlyNormSchema,
     GetMonthlyAttendanceForEmployeeSchema,
-    GenerateMonthlyReportSchema,
+    MonthlyReportParamsSchema,
     GetAttendanceForDateSchema,
-    GenerateMonthlyAttendanceListSchema,
-    GenerateMonthlyReportForEveryoneSchema,
-    GenerateMonthlyAttendanceListForEveryoneSchema,
-    GenerateMonthlySummarySchema,
+    MonthlyAttendanceListParamsSchema,
+    MonthlyReportForEveryoneParamsSchema,
+    MonthlyAttendanceListForEveryoneParamsSchema,
+    MonthlySummaryParamsSchema,
+    MonthlySummaryForEveryoneParamsSchema,
 } from '../../../types/schemas/attendance';
 import { date } from 'zod';
 
@@ -145,11 +146,11 @@ export class AttendanceController {
         }
     }
 
-    static async generateMonthlyReport(req: Request, res: Response, next: NextFunction) {
+    static async getMonthlyReport(req: Request, res: Response, next: NextFunction) {
         try {
-            const validatedData = GenerateMonthlyReportSchema.parse(req.params);
+            const validatedData = MonthlyReportParamsSchema.parse(req.params);
 
-            const summary = await AttendanceService.generateMonthlyReport(
+            const summary = await AttendanceService.getMonthlyReport(
                 validatedData.employeeId,
                 parseInt(validatedData.year),
                 parseInt(validatedData.month),
@@ -163,11 +164,11 @@ export class AttendanceController {
         }
     }
 
-    static async downloadMonthlyReportCSV(req: Request, res: Response, next: NextFunction) {
+    static async downloadMonthlyReportCsv(req: Request, res: Response, next: NextFunction) {
         try {
-            const validatedData = GenerateMonthlyReportSchema.parse(req.params);
+            const validatedData = MonthlyReportParamsSchema.parse(req.params);
 
-            const { fileName, stream } = await AttendanceService.generateCSVReport(
+            const { fileName, stream } = await AttendanceService.createMonthlyReportCsv(
                 validatedData.employeeId,
                 parseInt(validatedData.year),
                 parseInt(validatedData.month),
@@ -184,11 +185,11 @@ export class AttendanceController {
         }
     }
 
-    static async downloadMonthlyReportPDF(req: Request, res: Response, next: NextFunction) {
+    static async downloadMonthlyReportPdf(req: Request, res: Response, next: NextFunction) {
         try {
-            const validatedData = GenerateMonthlyReportSchema.parse(req.params);
+            const validatedData = MonthlyReportParamsSchema.parse(req.params);
 
-            const { fileName, stream } = await AttendanceService.generatePDFReport(
+            const { fileName, stream } = await AttendanceService.createMonthlyReportPdf(
                 validatedData.employeeId,
                 parseInt(validatedData.year),
                 parseInt(validatedData.month),
@@ -205,15 +206,16 @@ export class AttendanceController {
         }
     }
 
-    static async downloadMonthlyReportForEveryonePDF(
+    static async downloadMonthlyReportForEveryonePdf(
         req: Request,
         res: Response,
         next: NextFunction,
     ) {
         try {
-            const validatedData = GenerateMonthlyReportForEveryoneSchema.parse(req.params);
+            const validatedData = MonthlyReportForEveryoneParamsSchema.parse(req.params);
 
-            const { fileName, stream } = await AttendanceService.generatePDFReportForEveryone(
+            const { fileName, stream } =
+                await AttendanceService.createMonthlyReportPdfForEveryone(
                 parseInt(validatedData.year),
                 parseInt(validatedData.month),
             );
@@ -229,11 +231,15 @@ export class AttendanceController {
         }
     }
 
-    static async downloadMonthlyAttendanceListPDF(req: Request, res: Response, next: NextFunction) {
+    static async downloadMonthlyAttendanceListPdf(
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ) {
         try {
-            const validatedData = GenerateMonthlyAttendanceListSchema.parse(req.params);
+            const validatedData = MonthlyAttendanceListParamsSchema.parse(req.params);
 
-            const { fileName, stream } = await AttendanceService.generateMonthlyAttendanceListPDF(
+            const { fileName, stream } = await AttendanceService.createMonthlyAttendanceListPdf(
                 validatedData.employeeId,
                 parseInt(validatedData.year),
                 parseInt(validatedData.month),
@@ -250,16 +256,16 @@ export class AttendanceController {
         }
     }
 
-    static async downloadMonthlyAttendanceListForEveryonePDF(
+    static async downloadMonthlyAttendanceListForEveryonePdf(
         req: Request,
         res: Response,
         next: NextFunction,
     ) {
         try {
-            const validatedData = GenerateMonthlyAttendanceListForEveryoneSchema.parse(req.params);
+            const validatedData = MonthlyAttendanceListForEveryoneParamsSchema.parse(req.params);
 
             const { fileName, stream } =
-                await AttendanceService.generateMonthlyAttendanceListForEveryonePDF(
+                await AttendanceService.createMonthlyAttendanceListPdfForEveryone(
                     parseInt(validatedData.year),
                     parseInt(validatedData.month),
                 );
@@ -300,11 +306,11 @@ export class AttendanceController {
         }
     }
 
-    static async downloadMonthlySummaryJSON(req: Request, res: Response, next: NextFunction) {
+    static async downloadMonthlySummaryJson(req: Request, res: Response, next: NextFunction) {
         try {
-            const validatedData = GenerateMonthlySummarySchema.parse(req.params);
+            const validatedData = MonthlySummaryParamsSchema.parse(req.params);
 
-            const { fileName, stream } = await AttendanceService.generateMonthlySummaryJSON(
+            const { fileName, stream } = await AttendanceService.createMonthlySummaryJson(
                 validatedData.employeeId,
                 parseInt(validatedData.year),
                 parseInt(validatedData.month),
@@ -321,16 +327,16 @@ export class AttendanceController {
         }
     }
 
-    static async downloadMonthlySummaryForEveryoneJSON(
+    static async downloadMonthlySummaryForEveryoneJson(
         req: Request,
         res: Response,
         next: NextFunction,
     ) {
         try {
-            const validatedData = GenerateMonthlyReportForEveryoneSchema.parse(req.params);
+            const validatedData = MonthlySummaryForEveryoneParamsSchema.parse(req.params);
 
             const { fileName, stream } =
-                await AttendanceService.generateMonthlySummaryForEveryoneJSON(
+                await AttendanceService.createMonthlySummaryJsonForEveryone(
                     parseInt(validatedData.year),
                     parseInt(validatedData.month),
                 );

@@ -1,4 +1,5 @@
 {
+  "swagger": "2.0",
   "openapi": "3.0.0",
   "info": {
     "title": "RCP Api",
@@ -67,7 +68,9 @@
   "paths": {
     "/attendance/read": {
       "post": {
-        "tags": ["Attendance"],
+        "tags": [
+          "Attendance"
+        ],
         "summary": "Registers an attendance by reading card data",
         "description": "Endpoint to save a card reading from a specific reader. Used for calculating attendance and working hours.",
         "parameters": [
@@ -123,7 +126,11 @@
                         },
                         "type": {
                           "type": "string",
-                          "enum": ["ENTRY", "EXIT", "BOTH"]
+                          "enum": [
+                            "ENTRY",
+                            "EXIT",
+                            "BOTH"
+                          ]
                         },
                         "metadata": {
                           "type": "object"
@@ -180,7 +187,11 @@
                     "example": 1714321231231
                   }
                 },
-                "required": ["cardKey", "readerId", "dateTimeRead"]
+                "required": [
+                  "cardKey",
+                  "readerId",
+                  "dateTimeRead"
+                ]
               }
             }
           }
@@ -189,7 +200,9 @@
     },
     "/attendance/{attendanceId}": {
       "delete": {
-        "tags": ["Attendance"],
+        "tags": [
+          "Attendance"
+        ],
         "summary": "Deletes a specific attendance record by ID",
         "description": "Endpoint to remove an attendance entry identified by its UUID. Requires admin privileges.",
         "parameters": [
@@ -201,6 +214,11 @@
             "description": "UUID of the attendance record to delete",
             "format": "uuid",
             "example": "8df4c8b6-bb62-4b2a-9a1e-39c99132c0de"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -231,7 +249,9 @@
     },
     "/attendance/monthly/{employeeId}/{year}/{month}": {
       "get": {
-        "tags": ["Attendance"],
+        "tags": [
+          "Attendance"
+        ],
         "summary": "Get employee's monthly attendance",
         "description": "Used to display data about monthly attendance of the employee",
         "parameters": [
@@ -255,6 +275,11 @@
             "required": true,
             "type": "number",
             "example": 4
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           },
           {
             "name": "limit",
@@ -282,7 +307,10 @@
             "in": "query",
             "required": false,
             "type": "string",
-            "enum": ["asc", "desc"],
+            "enum": [
+              "asc",
+              "desc"
+            ],
             "example": "desc"
           }
         ],
@@ -371,7 +399,9 @@
     },
     "/attendance/work-hours/{employeeId}/{date}": {
       "get": {
-        "tags": ["Attendance"],
+        "tags": [
+          "Attendance"
+        ],
         "summary": "Get employee worked hours for the day",
         "description": "Used mainly by card readers to display information to employee about his day at work.",
         "parameters": [
@@ -456,7 +486,9 @@
     },
     "/attendance/daily-norm/{employeeId}/{date}": {
       "get": {
-        "tags": ["Attendance"],
+        "tags": [
+          "Attendance"
+        ],
         "summary": "Get employee daily norm for the day",
         "description": "Used maily by card reader to display information to employee about how much work does he has that day",
         "parameters": [
@@ -531,7 +563,9 @@
     },
     "/attendance/monthly-norm/{employeeId}/{year}/{month}": {
       "get": {
-        "tags": ["Attendance"],
+        "tags": [
+          "Attendance"
+        ],
         "summary": "Get monthly norm for employee",
         "description": "Returns expected working time for each day of the month, considering holidays, leaves, and special adjustments.",
         "parameters": [
@@ -555,6 +589,11 @@
             "required": true,
             "type": "number",
             "example": 4
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -625,7 +664,9 @@
     },
     "/attendance/monthly-report/{employeeId}/{year}/{month}": {
       "get": {
-        "tags": ["Attendance"],
+        "tags": [
+          "Attendance"
+        ],
         "summary": "Get full monthly attendance report",
         "description": "Returns a detailed summary of the employee's attendance for the specified month.",
         "parameters": [
@@ -773,10 +814,15 @@
     },
     "/attendance/monthly-report/csv/{employeeId}/{year}/{month}": {
       "get": {
-        "tags": ["Attendance", "Reports"],
+        "tags": [
+          "Attendance",
+          "Reports"
+        ],
         "summary": "Download monthly CSV report",
         "description": "Returns a CSV stream for employee's monthly attendance.",
-        "produces": ["text/csv"],
+        "produces": [
+          "text/csv"
+        ],
         "parameters": [
           {
             "name": "employeeId",
@@ -795,6 +841,11 @@
             "in": "path",
             "required": true,
             "type": "number"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -814,10 +865,15 @@
     },
     "/attendance/monthly-report/pdf/{employeeId}/{year}/{month}": {
       "get": {
-        "tags": ["Attendance", "Reports"],
+        "tags": [
+          "Attendance",
+          "Reports"
+        ],
         "summary": "Download monthly PDF report",
         "description": "Returns a PDF stream with employee's attendance report for printing or preview.",
-        "produces": ["application/pdf"],
+        "produces": [
+          "application/pdf"
+        ],
         "parameters": [
           {
             "name": "employeeId",
@@ -836,6 +892,11 @@
             "in": "path",
             "required": true,
             "type": "number"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -855,10 +916,15 @@
     },
     "/attendance/monthly-report/everyone/pdf/{year}/{month}": {
       "get": {
-        "tags": ["Attendance", "Reports"],
+        "tags": [
+          "Attendance",
+          "Reports"
+        ],
         "summary": "Download monthly PDF report for everyone",
         "description": "Generates and downloads a comprehensive PDF report for all employees for the specified year and month. Admin access required.",
-        "produces": ["text/pdf; charset=utf-8"],
+        "produces": [
+          "text/pdf; charset=utf-8"
+        ],
         "parameters": [
           {
             "name": "year",
@@ -877,6 +943,11 @@
             "description": "Month of the report (2 digits, 01-12)",
             "pattern": "^(0[1-9]|1[0-2])$",
             "example": "07"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -908,10 +979,15 @@
     },
     "/attendance/monthly-report/attendance-list/pdf/{employeeId}/{year}/{month}": {
       "get": {
-        "tags": ["Attendance", "Reports"],
+        "tags": [
+          "Attendance",
+          "Reports"
+        ],
         "summary": "Download monthly attendance list PDF for one employee",
         "description": "Generates and downloads a PDF attendance list for a specified employee for the given year and month. Admin access required.",
-        "produces": ["text/pdf; charset=utf-8"],
+        "produces": [
+          "text/pdf; charset=utf-8"
+        ],
         "parameters": [
           {
             "name": "employeeId",
@@ -939,6 +1015,11 @@
             "description": "Month of the report (2 digits, 01-12)",
             "pattern": "^(0[1-9]|1[0-2])$",
             "example": "07"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -970,10 +1051,15 @@
     },
     "/attendance/monthly-report/attendance-list/everyone/pdf/{year}/{month}": {
       "get": {
-        "tags": ["Attendance", "Reports"],
+        "tags": [
+          "Attendance",
+          "Reports"
+        ],
         "summary": "Download monthly attendance list PDF for all employees",
         "description": "Generates and downloads a PDF attendance list for all employees for the specified year and month. Admin access required.",
-        "produces": ["text/pdf; charset=utf-8"],
+        "produces": [
+          "text/pdf; charset=utf-8"
+        ],
         "parameters": [
           {
             "name": "year",
@@ -992,6 +1078,11 @@
             "description": "Month of the report (2 digits, 01-12)",
             "pattern": "^(0[1-9]|1[0-2])$",
             "example": "07"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -1023,9 +1114,18 @@
     },
     "/attendance/unregistered": {
       "get": {
-        "tags": ["Attendance"],
+        "tags": [
+          "Attendance"
+        ],
         "summary": "Get unregistered card reads",
         "description": "Returns card reads which failed due to missing card or employee, stored temporarily in Redis.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of unregistered card reads",
@@ -1063,10 +1163,17 @@
     },
     "/attendance/daily": {
       "get": {
-        "tags": ["Attendance"],
+        "tags": [
+          "Attendance"
+        ],
         "summary": "Fetches attendance records for a specific date",
         "description": "Returns all attendance entries registered on the given date. Requires admin authentication.",
         "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          },
           {
             "name": "date",
             "in": "query",
@@ -1184,7 +1291,9 @@
     },
     "/attendance/{employeeId}": {
       "get": {
-        "tags": ["Attendance"],
+        "tags": [
+          "Attendance"
+        ],
         "summary": "Get all attendance records for an employee",
         "description": "Returns all attendance records for an employee, paginated and optionally sorted.",
         "parameters": [
@@ -1192,6 +1301,11 @@
             "name": "employeeId",
             "in": "path",
             "required": true,
+            "type": "string"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
             "type": "string"
           },
           {
@@ -1220,7 +1334,10 @@
             "in": "query",
             "required": false,
             "type": "string",
-            "enum": ["asc", "desc"],
+            "enum": [
+              "asc",
+              "desc"
+            ],
             "example": "desc"
           }
         ],
@@ -1304,9 +1421,188 @@
         }
       }
     },
+    "/attendance/monthly-report/summary/json/{employeeId}/{year}/{month}": {
+      "get": {
+        "tags": [
+          "Attendance",
+          "Reports"
+        ],
+        "summary": "Download monthly summary JSON for one employee",
+        "description": "Generates and downloads a monthly attendance summary as a JSON file for the specified employee. Admin access required.",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "UUID of the employee",
+            "format": "uuid",
+            "example": "e3a1b15f-1234-4abc-8fdd-1234567890ab"
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Year of the summary (4 digits)",
+            "pattern": "^\\d{4}$",
+            "example": "2025"
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Month of the summary (2 digits, 01-12)",
+            "pattern": "^(0[1-9]|1[0-2])$",
+            "example": "07"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Monthly summary JSON successfully generated and streamed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "headers": {
+                  "Content-Disposition": {
+                    "description": "Suggested filename for the JSON file",
+                    "schema": {
+                      "type": "string",
+                      "example": "Podsumowanie_Miesieczne_John_Doe_2025_07.json"
+                    }
+                  }
+                },
+                "examples": {
+                  "sample": {
+                    "value": {
+                      "uuid": "e3a1b15f-1234-4abc-8fdd-1234567890ab",
+                      "firstName": "John",
+                      "lastName": "Doe",
+                      "workedHours": 160,
+                      "workedMinutes": 0,
+                      "overtimeWeekdaysHours": 4,
+                      "overtimeWeekdaysMinutes": 30,
+                      "overtimeSaturdaysHours": 0,
+                      "overtimeSaturdaysMinutes": 0,
+                      "leaveHours": 8,
+                      "leaveMinutes": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin privileges required"
+          }
+        }
+      }
+    },
+    "/attendance/monthly-report/summary/everyone/json/{year}/{month}": {
+      "get": {
+        "tags": [
+          "Attendance",
+          "Reports"
+        ],
+        "summary": "Download monthly summary JSON for all employees",
+        "description": "Generates and downloads a monthly attendance summary as a JSON file for all active employees. Admin access required.",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Year of the summary (4 digits)",
+            "pattern": "^\\d{4}$",
+            "example": "2025"
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Month of the summary (2 digits, 01-12)",
+            "pattern": "^(0[1-9]|1[0-2])$",
+            "example": "07"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Monthly summary JSON for all employees successfully generated and streamed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "headers": {
+                  "Content-Disposition": {
+                    "description": "Suggested filename for the JSON file",
+                    "schema": {
+                      "type": "string",
+                      "example": "Podsumowanie_Miesieczne_EVERYONE_2025_07.json"
+                    }
+                  }
+                },
+                "examples": {
+                  "sample": {
+                    "value": [
+                      {
+                        "uuid": "e3a1b15f-1234-4abc-8fdd-1234567890ab",
+                        "firstName": "John",
+                        "lastName": "Doe",
+                        "workedHours": 160,
+                        "workedMinutes": 0,
+                        "overtimeWeekdaysHours": 4,
+                        "overtimeWeekdaysMinutes": 30,
+                        "overtimeSaturdaysHours": 0,
+                        "overtimeSaturdaysMinutes": 0,
+                        "leaveHours": 8,
+                        "leaveMinutes": 0
+                      },
+                      {
+                        "uuid": "f4b2c26a-4321-4def-9abc-abcdef123456",
+                        "firstName": "Jane",
+                        "lastName": "Smith",
+                        "error": "Employee not found."
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin privileges required"
+          }
+        }
+      }
+    },
     "/auth/login": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Log in to the system",
         "description": "Authenticate a user using local strategy (username/password).",
         "responses": {
@@ -1357,7 +1653,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email", "password"],
+                "required": [
+                  "email",
+                  "password"
+                ],
                 "properties": {
                   "email": {
                     "type": "string",
@@ -1376,9 +1675,18 @@
     },
     "/auth/logout": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Log out",
         "description": "Logs the current user out by destroying the session.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Logged out successfully",
@@ -1404,9 +1712,18 @@
     },
     "/auth/change-password": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Change password",
         "description": "Allows an authenticated user to change their password.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Password changed successfully",
@@ -1431,7 +1748,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["oldPassword", "newPassword"],
+                "required": [
+                  "oldPassword",
+                  "newPassword"
+                ],
                 "properties": {
                   "oldPassword": {
                     "type": "string",
@@ -1450,7 +1770,9 @@
     },
     "/auth/request-password-reset": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Request password reset",
         "description": "Initiates password reset and sends an email with reset link if user exists.",
         "responses": {
@@ -1485,7 +1807,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email"],
+                "required": [
+                  "email"
+                ],
                 "properties": {
                   "email": {
                     "type": "string",
@@ -1500,7 +1824,9 @@
     },
     "/auth/reset-password": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Reset password",
         "description": "Resets user password using token provided in the email.",
         "responses": {
@@ -1527,7 +1853,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["token", "newPassword"],
+                "required": [
+                  "token",
+                  "newPassword"
+                ],
                 "properties": {
                   "token": {
                     "type": "string",
@@ -1546,9 +1875,18 @@
     },
     "/auth/invite": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Create new invitation",
         "description": "Allows an admin to invite a new user to the system.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Invitation created",
@@ -1573,7 +1911,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email", "role"],
+                "required": [
+                  "email",
+                  "role"
+                ],
                 "properties": {
                   "email": {
                     "type": "string",
@@ -1592,9 +1933,18 @@
     },
     "/auth/invite/resend": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Resend invitation",
         "description": "Resends an invitation email to a user.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Invitation resent",
@@ -1619,7 +1969,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email"],
+                "required": [
+                  "email"
+                ],
                 "properties": {
                   "email": {
                     "type": "string",
@@ -1634,7 +1986,9 @@
     },
     "/auth/invite/accept": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Accept invitation",
         "description": "Accepts invitation and creates user account.",
         "responses": {
@@ -1661,7 +2015,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["token", "password"],
+                "required": [
+                  "token",
+                  "password"
+                ],
                 "properties": {
                   "token": {
                     "type": "string",
@@ -1680,9 +2037,18 @@
     },
     "/auth/invite/remove": {
       "delete": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Remove invitation",
         "description": "Deletes an existing pending invitation.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Invitation removed",
@@ -1710,7 +2076,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email"],
+                "required": [
+                  "email"
+                ],
                 "properties": {
                   "email": {
                     "type": "string",
@@ -1725,9 +2093,18 @@
     },
     "/auth/invite/list": {
       "get": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "List all invites",
         "description": "Returns a list of all created invitations.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of invites",
@@ -1779,7 +2156,9 @@
     },
     "/auth/invite/{id}": {
       "get": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "summary": "Get invite by ID",
         "description": "Returns a specific invitation by its ID.",
         "parameters": [
@@ -1787,6 +2166,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "type": "string"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
             "type": "string"
           }
         ],
@@ -1837,9 +2221,18 @@
     },
     "/card": {
       "get": {
-        "tags": ["Card"],
+        "tags": [
+          "Card"
+        ],
         "summary": "Get all cards",
         "description": "Returns a list of all cards in the system along with assigned employee and metadata.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of cards",
@@ -1907,9 +2300,18 @@
     },
     "/card/assign": {
       "post": {
-        "tags": ["Card"],
+        "tags": [
+          "Card"
+        ],
         "summary": "Assign a card",
         "description": "Assigns a card to an employee.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Card assigned successfully",
@@ -1954,7 +2356,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["key", "employeeId"],
+                "required": [
+                  "key",
+                  "employeeId"
+                ],
                 "properties": {
                   "key": {
                     "type": "string",
@@ -1977,7 +2382,9 @@
     },
     "/card/employee/{employeeId}": {
       "get": {
-        "tags": ["Card"],
+        "tags": [
+          "Card"
+        ],
         "summary": "Get cards assigned to employee",
         "description": "Returns all cards assigned to a specific employee.",
         "parameters": [
@@ -1987,6 +2394,11 @@
             "required": true,
             "type": "string",
             "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -2034,7 +2446,9 @@
     },
     "/card/{cardId}": {
       "get": {
-        "tags": ["Card"],
+        "tags": [
+          "Card"
+        ],
         "summary": "Get card by ID",
         "description": "Returns a single card with assigned employee and metadata.",
         "parameters": [
@@ -2044,6 +2458,11 @@
             "required": true,
             "type": "string",
             "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -2094,7 +2513,9 @@
         }
       },
       "delete": {
-        "tags": ["Card"],
+        "tags": [
+          "Card"
+        ],
         "summary": "Delete card",
         "description": "Deletes a card by its ID.",
         "parameters": [
@@ -2104,6 +2525,11 @@
             "required": true,
             "type": "string",
             "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -2128,9 +2554,18 @@
     },
     "/card-reader/create": {
       "post": {
-        "tags": ["Card Reader"],
+        "tags": [
+          "Card Reader"
+        ],
         "summary": "Create a new card reader",
         "description": "Creates a new card reader and stores it in the system.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Card reader created",
@@ -2180,7 +2615,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name", "type"],
+                "required": [
+                  "name",
+                  "type"
+                ],
                 "properties": {
                   "name": {
                     "type": "string",
@@ -2188,7 +2626,11 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": ["ENTRY", "EXIT", "BOTH"],
+                    "enum": [
+                      "ENTRY",
+                      "EXIT",
+                      "BOTH"
+                    ],
                     "example": "ENTRY"
                   },
                   "metadata": {
@@ -2204,9 +2646,18 @@
     },
     "/card-reader/list": {
       "get": {
-        "tags": ["Card Reader"],
+        "tags": [
+          "Card Reader"
+        ],
         "summary": "Get all card readers",
         "description": "Returns a list of all card readers in the system.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of card readers",
@@ -2228,7 +2679,11 @@
                           },
                           "type": {
                             "type": "string",
-                            "enum": ["ENTRY", "EXIT", "BOTH"]
+                            "enum": [
+                              "ENTRY",
+                              "EXIT",
+                              "BOTH"
+                            ]
                           },
                           "metadata": {
                             "type": "object",
@@ -2260,7 +2715,9 @@
     },
     "/card-reader/{readerId}": {
       "get": {
-        "tags": ["Card Reader"],
+        "tags": [
+          "Card Reader"
+        ],
         "summary": "Get card reader by ID",
         "description": "Fetches details of a specific card reader by its ID.",
         "parameters": [
@@ -2270,6 +2727,11 @@
             "required": true,
             "type": "string",
             "example": "b9220257-51ac-4973-926a-96a42d0c7a47"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -2288,7 +2750,11 @@
                     },
                     "type": {
                       "type": "string",
-                      "enum": ["ENTRY", "EXIT", "BOTH"]
+                      "enum": [
+                        "ENTRY",
+                        "EXIT",
+                        "BOTH"
+                      ]
                     },
                     "metadata": {
                       "type": "object",
@@ -2306,7 +2772,9 @@
         }
       },
       "delete": {
-        "tags": ["Card Reader"],
+        "tags": [
+          "Card Reader"
+        ],
         "summary": "Delete card reader",
         "description": "Marks the card reader as deleted in the system.",
         "parameters": [
@@ -2316,6 +2784,11 @@
             "required": true,
             "type": "string",
             "example": "b9220257-51ac-4973-926a-96a42d0c7a47"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -2337,8 +2810,10 @@
           }
         }
       },
-      "put": {
-        "tags": ["Card Reader"],
+      "patch": {
+        "tags": [
+          "Card Reader"
+        ],
         "summary": "Updates a card reader by ID",
         "description": "Updates the details of a specific card reader. Requires admin privileges.",
         "parameters": [
@@ -2350,6 +2825,11 @@
             "description": "UUID of the card reader to update",
             "format": "uuid",
             "example": "d9e2a99b-4321-4abc-afdd-112233445566"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -2371,7 +2851,11 @@
                     },
                     "type": {
                       "type": "string",
-                      "enum": ["ENTRY", "EXIT", "BOTH"],
+                      "enum": [
+                        "ENTRY",
+                        "EXIT",
+                        "BOTH"
+                      ],
                       "example": "BOTH"
                     },
                     "metadata": {
@@ -2389,7 +2873,10 @@
                       "example": "2025-07-31T10:00:00Z"
                     },
                     "deletedAt": {
-                      "type": ["string", "null"],
+                      "type": [
+                        "string",
+                        "null"
+                      ],
                       "format": "date-time",
                       "nullable": true,
                       "example": null
@@ -2419,11 +2906,18 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": ["ENTRY", "EXIT", "BOTH"],
+                    "enum": [
+                      "ENTRY",
+                      "EXIT",
+                      "BOTH"
+                    ],
                     "example": "BOTH"
                   }
                 },
-                "required": ["name", "type"]
+                "required": [
+                  "name",
+                  "type"
+                ]
               }
             }
           }
@@ -2432,9 +2926,18 @@
     },
     "/department": {
       "get": {
-        "tags": ["Department"],
+        "tags": [
+          "Department"
+        ],
         "summary": "Get all departments",
-        "description": "Returns a list of all departments with basic information and associated user (if any). Requires admin access.",
+        "description": "Returns a list of all departments with basic information and associated user (if any).",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of departments",
@@ -2496,9 +2999,18 @@
         }
       },
       "post": {
-        "tags": ["Department"],
+        "tags": [
+          "Department"
+        ],
         "summary": "Create a new department",
         "description": "Creates a new department with the specified name and optional user ID. Requires admin access.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "201": {
             "description": "Department created successfully",
@@ -2528,7 +3040,10 @@
                       "format": "date-time"
                     },
                     "deletedAt": {
-                      "type": ["string", "null"],
+                      "type": [
+                        "string",
+                        "null"
+                      ],
                       "format": "date-time"
                     }
                   }
@@ -2554,7 +3069,10 @@
                     "example": "e0c233d0-38a3-4729-8494-d2fe2ba4a06c"
                   }
                 },
-                "required": ["name", "userId"]
+                "required": [
+                  "name",
+                  "userId"
+                ]
               }
             }
           }
@@ -2563,7 +3081,9 @@
     },
     "/department/{departmentId}": {
       "get": {
-        "tags": ["Department"],
+        "tags": [
+          "Department"
+        ],
         "summary": "Get department details",
         "description": "Returns details of a specific department by ID. Requires admin access.",
         "parameters": [
@@ -2574,6 +3094,11 @@
             "type": "string",
             "description": "UUID of the department",
             "example": "b04d37b1-41e1-4657-b68f-08f6e798f489"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -2629,7 +3154,9 @@
         }
       },
       "delete": {
-        "tags": ["Department"],
+        "tags": [
+          "Department"
+        ],
         "summary": "Delete a department",
         "description": "Deletes a department by its UUID. Requires admin access.",
         "parameters": [
@@ -2640,6 +3167,11 @@
             "type": "string",
             "description": "UUID of the department to delete",
             "example": "b04d37b1-41e1-4657-b68f-08f6e798f489"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -2662,7 +3194,9 @@
         }
       },
       "patch": {
-        "tags": ["Department"],
+        "tags": [
+          "Department"
+        ],
         "summary": "Update a department",
         "description": "Updates the name and/or userId of a specific department. Requires admin access.",
         "parameters": [
@@ -2673,6 +3207,11 @@
             "type": "string",
             "description": "UUID of the department",
             "example": "b04d37b1-41e1-4657-b68f-08f6e798f489"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -2691,7 +3230,10 @@
                       "type": "string"
                     },
                     "userId": {
-                      "type": ["string", "null"],
+                      "type": [
+                        "string",
+                        "null"
+                      ],
                       "format": "uuid"
                     },
                     "createdAt": {
@@ -2703,7 +3245,10 @@
                       "format": "date-time"
                     },
                     "deletedAt": {
-                      "type": ["string", "null"],
+                      "type": [
+                        "string",
+                        "null"
+                      ],
                       "format": "date-time"
                     }
                   }
@@ -2724,12 +3269,18 @@
                     "example": "Updated Department Name"
                   },
                   "userId": {
-                    "type": ["string", "null"],
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "format": "uuid",
                     "example": "e0c233d0-38a3-4729-8494-d2fe2ba4a06c"
                   }
                 },
-                "required": ["name", "userId"]
+                "required": [
+                  "name",
+                  "userId"
+                ]
               }
             }
           }
@@ -2738,9 +3289,18 @@
     },
     "/employee/": {
       "get": {
-        "tags": ["Employee"],
+        "tags": [
+          "Employee"
+        ],
         "summary": "Get all employees",
         "description": "Returns a paginated list of all employees.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of employees",
@@ -2811,9 +3371,18 @@
         }
       },
       "post": {
-        "tags": ["Employee"],
+        "tags": [
+          "Employee"
+        ],
         "summary": "Create a new employee",
         "description": "Adds a new employee to the system.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "201": {
             "description": "Employee created",
@@ -2871,7 +3440,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["firstName", "lastName"],
+                "required": [
+                  "firstName",
+                  "lastName"
+                ],
                 "properties": {
                   "firstName": {
                     "type": "string",
@@ -2911,7 +3483,9 @@
     },
     "/employee/by-department/{departmentId}": {
       "get": {
-        "tags": ["Employee"],
+        "tags": [
+          "Employee"
+        ],
         "summary": "Get employees by department ID",
         "description": "Returns a list of employees assigned to a specific department. Requires authentication.",
         "parameters": [
@@ -2923,6 +3497,11 @@
             "description": "UUID of the department",
             "format": "uuid",
             "example": "b04d37b1-41e1-4657-b68f-08f6e798f489"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -2947,7 +3526,10 @@
                             "example": "John"
                           },
                           "middleName": {
-                            "type": ["string", "null"],
+                            "type": [
+                              "string",
+                              "null"
+                            ],
                             "example": "Edward"
                           },
                           "lastName": {
@@ -2995,7 +3577,9 @@
     },
     "/employee/{employeeId}": {
       "get": {
-        "tags": ["Employee"],
+        "tags": [
+          "Employee"
+        ],
         "summary": "Get one employee",
         "description": "Returns full employee details by ID, including cards, leaves, employment records, and preferred hours.",
         "parameters": [
@@ -3003,6 +3587,11 @@
             "name": "employeeId",
             "in": "path",
             "required": true,
+            "type": "string"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
             "type": "string"
           },
           {
@@ -3164,7 +3753,9 @@
         }
       },
       "patch": {
-        "tags": ["Employee"],
+        "tags": [
+          "Employee"
+        ],
         "summary": "Update employee",
         "description": "Updates details of an existing employee.",
         "parameters": [
@@ -3174,6 +3765,11 @@
             "required": true,
             "type": "string",
             "example": "e9bed270-80fc-4420-8dfe-192e4f92fe47"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -3246,7 +3842,9 @@
         }
       },
       "delete": {
-        "tags": ["Employee"],
+        "tags": [
+          "Employee"
+        ],
         "summary": "Delete employee",
         "description": "Soft deletes the employee (marks as deleted).",
         "parameters": [
@@ -3254,6 +3852,11 @@
             "name": "employeeId",
             "in": "path",
             "required": true,
+            "type": "string"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
             "type": "string"
           },
           {
@@ -3287,11 +3890,20 @@
         }
       }
     },
-    "/employment-type": {
+    "/employment/employment-type": {
       "post": {
-        "tags": ["Employment"],
+        "tags": [
+          "Employment"
+        ],
         "summary": "Create new employment type",
         "description": "Creates a new employment type with defined working hours and optional metadata.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "201": {
             "description": "Employment type created",
@@ -3329,6 +3941,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized: admin role required"
           }
         },
         "requestBody": {
@@ -3337,7 +3952,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name", "workingHours", "breakTimeMinutes"],
+                "required": [
+                  "name",
+                  "workingHours",
+                  "breakTimeMinutes"
+                ],
                 "properties": {
                   "name": {
                     "type": "string",
@@ -3366,7 +3985,9 @@
     },
     "/employment/employment-type/{employmentId}": {
       "delete": {
-        "tags": ["Employment"],
+        "tags": [
+          "Employment"
+        ],
         "summary": "Delete employment type",
         "description": "Deletes an employment type by its ID. Requires admin privileges.",
         "parameters": [
@@ -3378,6 +3999,11 @@
             "description": "UUID of the employment type",
             "format": "uuid",
             "example": "5f2e65ac-95a4-47be-9b6c-df7f7ff4c999"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -3400,11 +4026,20 @@
         }
       }
     },
-    "/employment-types": {
+    "/employment/employment-types": {
       "get": {
-        "tags": ["Employment"],
+        "tags": [
+          "Employment"
+        ],
         "summary": "Get all employment types",
-        "description": "",
+        "description": "Returns all employment types available for assignment.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of employment types",
@@ -3459,15 +4094,20 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized: admin role required"
           }
         }
       }
     },
-    "/employment-types/{employmentTypeId}": {
+    "/employment/employment-types/{employmentTypeId}": {
       "get": {
-        "tags": ["Employment"],
+        "tags": [
+          "Employment"
+        ],
         "summary": "Get employment type by ID",
-        "description": "",
+        "description": "Returns details of a single employment type.",
         "parameters": [
           {
             "name": "employmentTypeId",
@@ -3475,6 +4115,11 @@
             "required": true,
             "type": "string",
             "example": "c4208f0b-ffb6-4d92-aace-f5bbf65fba32"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -3514,15 +4159,27 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized: admin role required"
           }
         }
       }
     },
-    "/assign-employment": {
+    "/employment/assign-employment": {
       "post": {
-        "tags": ["Employment"],
+        "tags": [
+          "Employment"
+        ],
         "summary": "Assign employment type to employee",
-        "description": "",
+        "description": "Creates an employment record linking an employee to an employment type for a selected date range.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "201": {
             "description": "Employment assigned",
@@ -3609,6 +4266,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized: admin role required"
           }
         },
         "requestBody": {
@@ -3617,7 +4277,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["employeeId", "employmentTypeId", "startDate"],
+                "required": [
+                  "employeeId",
+                  "employmentTypeId",
+                  "startDate"
+                ],
                 "properties": {
                   "employeeId": {
                     "type": "string",
@@ -3650,7 +4314,9 @@
     },
     "/employment/unassign-employment/{employeeId}/{employmentTypeId}": {
       "delete": {
-        "tags": ["Employment"],
+        "tags": [
+          "Employment"
+        ],
         "summary": "Unassign employment type from employee",
         "description": "Unassigns a specific employment type from a given employee. Requires admin privileges.",
         "parameters": [
@@ -3671,6 +4337,11 @@
             "description": "UUID of the employment type",
             "format": "uuid",
             "example": "03d0e14d-d2a6-4ff9-9de6-71dc8a86f23e"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -3696,11 +4367,13 @@
         }
       }
     },
-    "/employee-employment/{employeeId}": {
+    "/employment/employee-employment/{employeeId}": {
       "get": {
-        "tags": ["Employment"],
+        "tags": [
+          "Employment"
+        ],
         "summary": "Get employee's employment records",
-        "description": "",
+        "description": "Returns employment history assigned to a specific employee.",
         "parameters": [
           {
             "name": "employeeId",
@@ -3708,6 +4381,11 @@
             "required": true,
             "type": "string",
             "example": "9d149849-861c-4c34-bb07-27546c9a6a40"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -3793,15 +4471,27 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized: admin role required"
           }
         }
       }
     },
-    "/preferred-working-hours": {
+    "/employment/preferred-working-hours": {
       "post": {
-        "tags": ["Employment"],
+        "tags": [
+          "Employment"
+        ],
         "summary": "Set preferred working hours",
-        "description": "",
+        "description": "Creates preferred working hours for an employee for a selected date range.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "201": {
             "description": "Preferred hours set",
@@ -3859,6 +4549,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized: admin role required"
           }
         },
         "requestBody": {
@@ -3867,7 +4560,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["employeeId", "startTime", "startDate"],
+                "required": [
+                  "employeeId",
+                  "startTime",
+                  "startDate"
+                ],
                 "properties": {
                   "employeeId": {
                     "type": "string",
@@ -3897,11 +4594,13 @@
         }
       }
     },
-    "/preferred-working-hours/{employeeId}": {
+    "/employment/preferred-working-hours/{employeeId}": {
       "get": {
-        "tags": ["Employment"],
+        "tags": [
+          "Employment"
+        ],
         "summary": "Get employee's preferred working hours",
-        "description": "",
+        "description": "Returns preferred working hours configured for a specific employee.",
         "parameters": [
           {
             "name": "employeeId",
@@ -3909,6 +4608,11 @@
             "required": true,
             "type": "string",
             "example": "17392cc9-30f1-4e5c-b0d2-3ebf06dc1698"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -3968,13 +4672,18 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized: admin role required"
           }
         }
       }
     },
     "/holiday/{year}": {
       "get": {
-        "tags": ["Holiday"],
+        "tags": [
+          "Holiday"
+        ],
         "summary": "Get holidays for a given year",
         "description": "Returns a list of holidays defined for a specific year.",
         "parameters": [
@@ -3985,6 +4694,11 @@
             "type": "integer",
             "example": 2025,
             "description": "The year for which holidays are returned"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -4036,9 +4750,18 @@
     },
     "/holiday/add": {
       "post": {
-        "tags": ["Holiday"],
+        "tags": [
+          "Holiday"
+        ],
         "summary": "Add a new holiday",
         "description": "Adds a new holiday to the calendar. Used to define non-working days.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "201": {
             "description": "Holiday successfully added",
@@ -4084,7 +4807,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name", "date", "isFixed"],
+                "required": [
+                  "name",
+                  "date",
+                  "isFixed"
+                ],
                 "properties": {
                   "name": {
                     "type": "string",
@@ -4108,7 +4835,9 @@
     },
     "/holiday/{id}": {
       "delete": {
-        "tags": ["Holiday"],
+        "tags": [
+          "Holiday"
+        ],
         "summary": "Delete a holiday",
         "description": "Deletes a specific holiday by its ID.",
         "parameters": [
@@ -4119,6 +4848,11 @@
             "type": "string",
             "format": "uuid",
             "example": "2d7c60d0-3fc3-4a6f-b2a9-b20f9d11e2a4"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -4146,9 +4880,18 @@
     },
     "/leave": {
       "post": {
-        "tags": ["Leave"],
+        "tags": [
+          "Leave"
+        ],
         "summary": "Add a leave request",
         "description": "Creates a leave request for an employee. Requires admin privileges.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "201": {
             "description": "Leave request created successfully",
@@ -4214,7 +4957,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["employeeId", "startDate", "endDate"],
+                "required": [
+                  "employeeId",
+                  "startDate",
+                  "endDate"
+                ],
                 "properties": {
                   "employeeId": {
                     "type": "string",
@@ -4238,9 +4985,18 @@
         }
       },
       "get": {
-        "tags": ["Leave"],
+        "tags": [
+          "Leave"
+        ],
         "summary": "Get all leaves",
         "description": "Retrieves all leave requests. Requires admin or manager role.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of leave requests",
@@ -4270,7 +5026,10 @@
                             "type": "boolean"
                           },
                           "metadata": {
-                            "type": ["object", "null"],
+                            "type": [
+                              "object",
+                              "null"
+                            ],
                             "nullable": true
                           },
                           "employee": {
@@ -4297,7 +5056,10 @@
                             "format": "date-time"
                           },
                           "rejectedAt": {
-                            "type": ["string", "null"],
+                            "type": [
+                              "string",
+                              "null"
+                            ],
                             "format": "date-time",
                             "nullable": true
                           }
@@ -4317,9 +5079,18 @@
     },
     "/leave/request": {
       "post": {
-        "tags": ["Leave"],
+        "tags": [
+          "Leave"
+        ],
         "summary": "Request a leave (pending status)",
         "description": "\r  Allows an employee to **request** a leave record. \r \r  The leave will be created with **pending** status and must be later reviewed and approved by an administrator.\r \r  - Requires one of the roles: **ADMIN** or **LEAVES_REQUESTER**.\r  - ADMINs may optionally create leaves directly using the /leave/add endpoint instead.\r  ",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "201": {
             "description": "Leave request successfully created (pending)",
@@ -4382,7 +5153,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["employeeId", "startDate", "endDate"],
+                "required": [
+                  "employeeId",
+                  "startDate",
+                  "endDate"
+                ],
                 "properties": {
                   "employeeId": {
                     "type": "string",
@@ -4410,9 +5185,105 @@
         }
       }
     },
+    "/leave/for-month/{year}/{month}": {
+      "get": {
+        "tags": [
+          "Leave"
+        ],
+        "summary": "Get leaves for a specific month",
+        "description": "Returns all leave requests that overlap the specified year and month. Available to administrators and leave roles.",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "pattern": "^\\d{4}$",
+            "example": "2025"
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "pattern": "^(0[1-9]|1[0-2])$",
+            "example": "08"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of leaves for the selected month",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "leaves": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "startDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "endDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "isApproved": {
+                            "type": "boolean"
+                          },
+                          "metadata": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "nullable": true
+                          },
+                          "employee": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: missing leave permissions"
+          }
+        }
+      }
+    },
     "/leave/{leaveId}": {
       "get": {
-        "tags": ["Leave"],
+        "tags": [
+          "Leave"
+        ],
         "summary": "Get leave by ID",
         "description": "Returns the details of a specific leave.",
         "parameters": [
@@ -4423,6 +5294,11 @@
             "type": "string",
             "format": "uuid",
             "example": "d841a3e0-1cde-4e45-bd9c-999d25e6ed94"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -4449,7 +5325,10 @@
                       "type": "boolean"
                     },
                     "metadata": {
-                      "type": ["object", "null"],
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "nullable": true
                     },
                     "employee": {
@@ -4476,7 +5355,10 @@
                       "format": "date-time"
                     },
                     "rejectedAt": {
-                      "type": ["string", "null"],
+                      "type": [
+                        "string",
+                        "null"
+                      ],
                       "format": "date-time",
                       "nullable": true
                     }
@@ -4501,7 +5383,9 @@
         }
       },
       "delete": {
-        "tags": ["Leave"],
+        "tags": [
+          "Leave"
+        ],
         "summary": "Reject a leave request (Leave Manager only)",
         "description": "\r  Allows a **Leave Manager** to **reject** an existing leave request.\r \r  ⚠️ This endpoint is used **only for rejecting** leave requests (setting isApproved to false or deleting them entirely, depending on business logic). \r  To **approve** a leave request, use the dedicated approval endpoint.\r \r  - Requires one of the roles: **ADMIN** or **LEAVES_MANAGER**.\r  - Only leave requests with status 'PENDING' should be rejected.\r  ",
         "parameters": [
@@ -4512,6 +5396,11 @@
             "type": "string",
             "format": "uuid",
             "example": "be21f6e6-89c6-4e0f-b24f-3b1749ae3e7d"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -4537,7 +5426,9 @@
         }
       },
       "patch": {
-        "tags": ["Leave"],
+        "tags": [
+          "Leave"
+        ],
         "summary": "Approve a leave request (Leave Manager only)",
         "description": "\r  Allows a **Leave Manager** to **approve** an existing leave request.\r \r  ⚠️ This endpoint **only approves** leave requests (sets isApproved to true). \r  To **reject** a leave request, use a dedicated endpoint for rejecting leaves.\r \r  - Requires one of the roles: **ADMIN** or **LEAVES_MANAGER**.\r  - Only leave requests with status 'PENDING' can be approved.\r  ",
         "parameters": [
@@ -4548,6 +5439,11 @@
             "type": "string",
             "format": "uuid",
             "example": "be21f6e6-89c6-4e0f-b24f-3b1749ae3e7d"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -4574,7 +5470,10 @@
                       "type": "boolean"
                     },
                     "metadata": {
-                      "type": ["object", "null"],
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "nullable": true
                     },
                     "employee": {
@@ -4621,7 +5520,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["isApproved"],
+                "required": [
+                  "isApproved"
+                ],
                 "properties": {
                   "isApproved": {
                     "type": "boolean",
@@ -4635,9 +5536,12 @@
         }
       }
     },
-    "/leave/pdf/{leaveId}": {
+    "/leave/request/pdf/{leaveId}": {
       "get": {
-        "tags": ["Leave", "Reports"],
+        "tags": [
+          "Leave",
+          "Reports"
+        ],
         "summary": "Download leave request PDF",
         "description": "Generates and streams a PDF version of a leave request. Requires admin or manager role.",
         "produces": [
@@ -4652,6 +5556,11 @@
             "description": "UUID of the leave request",
             "format": "uuid",
             "example": "f9a7b13c-22d4-4abc-afdd-442233556677"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -4674,13 +5583,70 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized: admin or leave manager role required"
+          }
+        }
+      }
+    },
+    "/leave/report/xlsx/{year}/{month}": {
+      "get": {
+        "tags": [
+          "Leave",
+          "Reports"
+        ],
+        "summary": "Download monthly leave report XLSX",
+        "description": "Generates and downloads a monthly leave report in XLSX format for Optima integration. Requires admin or leave manager role.",
+        "produces": [
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "pattern": "^\\d{4}$",
+            "example": "2025"
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "pattern": "^(0[1-9]|1[0-2])$",
+            "example": "08"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Monthly leave XLSX report generated and streamed",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: admin or leave manager role required"
           }
         }
       }
     },
     "/leave/admin/{leaveId}": {
       "patch": {
-        "tags": ["Leave"],
+        "tags": [
+          "Leave"
+        ],
         "summary": "Update leave status (admin)",
         "description": "Allows an admin to update a leave request status and date range.",
         "parameters": [
@@ -4692,6 +5658,11 @@
             "description": "UUID of the leave request to update",
             "format": "uuid",
             "example": "f9a7b13c-22d4-4abc-afdd-442233556677"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -4765,7 +5736,11 @@
                 "properties": {
                   "newStatus": {
                     "type": "string",
-                    "enum": ["APPROVED", "PENDING", "DISAPPROVED"],
+                    "enum": [
+                      "APPROVED",
+                      "PENDING",
+                      "DISAPPROVED"
+                    ],
                     "example": "APPROVED"
                   },
                   "startDate": {
@@ -4779,7 +5754,11 @@
                     "example": "2025-08-05"
                   }
                 },
-                "required": ["newStatus", "startDate", "endDate"]
+                "required": [
+                  "newStatus",
+                  "startDate",
+                  "endDate"
+                ]
               }
             }
           }
@@ -4788,9 +5767,18 @@
     },
     "/statistics/summary": {
       "get": {
-        "tags": ["Statistics"],
+        "tags": [
+          "Statistics"
+        ],
         "summary": "Get summary statistics",
         "description": "Returns an overview of system statistics including employee count, attendance count, active cards, and attendance days.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "System summary data",
@@ -4825,9 +5813,18 @@
     },
     "/statistics/attendance-chart-data": {
       "get": {
-        "tags": ["Statistics"],
+        "tags": [
+          "Statistics"
+        ],
         "summary": "Get attendance chart data",
         "description": "Returns a list of labels (e.g., dates) and attendance counts for charting purposes.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Chart data for attendance",
@@ -4841,14 +5838,22 @@
                       "items": {
                         "type": "string"
                       },
-                      "example": ["2025-04-01", "2025-04-02", "2025-04-03"]
+                      "example": [
+                        "2025-04-01",
+                        "2025-04-02",
+                        "2025-04-03"
+                      ]
                     },
                     "data": {
                       "type": "array",
                       "items": {
                         "type": "number"
                       },
-                      "example": [10, 15, 8]
+                      "example": [
+                        10,
+                        15,
+                        8
+                      ]
                     }
                   }
                 }
@@ -4860,9 +5865,18 @@
     },
     "/user/me": {
       "get": {
-        "tags": ["User"],
+        "tags": [
+          "User"
+        ],
         "summary": "Get current user",
         "description": "Returns details of the currently authenticated user.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "User data retrieved successfully",
@@ -4912,10 +5926,17 @@
     },
     "/user": {
       "get": {
-        "tags": ["User"],
+        "tags": [
+          "User"
+        ],
         "summary": "Get users by role",
         "description": "Returns a list of users filtered by role.",
         "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          },
           {
             "name": "role",
             "in": "query",
@@ -5026,9 +6047,18 @@
     },
     "/user/me/update": {
       "put": {
-        "tags": ["User"],
+        "tags": [
+          "User"
+        ],
         "summary": "Update current user",
         "description": "Allows the currently authenticated user to update their own account details.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "User updated successfully",
@@ -5094,9 +6124,18 @@
     },
     "/workday-adjustment": {
       "get": {
-        "tags": ["Workday adjustment"],
+        "tags": [
+          "Workday adjustment"
+        ],
         "summary": "Get all workday adjustments",
         "description": "Returns a paginated list of all workday adjustments.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of workday adjustments",
@@ -5165,9 +6204,18 @@
         }
       },
       "post": {
-        "tags": ["Workday adjustment"],
+        "tags": [
+          "Workday adjustment"
+        ],
         "summary": "Create a new workday adjustment",
         "description": "Adds a new adjustment to the employee workday calendar.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
         "responses": {
           "201": {
             "description": "Adjustment created successfully",
@@ -5220,7 +6268,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["date", "time", "type"],
+                "required": [
+                  "date",
+                  "time",
+                  "type"
+                ],
                 "properties": {
                   "date": {
                     "type": "string",
@@ -5253,7 +6305,9 @@
     },
     "/workday-adjustment/{year}/{month}": {
       "get": {
-        "tags": ["Workday adjustment"],
+        "tags": [
+          "Workday adjustment"
+        ],
         "summary": "Get workday adjustments by year and month",
         "description": "Returns adjustments for the given year and month.",
         "parameters": [
@@ -5270,6 +6324,11 @@
             "required": true,
             "type": "number",
             "example": 5
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -5323,7 +6382,9 @@
     },
     "/workday-adjustment/{adjustmentId}": {
       "get": {
-        "tags": ["Workday adjustment"],
+        "tags": [
+          "Workday adjustment"
+        ],
         "summary": "Get workday adjustment by ID",
         "description": "Fetch details of a specific workday adjustment.",
         "parameters": [
@@ -5334,6 +6395,11 @@
             "type": "string",
             "format": "uuid",
             "example": "d7dcb4f2-324e-4970-baaa-dde0a5a9f0f2"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {
@@ -5384,7 +6450,9 @@
     },
     "/workday-adjustment/{id}": {
       "delete": {
-        "tags": ["Workday adjustment"],
+        "tags": [
+          "Workday adjustment"
+        ],
         "summary": "Delete workday adjustment",
         "description": "Removes a specific workday adjustment by ID.",
         "parameters": [
@@ -5395,6 +6463,11 @@
             "type": "string",
             "format": "uuid",
             "example": "d7dcb4f2-324e-4970-baaa-dde0a5a9f0f2"
+          },
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
           }
         ],
         "responses": {

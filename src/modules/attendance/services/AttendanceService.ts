@@ -10,7 +10,7 @@ import {
     CalculateDailyNormResponse,
     CalculateWorkHoursResponse,
     CalculateMonthlyNormResponse,
-    GenerateMonthlyReportResponse,
+    GetMonthlyReportResponse,
     GetMonthlyAttendanceForEmployeeResponse,
     DownloadMonthlyReportResponse,
     GetUnregisteredCardReadsResponse,
@@ -952,11 +952,11 @@ export class AttendanceService {
         };
     }
 
-    static async generateMonthlyReport(
+    static async getMonthlyReport(
         employeeId: string,
         year: number,
         month: number,
-    ): Promise<GenerateMonthlyReportResponse> {
+    ): Promise<GetMonthlyReportResponse> {
         const startOfMonth = new Date(
             `${year}-${month < 10 ? '0' + month : month}-01T00:00:00.000Z`,
         );
@@ -1321,12 +1321,12 @@ export class AttendanceService {
         };
     }
 
-    static async generateCSVReport(
+    static async createMonthlyReportCsv(
         employeeId: string,
         year: number,
         month: number,
     ): Promise<DownloadMonthlyReportResponse> {
-        const report = await this.generateMonthlyReport(employeeId, year, month);
+        const report = await this.getMonthlyReport(employeeId, year, month);
 
         const csvWriter = createObjectCsvStringifier({
             header: [
@@ -1354,14 +1354,14 @@ export class AttendanceService {
         };
     }
 
-    static async generatePDFReport(
+    static async createMonthlyReportPdf(
         employeeId: string,
         year: number,
         month: number,
     ): Promise<DownloadMonthlyReportResponse> {
         const formattedDate = new Date(year, month, 0, 23, 59, 59, 999);
 
-        const report = await this.generateMonthlyReport(employeeId, year, month);
+        const report = await this.getMonthlyReport(employeeId, year, month);
         const employee = await prisma.employee.findUnique({
             where: { id: employeeId },
         });
@@ -1391,7 +1391,7 @@ export class AttendanceService {
         };
     }
 
-    static async generatePDFReportForEveryone(
+    static async createMonthlyReportPdfForEveryone(
         year: number,
         month: number,
     ): Promise<DownloadMonthlyReportResponse> {
@@ -1415,7 +1415,7 @@ export class AttendanceService {
 
         for (const employee of employees) {
             try {
-                const report = await this.generateMonthlyReport(employee.id, year, month);
+                const report = await this.getMonthlyReport(employee.id, year, month);
 
                 builder.addMonthlyReport(
                     `${employee.firstName} ${employee.lastName}`,
@@ -1441,14 +1441,14 @@ export class AttendanceService {
         };
     }
 
-    static async generateMonthlyAttendanceListPDF(
+    static async createMonthlyAttendanceListPdf(
         employeeId: string,
         year: number,
         month: number,
     ): Promise<DownloadMonthlyAttendanceListResponse> {
         const formattedDate = new Date(year, month, 0, 23, 59, 59, 999);
 
-        const report = await this.generateMonthlyReport(employeeId, year, month);
+        const report = await this.getMonthlyReport(employeeId, year, month);
         const employee = await prisma.employee.findUnique({
             where: { id: employeeId },
         });
@@ -1475,7 +1475,7 @@ export class AttendanceService {
         };
     }
 
-    static async generateMonthlyAttendanceListForEveryonePDF(
+    static async createMonthlyAttendanceListPdfForEveryone(
         year: number,
         month: number,
     ): Promise<DownloadMonthlyAttendanceListResponse> {
@@ -1500,7 +1500,7 @@ export class AttendanceService {
 
         for (const employee of employees) {
             try {
-                const report = await this.generateMonthlyReport(employee.id, year, month);
+                const report = await this.getMonthlyReport(employee.id, year, month);
 
                 builder.addAttendanceList(
                     `${employee.firstName} ${employee.lastName}`,
@@ -1608,12 +1608,12 @@ export class AttendanceService {
         };
     }
 
-    static async generateMonthlySummaryJSON(
+    static async createMonthlySummaryJson(
         employeeId: string,
         year: number,
         month: number,
     ): Promise<{ fileName: string; stream: PassThrough }> {
-        const report = await this.generateMonthlyReport(employeeId, year, month);
+        const report = await this.getMonthlyReport(employeeId, year, month);
 
         const employee = await prisma.employee.findUnique({
             where: { id: employeeId },
@@ -1650,7 +1650,7 @@ export class AttendanceService {
         };
     }
 
-    static async generateMonthlySummaryForEveryoneJSON(
+    static async createMonthlySummaryJsonForEveryone(
         year: number,
         month: number,
     ): Promise<{ fileName: string; stream: PassThrough }> {
@@ -1669,7 +1669,7 @@ export class AttendanceService {
 
         for (const employee of employees) {
             try {
-                const report = await this.generateMonthlyReport(employee.id, year, month);
+                const report = await this.getMonthlyReport(employee.id, year, month);
 
                 results.push({
                     uuid: employee.id,
