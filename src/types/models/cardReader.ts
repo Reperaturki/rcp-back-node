@@ -4,6 +4,7 @@ export interface CreateCardReaderResponse {
   id: string;
   name: string;
   type: string;
+  readerIp: string | null;
   metadata?: JsonValue;
   createdAt: Date;
   updatedAt: Date;
@@ -14,6 +15,7 @@ export interface UpdateCardReaderResponse {
   id: string;
   name: string;
   type: string;
+  readerIp: string | null;
   metadata?: JsonValue;
   createdAt: Date;
   updatedAt: Date;
@@ -25,6 +27,7 @@ export interface GetAllCardReadersResponse {
     id: string;
     name: string;
     type: string;
+    readerIp: string | null;
     metadata?: JsonValue;
     createdAt: Date;
   }[];
@@ -37,10 +40,16 @@ export interface GetCardReaderByIdResponse {
   id: string;
   name: string;
   type: string;
+  readerIp: string | null;
   metadata?: JsonValue;
   createdAt: Date;
 }
 
 export interface DeleteCardReaderResponse {
   message: string;
+}
+
+export interface RestartCardReaderResponse {
+  message: string;
+  readerIp: string;
 }

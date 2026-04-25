@@ -28,6 +28,7 @@ router.post(
               enum: ["ENTRY", "EXIT", "BOTH"],
               example: "ENTRY"
             },
+            readerIp: { type: "string", nullable: true, example: "192.168.1.20" },
             metadata: { type: "object", nullable: true }
           }
         }
@@ -44,6 +45,7 @@ router.post(
             id: { type: "string" },
             name: { type: "string" },
             type: { type: "string" },
+            readerIp: { type: "string", nullable: true },
             metadata: { type: "object", nullable: true },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
@@ -79,6 +81,7 @@ router.get(
                   id: { type: "string" },
                   name: { type: "string" },
                   type: { type: "string", enum: ["ENTRY", "EXIT", "BOTH"] },
+                  readerIp: { type: "string", nullable: true },
                   metadata: { type: "object", nullable: true },
                   createdAt: { type: "string", format: "date-time" }
                 }
@@ -119,6 +122,7 @@ router.get(
             id: { type: "string" },
             name: { type: "string" },
             type: { type: "string", enum: ["ENTRY", "EXIT", "BOTH"] },
+            readerIp: { type: "string", nullable: true },
             metadata: { type: "object", nullable: true },
             createdAt: { type: "string", format: "date-time" }
           }
@@ -161,6 +165,46 @@ router.delete(
   CardReaderController.deleteReader
 );
 
+router.post(
+  '/restart',
+  /*
+  #swagger.tags = ['Card Reader']
+  #swagger.summary = 'Restart card reader'
+  #swagger.description = 'Connects to the requested reader IP over SSH and sends the restart command.'
+  #swagger.path = '/card-reader/restart',
+  #swagger.requestBody = {
+    required: true,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          required: ["readerIp"],
+          properties: {
+            readerIp: { type: "string", example: "192.168.1.20" }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[200] = {
+    description: 'Restart command sent',
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            message: { type: "string", example: "Card reader restart command sent successfully" },
+            readerIp: { type: "string", example: "192.168.1.20" }
+          }
+        }
+      }
+    }
+  }
+*/
+  requireAuth(Roles.ADMIN),
+  CardReaderController.restartReader
+);
+
 router.patch(
   '/:readerId',
   /* 
@@ -184,7 +228,8 @@ router.patch(
           type: 'object',
           properties: {
             name: { type: 'string', example: 'Main Entrance Reader' },
-            type: { type: 'string', enum: ['ENTRY', 'EXIT', 'BOTH'], example: 'BOTH' }
+            type: { type: 'string', enum: ['ENTRY', 'EXIT', 'BOTH'], example: 'BOTH' },
+            readerIp: { type: 'string', nullable: true, example: '192.168.1.20' }
           },
           required: ['name', 'type']
         }
@@ -201,6 +246,7 @@ router.patch(
             id: { type: 'string', format: 'uuid', example: 'd9e2a99b-4321-4abc-afdd-112233445566' },
             name: { type: 'string', example: 'Main Entrance Reader' },
             type: { type: 'string', enum: ['ENTRY', 'EXIT', 'BOTH'], example: 'BOTH' },
+            readerIp: { type: 'string', nullable: true, example: '192.168.1.20' },
             metadata: { type: 'object', nullable: true },
             createdAt: { type: 'string', format: 'date-time', example: '2024-12-31T12:34:56Z' },
             updatedAt: { type: 'string', format: 'date-time', example: '2025-07-31T10:00:00Z' },

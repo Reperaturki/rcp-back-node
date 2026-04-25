@@ -90,6 +90,7 @@ model CardReader {
   id        String       @id @default(uuid())
   name      String
   type      String // ENTRY, EXIT, BOTH
+  readerIp  String?
   readings  Attendance[]
   metadata  Json?
   createdAt DateTime     @default(now())

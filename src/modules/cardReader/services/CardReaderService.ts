@@ -4,13 +4,16 @@ import {
   CreateCardReaderResponse,
   DeleteCardReaderResponse,
   GetAllCardReadersResponse,
+  RestartCardReaderResponse,
   UpdateCardReaderResponse,
 } from "../../../types/models/cardReader";
+import { Client } from "ssh2";
 
 export class CardReaderService {
   static async createReader(
     name: string,
-    type: string
+    type: string,
+    readerIp?: string
   ): Promise<CreateCardReaderResponse> {
     // Sprawdzamy, czy czytnik o takiej nazwie już istnieje
     const existingReader = await prisma.cardReader.findFirst({
@@ -26,7 +29,7 @@ export class CardReaderService {
 
     // Tworzymy nowy czytnik
     const reader = await prisma.cardReader.create({
-      data: { name, type },
+      data: { name, type, readerIp },
     });
 
     return { ...reader };
@@ -47,6 +50,7 @@ export class CardReaderService {
           id: true,
           name: true,
           type: true,
+          readerIp: true,
           metadata: true,
           createdAt: true,
         },
@@ -95,6 +99,7 @@ export class CardReaderService {
         id: true,
         name: true,
         type: true,
+        readerIp: true,
         metadata: true,
         createdAt: true,
       },
@@ -142,7 +147,8 @@ export class CardReaderService {
   static async updateReader(
     readerId: string,
     name: string,
-    type: string
+    type: string,
+    readerIp?: string
   ): Promise<UpdateCardReaderResponse> {
     // Sprawdzamy, czy czytnik o takiej nazwie już istnieje
     const existingReader = await prisma.cardReader.findFirst({
@@ -162,9 +168,110 @@ export class CardReaderService {
       data: {
         name: name,
         type: type,
+        readerIp: readerIp,
       },
     });
 
     return { ...reader };
+  }
+
+  static async restartReader(
+    readerIp: string
+  ): Promise<RestartCardReaderResponse> {
+    const username = process.env.READER_SSH_USERNAME;
+    const password = process.env.READER_SSH_PASSWORD;
+    const port = Number(process.env.READER_SSH_PORT || 22);
+    const command = process.env.READER_RESTART_COMMAND || "shutdown -r now";
+
+    if (!username || !password) {
+      throw new AppError(
+        ErrorNames.INTERNAL_SERVER_ERROR,
+        500,
+        "Reader SSH credentials are not configured"
+      );
+    }
+
+    if (!Number.isInteger(port) || port <= 0) {
+      throw new AppError(
+        ErrorNames.INTERNAL_SERVER_ERROR,
+        500,
+        "Reader SSH port is invalid"
+      );
+    }
+
+    await this.executeSshCommand(readerIp, port, username, password, command);
+
+    return {
+      message: "Card reader restart command sent successfully",
+      readerIp,
+    };
+  }
+
+  private static executeSshCommand(
+    host: string,
+    port: number,
+    username: string,
+    password: string,
+    command: string
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const client = new Client();
+      let settled = false;
+
+      const settle = (error?: Error) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        client.end();
+
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve();
+      };
+
+      client
+        .on("ready", () => {
+          client.exec(command, (error, stream) => {
+            if (error) {
+              settle(error);
+              return;
+            }
+
+            stream
+              .on("data", () => {
+                settle();
+              })
+              .on("close", () => settle())
+              .stderr.on("data", (data: Buffer) => {
+                const message = data.toString().trim();
+                if (message) {
+                  settle(
+                    new AppError(
+                      ErrorNames.INTERNAL_SERVER_ERROR,
+                      500,
+                      `Reader restart command failed: ${message}`
+                    )
+                  );
+                }
+              });
+
+            setTimeout(() => settle(), 1000);
+          });
+        })
+        .on("error", (error) => {
+          settle(error);
+        })
+        .connect({
+          host,
+          port,
+          username,
+          password,
+          readyTimeout: 10000,
+        });
+    });
   }
 }

@@ -2583,6 +2583,10 @@
                     "type": {
                       "type": "string"
                     },
+                    "readerIp": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "metadata": {
                       "type": "object",
                       "nullable": true
@@ -2632,6 +2636,11 @@
                       "BOTH"
                     ],
                     "example": "ENTRY"
+                  },
+                  "readerIp": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "192.168.1.20"
                   },
                   "metadata": {
                     "type": "object",
@@ -2684,6 +2693,10 @@
                               "EXIT",
                               "BOTH"
                             ]
+                          },
+                          "readerIp": {
+                            "type": "string",
+                            "nullable": true
                           },
                           "metadata": {
                             "type": "object",
@@ -2755,6 +2768,10 @@
                         "EXIT",
                         "BOTH"
                       ]
+                    },
+                    "readerIp": {
+                      "type": "string",
+                      "nullable": true
                     },
                     "metadata": {
                       "type": "object",
@@ -2858,6 +2875,11 @@
                       ],
                       "example": "BOTH"
                     },
+                    "readerIp": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "192.168.1.20"
+                    },
                     "metadata": {
                       "type": "object",
                       "nullable": true
@@ -2912,12 +2934,74 @@
                       "BOTH"
                     ],
                     "example": "BOTH"
+                  },
+                  "readerIp": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "192.168.1.20"
                   }
                 },
                 "required": [
                   "name",
                   "type"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/card-reader/restart": {
+      "post": {
+        "tags": [
+          "Card Reader"
+        ],
+        "summary": "Restart card reader",
+        "description": "Connects to the requested reader IP over SSH and sends the restart command.",
+        "parameters": [
+          {
+            "name": "x-reader-id",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Restart command sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Card reader restart command sent successfully"
+                    },
+                    "readerIp": {
+                      "type": "string",
+                      "example": "192.168.1.20"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "readerIp"
+                ],
+                "properties": {
+                  "readerIp": {
+                    "type": "string",
+                    "example": "192.168.1.20"
+                  }
+                }
               }
             }
           }

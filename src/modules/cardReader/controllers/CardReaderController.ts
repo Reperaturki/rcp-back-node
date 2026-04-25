@@ -5,6 +5,7 @@ import {
   DeleteCardReaderSchema,
   GetAllReadersSchema,
   GetCardReaderByIdSchema,
+  RestartCardReaderSchema,
   UpdateCardReaderSchema,
 } from "../../../types/schemas/cardReader";
 
@@ -15,7 +16,8 @@ export class CardReaderController {
 
       const result = await CardReaderService.createReader(
         validatedData.name,
-        validatedData.type
+        validatedData.type,
+        validatedData.readerIp
       );
 
       res.status(201).json(result);
@@ -83,7 +85,23 @@ export class CardReaderController {
       const result = await CardReaderService.updateReader(
         validatedData.readerId,
         validatedData.name,
-        validatedData.type
+        validatedData.type,
+        validatedData.readerIp
+      );
+      res.status(200).json(result);
+      return;
+    } catch (error) {
+      next(error);
+      return;
+    }
+  }
+
+  static async restartReader(req: Request, res: Response, next: NextFunction) {
+    try {
+      const validatedData = RestartCardReaderSchema.parse(req.body);
+
+      const result = await CardReaderService.restartReader(
+        validatedData.readerIp
       );
       res.status(200).json(result);
       return;
