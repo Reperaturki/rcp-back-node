@@ -96,9 +96,10 @@ export class HolidayService {
   }
 
   static async getHolidaysForYear(
-    year: number
+    year: number,
+    db: Pick<typeof prisma, "holiday"> = prisma
   ): Promise<GetHolidaysForYearResponse[]> {
-    const dbHolidays = await prisma.holiday.findMany({
+    const dbHolidays = await db.holiday.findMany({
       where: {
         date: {
           gte: new Date(`${year}-01-01`),

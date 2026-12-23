@@ -1,6 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
 import { AttendanceService } from '../services/AttendanceService';
+import { BulkAttendanceService } from '../services/BulkAttendanceService';
+import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import {
+    BulkAttendanceSchema,
+    AttendanceRangeSchema,
     RegisterAttendanceSchema,
     DeleteAttendanceSchema,
     GetAttendanceSchema,
@@ -16,9 +20,29 @@ import {
     MonthlySummaryParamsSchema,
     MonthlySummaryForEveryoneParamsSchema,
 } from '../../../types/schemas/attendance';
-import { date } from 'zod';
 
 export class AttendanceController {
+    static async emptyDays(req: Request, res: Response, next: NextFunction) {
+        try {
+            const range = AttendanceRangeSchema.parse(req.query);
+            res.json(await BulkAttendanceService.emptyDays(range));
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async bulkFill(req: Request, res: Response, next: NextFunction) {
+        try {
+            // requireAuth dopuszcza również czytniki, a korekty wymagają sesji administratora.
+            const user = req.user as { id: string } | undefined;
+            if (!user?.id) throw new AppError(ErrorNames.FORBIDDEN, 403, 'Wymagane logowanie');
+            const data = BulkAttendanceSchema.parse(req.body);
+            res.json(await BulkAttendanceService.fill(data, user.id));
+        } catch (error) {
+            next(error);
+        }
+    }
+
     static async registerAttendance(req: Request, res: Response, next: NextFunction) {
         try {
             const validatedData = RegisterAttendanceSchema.parse(req.body);

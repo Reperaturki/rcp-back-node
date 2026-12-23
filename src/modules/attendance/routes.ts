@@ -5,6 +5,14 @@ import { Roles } from '../../constants/roles';
 
 const router = Router();
 
+router.get('/empty-days', requireAuth(), requireAuth(Roles.ADMIN), AttendanceController.emptyDays);
+
+router.post(
+    '/bulk-fill',
+    requireAuth(Roles.ADMIN),
+    AttendanceController.bulkFill,
+);
+
 router.post(
     '/read',
     /*

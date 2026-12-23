@@ -1,5 +1,25 @@
 import { z } from 'zod';
 
+const attendanceRange = z.object({
+    from: z.string().date(),
+    to: z.string().date(),
+});
+const validRange = ({ from, to }: z.infer<typeof attendanceRange>) =>
+    from <= to && Date.parse(to) - Date.parse(from) <= 365 * 86400000;
+const rangeError = 'Wybierz zakres od 1 do 366 dni.';
+export const AttendanceRangeSchema = attendanceRange.refine(validRange, rangeError);
+export type AttendanceRange = z.infer<typeof AttendanceRangeSchema>;
+
+export const BulkAttendanceSchema = attendanceRange.extend({
+    employeeIds: z.array(z.string().uuid()).nonempty(),
+    minutes: z.number().int().positive().lt(1440).optional(),
+    skipEmptyDays: z.boolean().default(true),
+    extendExit: z.boolean(),
+    previewId: z.string().length(64).optional(),
+}).refine(validRange, rangeError);
+
+export type BulkAttendanceRequest = z.infer<typeof BulkAttendanceSchema>;
+
 export const RegisterAttendanceSchema = z.object({
     cardKey: z.string().min(1, 'Card key is required'),
     readerId: z.string().uuid('Reader ID must be UUID format'),
