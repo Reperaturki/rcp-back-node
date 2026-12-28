@@ -33,7 +33,6 @@ export class AttendanceController {
 
     static async bulkFill(req: Request, res: Response, next: NextFunction) {
         try {
-            // requireAuth dopuszcza również czytniki, a korekty wymagają sesji administratora.
             const user = req.user as { id: string } | undefined;
             if (!user?.id) throw new AppError(ErrorNames.FORBIDDEN, 403, 'Wymagane logowanie');
             const data = BulkAttendanceSchema.parse(req.body);
@@ -46,6 +45,9 @@ export class AttendanceController {
     static async registerAttendance(req: Request, res: Response, next: NextFunction) {
         try {
             const validatedData = RegisterAttendanceSchema.parse(req.body);
+            if (!req.user && req.headers['x-reader-id'] !== validatedData.readerId) {
+                throw new AppError(ErrorNames.FORBIDDEN, 403, 'Reader ID mismatch');
+            }
 
             const result = await AttendanceService.registerAttendance(
                 validatedData.cardKey,
@@ -75,7 +77,7 @@ export class AttendanceController {
 
     static async getAttendance(req: Request, res: Response, next: NextFunction) {
         try {
-            const validatedData = GetAttendanceSchema.parse({ ...req.params }, { ...req.query });
+            const validatedData = GetAttendanceSchema.parse({ ...req.query, ...req.params });
 
             const result = await AttendanceService.getAttendanceForEmployee(
                 validatedData.employeeId,
@@ -96,8 +98,8 @@ export class AttendanceController {
     static async getMonthlyAttendanceForEmployee(req: Request, res: Response, next: NextFunction) {
         try {
             const validatedData = GetMonthlyAttendanceForEmployeeSchema.parse({
-                ...req.params,
                 ...req.query,
+                ...req.params,
             });
 
             const result = await AttendanceService.getMonthlyAttendanceForEmployee(

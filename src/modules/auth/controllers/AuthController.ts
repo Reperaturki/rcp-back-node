@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from "express";
 import { UserService } from "../services/UserService";
-import passport from "passport";
 import {
   ChangePasswordSchema,
   RequestPasswordResetSchema,
@@ -76,23 +75,6 @@ export class AuthController {
         validatedData.token,
         validatedData.newPassword
       );
-      res.status(200).json(response);
-      return;
-    } catch (e) {
-      next(e);
-      return;
-    }
-  }
-
-  static async acceptInvite(req: Request, res: Response, next: NextFunction) {
-    try {
-      const validatedData = ResetPasswordSchema.parse(req.body);
-
-      const response = await UserService.acceptInvite(
-        validatedData.token,
-        validatedData.newPassword
-      );
-
       res.status(200).json(response);
       return;
     } catch (e) {

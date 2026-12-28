@@ -1,7 +1,5 @@
 import { Router } from 'express';
 import { HolidayController } from './controllers/HolidayController';
-import { isAuthenticated } from '../../middlewares/authMiddleware';
-import { isAdmin } from '../../middlewares/isAdmin';
 import { requireAuth } from '../../middlewares/isInRole';
 import { Roles } from '../../constants/roles';
 

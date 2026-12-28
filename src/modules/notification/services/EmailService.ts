@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { create } from "express-handlebars";
+import Handlebars from "handlebars";
 import fs from "fs";
 import path from "path";
 import "dotenv/config";
@@ -21,27 +21,16 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-// Konfiguracja Handlebars
-const hbs = create({
-  extname: ".hbs",
-  partialsDir: path.resolve("./src/modules/notification/templates"),
-  defaultLayout: false,
-});
-
 // Funkcja do renderowania szablonów email
 async function renderTemplate(templateName: string, context: any) {
-  const filePath = path.resolve(
-    `./src/modules/notification/templates/${templateName}.hbs`
-  );
+  const filePath = path.join(__dirname, '../templates', `${templateName}.hbs`);
 
   if (!fs.existsSync(filePath)) {
     throw new Error(`Template file "${templateName}.hbs" not found`);
   }
 
   const templateContent = fs.readFileSync(filePath, "utf-8");
-  const compiledTemplate = hbs.handlebars.compile(templateContent, {
-    noEscape: true,
-  }); // 👈 **Dodajemy opcje!**
+  const compiledTemplate = Handlebars.compile(templateContent);
   return compiledTemplate(context);
 }
 

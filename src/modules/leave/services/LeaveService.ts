@@ -1,3 +1,4 @@
+import { PassThrough } from 'stream';
 import { EmailService } from "../../../modules/notification/services/EmailService";
 import { prisma } from "../../../config/database";
 import { AppError, ErrorNames } from "../../../errors/errorHandler";
@@ -13,14 +14,12 @@ import {
   DownloadMonthlyReportOptimaResponse,
   GetAllLeavesForMonthResponse,
 } from "../../../types/models/leave";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../../generated/prisma/client";
 import path from "path";
 import fs from "fs";
 import PizZip from "pizzip";
 import Docxtemplater from "docxtemplater";
 import { TimeUtilities } from "../../../utils/timeUtils";
-import { Readable, PassThrough } from "stream";
-import * as ExcelJS from "exceljs";
 import { LeaveStatuses } from "../../../constants/leaveStatus";
 import { LeaveTypes, LeaveTypesLabels } from "../../../constants/leaveTypes";
 
@@ -406,14 +405,8 @@ export class LeaveService {
       );
     }
 
-    const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet("Nieobecnosci");
-
-    const headerRow = sheet.addRow(headers);
-    headerRow.eachCell((cell) => {
-      cell.numFmt = "@";
-    });
-
+    const { default: writeXlsxFile } = await import("write-excel-file/node");
+    const rows: (string | null)[][] = [headers];
     existingLeaves.forEach((leave) => {
       const acronym = `${leave.employee.lastName} ${leave.employee.firstName}`
         .toUpperCase()
@@ -424,7 +417,7 @@ export class LeaveService {
         leave.startDate
       );
       const endDateFormatted = TimeUtilities.formatDateYYYYMMDD(leave.endDate);
-      const row = sheet.addRow([
+      rows.push([
         acronym,
         leave.employee.lastName.toUpperCase(),
         leave.employee.firstName.toUpperCase(),
@@ -435,13 +428,12 @@ export class LeaveService {
         "",
         "",
       ]);
-
-      row.eachCell((cell) => {
-        cell.numFmt = "@";
-      });
     });
 
-    const buffer = await workbook.xlsx.writeBuffer();
+    const buffer = await writeXlsxFile(
+      rows.map(row => row.map(value => value === null ? null : { type: String, value, format: "@" })),
+      { sheet: "Nieobecnosci" }
+    ).toBuffer();
     const stream = new PassThrough();
     stream.end(buffer);
 
@@ -744,7 +736,7 @@ export class LeaveService {
     const startOfMonth = new Date(
       `${year}-${month < 10 ? "0" + month : month}-01T00:00:00.000Z`
     );
-    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+    const endOfMonth = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
 
     const leaves = await prisma.leave.findMany({
       where: {
@@ -789,7 +781,7 @@ export class LeaveService {
     const startOfMonth = new Date(
       `${year}-${month < 10 ? "0" + month : month}-01T00:00:00.000Z`
     );
-    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+    const endOfMonth = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
 
     return await prisma.leave.findMany({
       where: {

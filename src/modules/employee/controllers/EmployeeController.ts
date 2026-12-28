@@ -100,7 +100,7 @@ export class EmployeeController {
   static async delete(req: Request, res: Response, next: NextFunction) {
     try {
       const validatedData = DeleteEmployeeSchema.parse(req.params);
-      const result = await EmployeeService.delete(validatedData.id);
+      await EmployeeService.delete(validatedData.id);
       res.status(204).send();
       return;
     } catch (e) {

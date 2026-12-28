@@ -12,53 +12,67 @@ export class PreferredWorkingHoursService {
     startDate: Date,
     endDate?: Date
   ): Promise<SetPreferredWorkingHoursResponse> {
-    // Sprawdzamy, czy istnieje aktywny wpis i go zamykamy
-    const activeRecord = await prisma.preferredWorkingHours.findFirst({
-      where: {
-        employeeId,
-        endDate: null,
-      },
-    });
-
-    if (activeRecord) {
-      await prisma.preferredWorkingHours.update({
-        where: { id: activeRecord.id },
-        data: { endDate: new Date(startDate.getTime() - 86400000) }, // Dzień przed nowym startDate
-      });
+    if (endDate && endDate < startDate) {
+      throw new AppError(ErrorNames.BAD_REQUEST, 400, 'Invalid employment period');
     }
-
-    return prisma.preferredWorkingHours.create({
-      data: {
-        employeeId,
-        startTime,
-        startDate,
-        endDate: endDate || undefined,
-      },
-      select: {
-        id: true,
-        startTime: true,
-        startDate: true,
-        endDate: true,
-        metadata: true,
-        employee: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            metadata: true,
-          },
+    return prisma.$transaction(async (tx) => {
+      const employee = await tx.employee.findUnique({
+        where: { id: employeeId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!employee) throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee not found');
+      // Sprawdzamy, czy istnieje aktywny wpis i go zamykamy
+      const activeRecord = await tx.preferredWorkingHours.findFirst({
+        where: {
+          employeeId,
+          deletedAt: null,
+          endDate: null,
         },
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+      });
+
+      if (activeRecord && startDate <= activeRecord.startDate) {
+        throw new AppError(ErrorNames.CONFLICT, 409, 'Start date must follow the current period');
+      }
+      if (activeRecord) {
+        await tx.preferredWorkingHours.update({
+          where: { id: activeRecord.id },
+          data: { endDate: new Date(startDate.getTime() - 86400000) }, // Dzień przed nowym startDate
+        });
+      }
+
+      return tx.preferredWorkingHours.create({
+        data: {
+          employeeId,
+          startTime,
+          startDate,
+          endDate: endDate || undefined,
+        },
+        select: {
+          id: true,
+          startTime: true,
+          startDate: true,
+          endDate: true,
+          metadata: true,
+          employee: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              metadata: true,
+            },
+          },
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    }, { isolationLevel: "Serializable" });
   }
 
   static async getPreferredWorkingHours(
     employeeId: string
   ): Promise<GetPreferredWorkingHoursResponse | null> {
     return prisma.preferredWorkingHours.findFirst({
-      where: { employeeId },
+      where: { employeeId, deletedAt: null },
       orderBy: { startDate: "desc" },
       select: {
         id: true,

@@ -1,6 +1,5 @@
 import { InviteService } from '../modules/auth/services/InviteService';
 import readline from 'readline';
-import crypto from 'crypto';
 import { prisma } from '../config/database';
 
 const rl = readline.createInterface({
@@ -10,10 +9,6 @@ const rl = readline.createInterface({
 
 function askQuestion(query: string): Promise<string> {
   return new Promise((resolve) => rl.question(query, resolve));
-}
-
-function generateRandomPassword(length: number = 16) {
-  return crypto.randomBytes(length).toString('base64').slice(0, length);
 }
 
 (async () => {
@@ -53,14 +48,8 @@ function generateRandomPassword(length: number = 16) {
     console.log('🔹 Creating new user invite in RCP System...');
     const email = await askQuestion('Enter email: ');
 
-    // Utwórz zaproszenie z wybraną rolą (zakładam, że role są przekazywane przez name)
-    const invite = await InviteService.createInvite(email, selectedRole.id);
-
-    console.log(`🔗 Invite ${invite.token} link sent to: ${email}`);
-
-    // Opcjonalnie możesz tutaj dodać wysyłkę maila z zaproszeniem:
-    // await EmailService.sendEmail(email, 'Invitation to RCP System', 'inviteTemplate', { inviteLink: `https://yourapp.com/invite/${invite.token}` });
-    // console.log('📨 Invitation email sent.');
+    await InviteService.createInvite(email, selectedRole.id);
+    console.log('Invitation email sent.');
   } catch (error: any) {
     console.error('❌ Error:', error.message);
   } finally {

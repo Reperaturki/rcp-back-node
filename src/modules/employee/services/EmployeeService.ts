@@ -333,20 +333,17 @@ export class EmployeeService {
       );
     }
 
-    // await prisma.employee.delete({ where: { id } });
-    await prisma.employee.update({
-      where: { id },
-      data: {
-        deletedAt: new Date(),
-      },
-    });
-
-    await prisma.card.updateMany({
-      where: { employeeId: id },
-      data: {
-        deletedAt: new Date(),
-      },
-    });
+    const deletedAt = new Date();
+    await prisma.$transaction([
+      prisma.employee.update({
+        where: { id, deletedAt: null },
+        data: { deletedAt },
+      }),
+      prisma.card.updateMany({
+        where: { employeeId: id, deletedAt: null },
+        data: { deletedAt },
+      }),
+    ]);
 
     return { message: "Employee deleted successfully" };
   }

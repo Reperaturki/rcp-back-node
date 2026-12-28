@@ -1,20 +1,16 @@
 import crypto from "crypto";
+import { promisify } from "util";
+
+const pbkdf2 = promisify(crypto.pbkdf2);
 
 export async function hashPassword(password: string) {
   const salt = crypto.randomBytes(32).toString("hex");
-  const hash = crypto
-    .pbkdf2Sync(password, salt, 1000000, 64, "sha512")
-    .toString("hex");
-
-  return {
-    salt,
-    hash,
-  };
+  const hash = await pbkdf2(password, salt, 1000000, 64, "sha512");
+  return { salt, hash: hash.toString("hex") };
 }
 
-export function verifyPassword(password: string, hash: string, salt: string) {
-  const hashVerify = crypto
-    .pbkdf2Sync(password, salt, 1000000, 64, "sha512")
-    .toString("hex");
-  return hash === hashVerify;
+export async function verifyPassword(password: string, hash: string, salt: string) {
+  if (!/^[a-f0-9]{128}$/.test(hash)) return false;
+  const actual = await pbkdf2(password, salt, 1000000, 64, "sha512");
+  return crypto.timingSafeEqual(Buffer.from(hash, "hex"), actual);
 }

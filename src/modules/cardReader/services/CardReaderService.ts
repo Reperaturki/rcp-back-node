@@ -199,6 +199,14 @@ export class CardReaderService {
       );
     }
 
+    const reader = await prisma.cardReader.findFirst({
+      where: { readerIp, deletedAt: null },
+      select: { id: true },
+    });
+    if (!reader) {
+      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, "Reader not found");
+    }
+
     await this.executeSshCommand(readerIp, port, username, password, command);
 
     return {

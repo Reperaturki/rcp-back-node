@@ -1,4 +1,4 @@
-import { JsonValue } from "@prisma/client/runtime/library";
+import type { Prisma } from '../../generated/prisma/client';
 
 export interface GetAllAdjustmentsResponse {
   adjustments: {
@@ -7,7 +7,7 @@ export interface GetAllAdjustmentsResponse {
     time: string;
     type: string;
     reason: string | null;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
   }[];
@@ -22,7 +22,7 @@ export interface GetAdjustmentsByMonthResponse {
   time: string;
   type: string;
   reason: string | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -33,7 +33,7 @@ export interface GetAdjustmentByIdResponse {
   time: string;
   type: string;
   reason: string | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -44,7 +44,7 @@ export interface CreateAdjustmentResponse {
   time: string;
   type: string;
   reason: string | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -1,11 +1,11 @@
-import { JsonValue } from "@prisma/client/runtime/library";
+import type { Prisma } from '../../generated/prisma/client';
 
 export interface CreateCardReaderResponse {
   id: string;
   name: string;
   type: string;
   readerIp: string | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -16,7 +16,7 @@ export interface UpdateCardReaderResponse {
   name: string;
   type: string;
   readerIp: string | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -28,7 +28,7 @@ export interface GetAllCardReadersResponse {
     name: string;
     type: string;
     readerIp: string | null;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
     createdAt: Date;
   }[];
   count: number;
@@ -41,7 +41,7 @@ export interface GetCardReaderByIdResponse {
   name: string;
   type: string;
   readerIp: string | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
 }
 

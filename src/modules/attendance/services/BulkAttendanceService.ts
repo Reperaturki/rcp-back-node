@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../../generated/prisma/client';
 import { createHash } from 'crypto';
 import { prisma } from '../../../config/database';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
@@ -78,7 +78,7 @@ async function getCalendar(db: Prisma.TransactionClient, data: AttendanceRange) 
     for (let day = from; day <= to; day += dayMs) {
         const current = new Date(day);
         const weekday = current.getUTCDay();
-        if (!weekday || weekday === 6 || holidays.has(current.toLocaleDateString('pl-PL'))) continue;
+        if (!weekday || weekday === 6 || holidays.has(current.toLocaleDateString('pl-PL', { timeZone: 'UTC' }))) continue;
         const date = calendar.format(current);
         workdays.push({ day, date });
     }

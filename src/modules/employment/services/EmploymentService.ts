@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import {
@@ -32,49 +31,33 @@ export class EmploymentService {
   }
 
   static async deleteEmploymentType(employmentId: string): Promise<DeleteEmploymentTypeResponse> {
-    const employment = await prisma.employmentType.findUnique({
-      where: { id: employmentId },
-    });
-    if (!employment) {
-      throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employment type not found');
-    }
-
-    // Pobierz powiązane rekordy EmploymentRecord wraz z Employee
-    const relatedRecords = await prisma.employmentRecord.findMany({
-      where: {
-        employmentTypeId: employmentId,
-        deletedAt: null,
-      },
-      include: {
-        employee: true,
-      },
-    });
-
-    // Sprawdź, czy któryś employee ma deleted != null
-    const hasActiveEmployee = relatedRecords.some((record) => record.employee?.deletedAt === null);
-
-    if (hasActiveEmployee) {
-      throw new AppError(
-        ErrorNames.CONFLICT,
-        400,
-        'Cannot delete employment type because there is at least one employee using this type.'
-      );
-    } else {
-      // Jeśli nie ma employee.deleted != null → usuń EmploymentRecord-y
-      await prisma.employmentRecord.updateMany({
-        where: {
-          employmentTypeId: employmentId,
-        },
-        data: {
-          deletedAt: new Date(),
-        },
+    await prisma.$transaction(async (tx) => {
+      const employment = await tx.employmentType.findUnique({
+        where: { id: employmentId, deletedAt: null },
+        select: { id: true },
       });
-    }
+      if (!employment) {
+        throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employment type not found');
+      }
+      const active = await tx.employmentRecord.findFirst({
+        where: { employmentTypeId: employmentId, deletedAt: null, employee: { deletedAt: null } },
+        select: { id: true },
+      });
+      if (active) {
+        throw new AppError(
+          ErrorNames.CONFLICT,
+          400,
+          'Cannot delete employment type because there is at least one employee using this type.'
+        );
+      }
 
-    await prisma.employmentType.update({
-      where: { id: employmentId },
-      data: { deletedAt: new Date() },
-    });
+      const deletedAt = new Date();
+      await tx.employmentRecord.updateMany({
+        where: { employmentTypeId: employmentId, deletedAt: null },
+        data: { deletedAt },
+      });
+      await tx.employmentType.update({ where: { id: employmentId }, data: { deletedAt } });
+    }, { isolationLevel: 'Serializable' });
 
     return {
       message: 'Employment type deleted successfully.',
@@ -167,60 +150,77 @@ export class EmploymentService {
     startDate: Date,
     endDate?: Date
   ): Promise<AssignEmploymentResponse> {
-    // Sprawdzenie, czy pracownik ma już aktywny etat (czyli taki, który nie ma endDate)
-    const activeEmployment = await prisma.employmentRecord.findFirst({
-      where: {
-        employeeId,
-        endDate: null, // Szukamy obecnego aktywnego etatu
-      },
-    });
-
-    if (activeEmployment) {
-      // Jeśli istnieje aktywny etat, ustawiamy jego endDate na dzień przed nowym etatem
-      await prisma.employmentRecord.update({
-        where: { id: activeEmployment.id },
-        data: { endDate: new Date(startDate.getTime() - 86400000) }, // dzień przed nowym startDate
-      });
+    if (endDate && endDate < startDate) {
+      throw new AppError(ErrorNames.BAD_REQUEST, 400, 'Invalid employment period');
     }
-
-    // Tworzymy nowy etat dla pracownika
-    const employment = await prisma.employmentRecord.create({
-      data: {
-        employeeId,
-        employmentTypeId,
-        startDate,
-        endDate: endDate || null, // Jeśli nie podano endDate, zostawiamy jako null (bezterminowo)
-      },
-      select: {
-        id: true,
-        employmentType: {
-          select: {
-            id: true,
-            name: true,
-            workingHours: true,
-            breakTimeMinutes: true,
-            metadata: true,
-            createdAt: true,
-            updatedAt: true,
-          },
+    return prisma.$transaction(async (tx) => {
+      const employee = await tx.employee.findUnique({
+        where: { id: employeeId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!employee) throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employee not found');
+      const type = await tx.employmentType.findUnique({
+        where: { id: employmentTypeId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!type) throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Employment type not found');
+      // Sprawdzenie, czy pracownik ma już aktywny etat (czyli taki, który nie ma endDate)
+      const activeEmployment = await tx.employmentRecord.findFirst({
+        where: {
+          employeeId,
+          deletedAt: null,
+          endDate: null, // Szukamy obecnego aktywnego etatu
         },
-        employee: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            metadata: true,
-          },
-        },
-        startDate: true,
-        endDate: true,
-        metadata: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+      });
 
-    return employment;
+      if (activeEmployment && startDate <= activeEmployment.startDate) {
+        throw new AppError(ErrorNames.CONFLICT, 409, 'Start date must follow the current period');
+      }
+      if (activeEmployment) {
+        // Jeśli istnieje aktywny etat, ustawiamy jego endDate na dzień przed nowym etatem
+        await tx.employmentRecord.update({
+          where: { id: activeEmployment.id },
+          data: { endDate: new Date(startDate.getTime() - 86400000) }, // dzień przed nowym startDate
+        });
+      }
+
+      // Tworzymy nowy etat dla pracownika
+      return tx.employmentRecord.create({
+        data: {
+          employeeId,
+          employmentTypeId,
+          startDate,
+          endDate: endDate || null, // Jeśli nie podano endDate, zostawiamy jako null (bezterminowo)
+        },
+        select: {
+          id: true,
+          employmentType: {
+            select: {
+              id: true,
+              name: true,
+              workingHours: true,
+              breakTimeMinutes: true,
+              metadata: true,
+              createdAt: true,
+              updatedAt: true,
+            },
+          },
+          employee: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              metadata: true,
+            },
+          },
+          startDate: true,
+          endDate: true,
+          metadata: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    }, { isolationLevel: "Serializable" });
   }
 
   static async unassignEmployment(
@@ -228,7 +228,8 @@ export class EmploymentService {
     employmentId: string
   ): Promise<UnassignEmploymentResponse> {
     const record = await prisma.employmentRecord.findFirst({
-      where: { employeeId, employmentTypeId: employmentId },
+      where: { employeeId, employmentTypeId: employmentId, deletedAt: null },
+      orderBy: { startDate: 'desc' },
     });
     if (!record) {
       throw new AppError(

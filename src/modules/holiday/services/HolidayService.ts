@@ -20,10 +20,10 @@ export class HolidayService {
   ];
 
   static async isHoliday(date: Date): Promise<boolean> {
-    const year = date.getFullYear();
-    const month = date.getMonth();
-    const day = date.getDate();
-    const dayOfWeek = date.getDay();
+    const year = date.getUTCFullYear();
+    const month = date.getUTCMonth();
+    const day = date.getUTCDate();
+    const dayOfWeek = date.getUTCDay();
 
     if (dayOfWeek === 0) {
       return true;
@@ -31,7 +31,7 @@ export class HolidayService {
 
     // Sprawdzamy bazę danych
     const holidayFromDB = await prisma.holiday.findFirst({
-      where: { date },
+      where: { date, deletedAt: null },
     });
 
     if (holidayFromDB) {
@@ -52,7 +52,7 @@ export class HolidayService {
       this.getPentecost(year),
     ];
 
-    return holidays.some((holiday) => holiday.getTime() === date.getTime());
+    return holidays.some((holiday) => holiday.getMonth() === month && holiday.getDate() === day);
   }
 
   static getEasterDate(year: number): Date {
@@ -120,7 +120,7 @@ export class HolidayService {
     // Zamiana wszystkich dat z bazy na string
     const formattedDbHolidays = dbHolidays.map((h) => ({
       name: h.name,
-      date: new Date(h.date).toLocaleDateString("pl-PL"),
+      date: h.date.toLocaleDateString("pl-PL", { timeZone: "UTC" }),
       id: h.id,
       isFixed: h.isFixed,
       createdAt: h.createdAt,

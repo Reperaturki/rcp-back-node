@@ -1,9 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { AppError, ErrorNames } from '../errors/errorHandler';
 import { prisma } from '../config/database';
-import { Roles } from '../constants/roles';
 
-export function requireAuth(allowedRoles?: string | string[] | null) {
+export function requireAuth(allowedRoles?: string | string[] | null, allowReader = false) {
     const rolesArray = Array.isArray(allowedRoles)
         ? allowedRoles
         : allowedRoles
@@ -14,15 +13,16 @@ export function requireAuth(allowedRoles?: string | string[] | null) {
         const user = req.user as any;
 
         if (!user) {
-            if (rolesArray?.includes(Roles.ADMIN)) {
-                const readerId = req.headers['x-reader-id'] as string;
-
-                if (readerId) {
+            const readerId = req.headers['x-reader-id'];
+            if (allowReader && typeof readerId === 'string' && readerId) {
+                try {
                     const reader = await prisma.cardReader.findUnique({
                         where: { deletedAt: null, id: readerId },
+                        select: { id: true },
                     });
-
                     if (reader) return next();
+                } catch (error) {
+                    return next(error);
                 }
             }
 

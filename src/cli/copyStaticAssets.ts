@@ -25,7 +25,7 @@ function copyStaticAssets() {
   const srcRoot = path.join(projectRoot, 'src');
   const distSrcRoot = path.join(projectRoot, 'dist', 'src');
 
-  const foldersToCopy = ['assets', 'templates'];
+  const foldersToCopy = ['assets', 'templates', 'modules/notification/templates'];
 
   for (const folder of foldersToCopy) {
     const sourcePath = path.join(srcRoot, folder);

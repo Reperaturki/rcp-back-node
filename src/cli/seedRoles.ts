@@ -1,8 +1,5 @@
-// prisma/seed.ts
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../config/database';
 import { Roles } from '../constants/roles';
-
-const prisma = new PrismaClient();
 
 async function main() {
   for (const role of Object.values(Roles)) {

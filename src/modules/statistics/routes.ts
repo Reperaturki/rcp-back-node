@@ -1,6 +1,4 @@
 import { Router } from 'express';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { isAuthenticated } from '../../middlewares/authMiddleware';
 import { StatisticsController } from './controllers/StatisticsController';
 import { requireAuth } from '../../middlewares/isInRole';
 import { Roles } from '../../constants/roles';

@@ -39,7 +39,6 @@ export class InviteController {
   static async acceptInvite(req: Request, res: Response, next: NextFunction) {
     try {
       const validatedData = AcceptInviteSchema.parse(req.body);
-      console.log('=== TRYING TO ACCEPT INVITE ===');
       const result = await InviteService.acceptInvite(
         validatedData.token,
         validatedData.username,

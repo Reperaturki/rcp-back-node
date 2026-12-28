@@ -1,4 +1,4 @@
-import { JsonValue } from '@prisma/client/runtime/library';
+import type { Prisma } from '../../generated/prisma/client';
 
 export interface GetAllEmployeesResponse {
   employees: {
@@ -14,7 +14,7 @@ export interface GetAllEmployeesResponse {
       id: string;
       key: string;
     }[];
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
   }[];
@@ -43,7 +43,7 @@ export interface GetOneEmployeeResponse {
   firstName: string;
   middleName: string | null;
   lastName: string;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
   department: {
@@ -53,7 +53,7 @@ export interface GetOneEmployeeResponse {
   cards: {
     id: string;
     key: string;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
   }[];
   leaves: {
     id: string;
@@ -61,18 +61,18 @@ export interface GetOneEmployeeResponse {
     endDate: Date;
     isApproved: boolean;
     rejectedAt: Date | null;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
   }[];
   employmentRecords: {
     id: string;
     startDate: Date;
     endDate: Date | null;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
     employmentType: {
       id: string;
       name: string;
       workingHours: number;
-      metadata?: JsonValue;
+      metadata?: Prisma.JsonValue;
     };
   }[];
   preferredWorkingHours: {
@@ -80,7 +80,7 @@ export interface GetOneEmployeeResponse {
     startDate: Date;
     endDate: Date | null;
     startTime: string;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
   }[];
 }
 
@@ -90,7 +90,7 @@ export interface CreateEmployeeResponse {
   middleName: string | null;
   lastName: string;
   departmentId: string | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -101,7 +101,7 @@ export interface UpdateEmployeeResponse {
   middleName: string | null;
   lastName: string;
   departmentId: string | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
 }

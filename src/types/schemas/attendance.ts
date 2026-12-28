@@ -23,7 +23,7 @@ export type BulkAttendanceRequest = z.infer<typeof BulkAttendanceSchema>;
 export const RegisterAttendanceSchema = z.object({
     cardKey: z.string().min(1, 'Card key is required'),
     readerId: z.string().uuid('Reader ID must be UUID format'),
-    dateTimeRead: z.number(),
+    dateTimeRead: z.number().int().positive().max(8640000000000000),
 });
 
 export type RegisterAttendanceRequest = z.infer<typeof RegisterAttendanceSchema>;
@@ -57,10 +57,10 @@ export type GetAttendanceRequest = z.infer<typeof GetAttendanceSchema>;
 
 export const GetMonthlyAttendanceForEmployeeSchema = z.object({
     employeeId: z.string().uuid('Employee ID must be UUID format'),
-    year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
+    year: z.string().regex(new RegExp(/^(?:\d{4})$/), 'Invalid year format, must have four digits'),
     month: z
         .string()
-        .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
+        .regex(new RegExp(/^(?:0[1-9]|1[0-2])$/), 'Invalid month format, must have two digits'),
     limit: z
         .string()
         .optional()
@@ -84,38 +84,24 @@ export type GetMonthlyAttendanceForEmployeeRequest = z.infer<
 
 export const CalculateWorkHoursSchema = z.object({
     employeeId: z.string().uuid('Employee ID must be UUID format'),
-    date: z
-        .string()
-        .min(10, 'Date it too short')
-        .max(10, 'Date is too long')
-        .regex(
-            new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
-            'Invalid date format, expected: YYYY-MM-DD',
-        ),
+    date: z.iso.date('Invalid date format, expected: YYYY-MM-DD'),
 });
 
 export type CalculateWorkHoursRequest = z.infer<typeof CalculateWorkHoursSchema>;
 
 export const CalculateDaliyNormSchema = z.object({
     employeeId: z.string().uuid('Employee ID must be UUID format'),
-    date: z
-        .string()
-        .min(10, 'Date it too short')
-        .max(10, 'Date is too long')
-        .regex(
-            new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
-            'Invalid date format, expected: YYYY-MM-DD',
-        ),
+    date: z.iso.date('Invalid date format, expected: YYYY-MM-DD'),
 });
 
 export type CalculateDailyNormRequest = z.infer<typeof CalculateDaliyNormSchema>;
 
 export const GetMonthlyNormSchema = z.object({
     employeeId: z.string().uuid('Employee ID must be a string'),
-    year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
+    year: z.string().regex(new RegExp(/^(?:\d{4})$/), 'Invalid year format, must have four digits'),
     month: z
         .string()
-        .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
+        .regex(new RegExp(/^(?:0[1-9]|1[0-2])$/), 'Invalid month format, must have two digits'),
 });
 
 export type GetMonthlyNormRequest = z.infer<typeof GetMonthlyNormSchema>;
@@ -144,29 +130,29 @@ export type GetMonthlySummaryRequest = z.infer<typeof GetMonthlySummarySchema>;
 
 export const MonthlyReportParamsSchema = z.object({
     employeeId: z.string().uuid('Employee ID must be a string'),
-    year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
+    year: z.string().regex(new RegExp(/^(?:\d{4})$/), 'Invalid year format, must have four digits'),
     month: z
         .string()
-        .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
+        .regex(new RegExp(/^(?:0[1-9]|1[0-2])$/), 'Invalid month format, must have two digits'),
 });
 
 export type MonthlyReportParams = z.infer<typeof MonthlyReportParamsSchema>;
 
 export const MonthlyReportForEveryoneParamsSchema = z.object({
-    year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
+    year: z.string().regex(new RegExp(/^(?:\d{4})$/), 'Invalid year format, must have four digits'),
     month: z
         .string()
-        .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
+        .regex(new RegExp(/^(?:0[1-9]|1[0-2])$/), 'Invalid month format, must have two digits'),
 });
 
 export type MonthlyReportForEveryoneParams = z.infer<typeof MonthlyReportForEveryoneParamsSchema>;
 
 export const MonthlyAttendanceListParamsSchema = z.object({
     employeeId: z.string().uuid('Employee ID must be a string'),
-    year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
+    year: z.string().regex(new RegExp(/^(?:\d{4})$/), 'Invalid year format, must have four digits'),
     month: z
         .string()
-        .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
+        .regex(new RegExp(/^(?:0[1-9]|1[0-2])$/), 'Invalid month format, must have two digits'),
 });
 
 export type MonthlyAttendanceListParams = z.infer<
@@ -174,10 +160,10 @@ export type MonthlyAttendanceListParams = z.infer<
 >;
 
 export const MonthlyAttendanceListForEveryoneParamsSchema = z.object({
-    year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
+    year: z.string().regex(new RegExp(/^(?:\d{4})$/), 'Invalid year format, must have four digits'),
     month: z
         .string()
-        .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
+        .regex(new RegExp(/^(?:0[1-9]|1[0-2])$/), 'Invalid month format, must have two digits'),
 });
 
 export type MonthlyAttendanceListForEveryoneParams = z.infer<
@@ -185,33 +171,26 @@ export type MonthlyAttendanceListForEveryoneParams = z.infer<
 >;
 
 export const GetAttendanceForDateSchema = z.object({
-    date: z
-        .string({ message: 'Date is required' })
-        .min(10, 'Date it too short')
-        .max(10, 'Date is too long')
-        .regex(
-            new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
-            'Invalid date format, expected: YYYY-MM-DD',
-        ),
+    date: z.iso.date('Invalid date format, expected: YYYY-MM-DD'),
 });
 
 export type GetAttendanceForDateRequest = z.infer<typeof GetAttendanceForDateSchema>;
 
 export const MonthlySummaryParamsSchema = z.object({
     employeeId: z.string().uuid('Employee ID must be a string'),
-    year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
+    year: z.string().regex(new RegExp(/^(?:\d{4})$/), 'Invalid year format, must have four digits'),
     month: z
         .string()
-        .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
+        .regex(new RegExp(/^(?:0[1-9]|1[0-2])$/), 'Invalid month format, must have two digits'),
 });
 
 export type MonthlySummaryParams = z.infer<typeof MonthlySummaryParamsSchema>;
 
 export const MonthlySummaryForEveryoneParamsSchema = z.object({
-    year: z.string().regex(new RegExp(/^(?:\d{4})/), 'Invalid year format, must have four digits'),
+    year: z.string().regex(new RegExp(/^(?:\d{4})$/), 'Invalid year format, must have four digits'),
     month: z
         .string()
-        .regex(new RegExp(/^(?:0[1-9]|1[0-2])/), 'Invalid month format, must have two digits'),
+        .regex(new RegExp(/^(?:0[1-9]|1[0-2])$/), 'Invalid month format, must have two digits'),
 });
 
 export type MonthlySummaryForEveryoneParams = z.infer<

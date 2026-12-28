@@ -102,8 +102,8 @@ export class CardService {
       prisma.card.findFirst({
         where: { key: cardKey, deletedAt: null },
       }),
-      await prisma.employee.findUnique({
-        where: { id: employeeId },
+      prisma.employee.findUnique({
+        where: { id: employeeId, deletedAt: null },
       }),
     ]);
 

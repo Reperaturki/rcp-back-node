@@ -4,7 +4,7 @@ import {
   GetAllDepartmentsResponse,
   GetDepartmentDetailsResponse,
   UpdateDepartmentResponse,
-} from 'types/models/department';
+} from '../../../types/models/department';
 import { prisma } from '../../../config/database';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import { Roles } from '../../../constants/roles';

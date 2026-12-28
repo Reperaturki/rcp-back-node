@@ -1,12 +1,8 @@
-import Redis from "ioredis";
-import dotenv from "dotenv";
+import 'dotenv/config';
+import { createClient } from 'redis';
 
-dotenv.config();
+export const redisClient = createClient({ url: process.env.REDIS_URL });
 
-const redisClient = new Redis(process.env.REDIS_URL as string);
-
-redisClient.on("error", (err) => {
-  console.error("Redis error:", err);
+redisClient.on('error', (err) => {
+    console.error('Redis error:', err.message);
 });
-
-export { redisClient };

@@ -1,11 +1,11 @@
-import { JsonValue } from "@prisma/client/runtime/library";
+import type { Prisma } from '../../generated/prisma/client';
 
 export interface CreateEmploymentTypeResponse {
   id: string;
   name: string;
   workingHours: number;
   breakTimeMinutes: number;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -20,7 +20,7 @@ export interface GetAllEmploymentTypesResponse {
     name: string;
     workingHours: number;
     breakTimeMinutes: number;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
   }[];
@@ -34,7 +34,7 @@ export interface GetEmploymentTypeByIdResponse {
   name: string;
   workingHours: number;
   breakTimeMinutes: number;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -46,7 +46,7 @@ export interface AssignEmploymentResponse {
     name: string;
     workingHours: number;
     breakTimeMinutes: number;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
   };
@@ -54,11 +54,11 @@ export interface AssignEmploymentResponse {
     id: string;
     firstName: string;
     lastName: string;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
   };
   startDate: Date;
   endDate: Date | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -74,7 +74,7 @@ export interface GetEmployeeEmploymentResponse {
     name: string;
     workingHours: number;
     breakTimeMinutes: number;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
   };
@@ -82,11 +82,11 @@ export interface GetEmployeeEmploymentResponse {
     id: string;
     firstName: string;
     lastName: string;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
   };
   startDate: Date;
   endDate: Date | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -96,12 +96,12 @@ export interface SetPreferredWorkingHoursResponse {
   startTime: string;
   startDate: Date;
   endDate: Date | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   employee: {
     id: string;
     firstName: string;
     lastName: string;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
   };
   createdAt: Date;
   updatedAt: Date;
@@ -112,12 +112,12 @@ export interface GetPreferredWorkingHoursResponse {
   startTime: string;
   startDate: Date;
   endDate: Date | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   employee: {
     id: string;
     firstName: string;
     lastName: string;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
   };
   createdAt: Date;
   updatedAt: Date;

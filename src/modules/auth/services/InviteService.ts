@@ -1,8 +1,7 @@
-import { TokenService } from './TokenService';
+import { hashPassword } from '../../../utils/passwordUtils';
 import { EmailService } from '../../notification/services/EmailService';
 import { AppError } from '../../../errors/errorHandler';
 import { ErrorNames } from '../../../errors/errorHandler';
-import { hashPassword, verifyPassword } from '../../../utils/passwordUtils';
 import { prisma } from '../../../config/database';
 import crypto from 'crypto';
 import { ListInvitesResponse } from '../../../types/models/auth';
@@ -40,7 +39,7 @@ export class InviteService {
       inviteLink: link,
     });
 
-    const invite = await prisma.invite.create({
+    await prisma.invite.create({
       data: {
         email,
         token,
@@ -107,25 +106,22 @@ export class InviteService {
       throw new AppError(ErrorNames.CONFLICT, 409, 'User already exists');
     }
 
-    const { hash, salt } = await import('../../../utils/passwordUtils').then((m) =>
-      m.hashPassword(password)
-    );
+    const { hash, salt } = await hashPassword(password);
 
-    const user = await prisma.user.create({
-      data: {
-        username,
-        email: invite.email,
-        roleId: invite.roleId,
-        passwords: {
-          create: { hash, salt },
+    const [user] = await prisma.$transaction([
+      prisma.user.create({
+        data: {
+          username,
+          email: invite.email,
+          roleId: invite.roleId,
+          passwords: { create: { hash, salt } },
         },
-      },
-    });
-
-    await prisma.invite.update({
-      where: { id: invite.id },
-      data: { acceptedAt: new Date(), accepted: true },
-    });
+      }),
+      prisma.invite.update({
+        where: { id: invite.id, token, acceptedAt: null, expiresAt: { gt: new Date() } },
+        data: { acceptedAt: new Date(), accepted: true },
+      }),
+    ]);
 
     await EmailService.sendEmail(invite.email, 'Witamy w systemie RCP', 'welcome', {
       username: user.username,

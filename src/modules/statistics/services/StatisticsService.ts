@@ -1,6 +1,9 @@
 import { prisma } from "../../../config/database";
 import { AppError, ErrorNames } from "../../../errors/errorHandler";
-import { subDays, format } from "date-fns";
+import { today } from "@internationalized/date";
+import { attendanceZone } from "../../../utils/attendanceTime";
+
+const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: attendanceZone });
 import {
   GetSummaryResponse,
   GetAttendanceChartDataResponse,
@@ -14,16 +17,16 @@ export class StatisticsService {
       }),
       prisma.attendance.count({ where: { deletedAt: null } }),
       prisma.card.count({
-        where: { employeeId: { not: undefined }, deletedAt: null },
+        where: { deletedAt: null },
       }),
       prisma.attendance
         .findMany({
           select: { timestamp: true },
-          distinct: ["timestamp"],
+          where: { deletedAt: null },
         })
         .then((entries) => {
           const uniqueDates = new Set(
-            entries.map((e) => e.timestamp.toISOString().split("T")[0])
+            entries.map((e) => dayKey.format(e.timestamp))
           );
           return uniqueDates.size;
         }),
@@ -75,15 +78,13 @@ export class StatisticsService {
   }
 
   static async attendanceChartData(): Promise<GetAttendanceChartDataResponse> {
-    const today = new Date();
-    const fromDate = subDays(today, 6); // ostatnie 7 dni (w tym dzisiaj)
-
+    const currentDay = today(attendanceZone);
     const raw = await prisma.attendance.groupBy({
       by: ["timestamp"],
       where: {
         timestamp: {
-          gte: new Date(fromDate.setHours(0, 0, 0, 0)),
-          lte: new Date(today.setHours(23, 59, 59, 999)),
+          gte: currentDay.subtract({ days: 6 }).toDate(attendanceZone),
+          lt: currentDay.add({ days: 1 }).toDate(attendanceZone),
         },
         deletedAt: null,
       },
@@ -94,13 +95,13 @@ export class StatisticsService {
 
     // Zainicjuj wszystkie dni od 6 dni temu do dziś
     for (let i = 6; i >= 0; i--) {
-      const date = format(subDays(new Date(), i), "yyyy-MM-dd");
+      const date = currentDay.subtract({ days: i }).toString();
       dateMap.set(date, 0);
     }
 
     // Uzupełnij dane
     for (const item of raw) {
-      const date = format(item.timestamp, "yyyy-MM-dd");
+      const date = dayKey.format(item.timestamp);
       dateMap.set(date, (dateMap.get(date) || 0) + item._count);
     }
 

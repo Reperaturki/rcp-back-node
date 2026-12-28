@@ -11,12 +11,11 @@ export type SummaryData = {
 };
 
 export class PDFSectionBuilder {
-  public doc: PDFDocument;
-  private date: Date;
+  public doc: InstanceType<typeof PDFDocument>;
   private year: string;
   private month: string;
 
-  constructor(date: Date, doc?: PDFDocument) {
+  constructor(date: Date, doc?: InstanceType<typeof PDFDocument>) {
     this.doc =
       doc ??
       new PDFDocument({
@@ -28,7 +27,6 @@ export class PDFSectionBuilder {
         },
       });
 
-    this.date = date;
     this.year = date.toLocaleDateString("default", {
       year: "numeric",
     });
@@ -94,7 +92,7 @@ export class PDFSectionBuilder {
       });
   }
 
-  addMonthlyReport(
+  async addMonthlyReport(
     fullName: string,
     report: GetMonthlyReportResponse,
     reportData: GetMonthlyReportResponse["reportData"]
@@ -147,7 +145,7 @@ export class PDFSectionBuilder {
     );
     this.doc.moveDown();
 
-    this.doc.table(
+    await this.doc.table(
       {
         headers: [
           "Data",
@@ -182,8 +180,9 @@ export class PDFSectionBuilder {
         prepareHeader: () => this.doc.font("OpenSans").fontSize(10),
         prepareRow: () => this.doc.font("OpenSans").fontSize(9),
         columnsSize: [80, 80, 80, 100, 100, 100],
-        padding: [3, 3, 3, 3],
+        padding: [0, 3, 0, 3],
         columnSpacing: 5,
+        endOfPageThreshold: 0.02,
         divider: {
           header: { disabled: false, width: 1, opacity: 1 },
           horizontal: { disabled: false, width: 0.5, opacity: 0.5 },
@@ -192,7 +191,7 @@ export class PDFSectionBuilder {
     );
   }
 
-  addAttendanceList(
+  async addAttendanceList(
     fullName: string,
     reportData: GetMonthlyReportResponse["reportData"]
   ) {
@@ -209,7 +208,7 @@ export class PDFSectionBuilder {
 
     this.doc.moveDown();
 
-    this.doc.table(
+    await this.doc.table(
       {
         headers: ["Data", "Dzień tygodnia", "Czy obecny?"],
         rows: reportData.map((row) => {
@@ -237,8 +236,9 @@ export class PDFSectionBuilder {
         prepareHeader: () => this.doc.font("OpenSans").fontSize(10),
         prepareRow: () => this.doc.font("OpenSans").fontSize(9),
         columnsSize: [180, 180, 180],
-        padding: [3, 3, 3, 3],
+        padding: [0, 3, 0, 3],
         columnSpacing: 5,
+        endOfPageThreshold: 0.02,
         divider: {
           header: { disabled: false, width: 1, opacity: 1 },
           horizontal: { disabled: false, width: 0.5, opacity: 0.5 },

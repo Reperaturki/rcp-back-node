@@ -1,4 +1,4 @@
-import { JsonValue } from "@prisma/client/runtime/library";
+import type { Prisma } from '../../generated/prisma/client';
 import { PassThrough } from "stream";
 
 export interface RequestForLeaveResponse {
@@ -6,7 +6,7 @@ export interface RequestForLeaveResponse {
   startDate: Date;
   endDate: Date;
   isApproved: boolean;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   type: string | null;
   reason: string | null;
   employee: {
@@ -23,7 +23,7 @@ export interface AddLeaveResponse {
   startDate: Date;
   endDate: Date;
   isApproved: boolean;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   type: string | null;
   reason: string | null;
   employee: {
@@ -40,7 +40,7 @@ export interface GetLeaveByIdResponse {
   startDate: Date;
   endDate: Date;
   isApproved: boolean;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   type: string | null;
   reason: string | null;
   employee: {
@@ -59,7 +59,7 @@ export interface GetAllLeavesResponse {
     startDate: Date;
     endDate: Date;
     isApproved: boolean;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
     type: string | null;
     employee: {
       id: string;
@@ -85,7 +85,7 @@ export interface ApproveLeaveResponse {
   startDate: Date;
   endDate: Date;
   isApproved: boolean;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   type: string | null;
   employee: {
     id: string;
@@ -101,7 +101,7 @@ export interface UpdateLeaveAdminResponse {
   startDate: Date;
   endDate: Date;
   isApproved: boolean;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
   type: string | null;
   reason: string | null;
   employee: {
@@ -129,7 +129,7 @@ export interface GetAllLeavesForMonthResponse {
     startDate: Date;
     endDate: Date;
     isApproved: boolean;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
     type: string | null;
     employee: {
       id: string;

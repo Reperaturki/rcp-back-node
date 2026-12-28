@@ -13,7 +13,7 @@ passport.use(
     async (email, password, done) => {
       try {
         const user = await prisma.user.findUnique({
-          where: { email },
+          where: { email, role: { deletedAt: null } },
           select: {
             id: true,
             username: true,
@@ -78,7 +78,7 @@ passport.serializeUser((user: any, done) => {
 passport.deserializeUser(async (id: string, done) => {
   try {
     const user = await prisma.user.findUnique({
-      where: { id },
+      where: { id, isActive: true, role: { deletedAt: null } },
       include: {
         role: {
           select: {
@@ -89,7 +89,7 @@ passport.deserializeUser(async (id: string, done) => {
         department: true,
       },
     });
-    done(null, user);
+    done(null, user || false);
   } catch (error) {
     done(error);
   }

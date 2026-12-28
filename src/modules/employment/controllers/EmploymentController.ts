@@ -9,7 +9,7 @@ import {
   GetEmploymentTypeByIdSchema,
   UnassignEmploymentSchema,
 } from "../../../types/schemas/employment";
-import { CardReaderService } from "modules/cardReader/services/CardReaderService";
+
 
 export class EmploymentController {
   static async createEmploymentType(

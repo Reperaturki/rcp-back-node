@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import { logger } from '../config/logger';
 import { ZodError } from 'zod';
 
@@ -80,30 +80,11 @@ export function errorHandler(
 ) {
   const isDevelopment = process.env.NODE_ENV === 'development';
 
-  console.log('=== ERROR HANDLER DEBUG ===');
-  console.log('Error constructor name:', err.constructor.name);
-  console.log('Error instanceof AppError:', err instanceof AppError);
-  console.log('Error instanceof Error:', err instanceof Error);
-  console.log('Error prototype:', Object.getPrototypeOf(err));
-  console.log('AppError prototype:', AppError.prototype);
-  console.log('Error name property:', err.name);
-  console.log('Error has statusCode:', 'statusCode' in err);
-  if ('statusCode' in err) {
-    console.log('Error statusCode:', (err as any).statusCode);
-  }
-  console.log('===========================');
+  if (res.headersSent) return next(err);
 
   if (isPrismaError(err)) {
-    let code = '';
-    if (err! instanceof Prisma.PrismaClientUnknownRequestError) {
-      // @ts-expect-error
-      code = err.code;
-    } else {
-      code = 'unknown';
-    }
-    logger.error(
-      `Prisma Error: ${err.name} - ${code}, ${err.message}, ${err.stack}`
-    );
+    const code = 'code' in err ? err.code : 'unknown';
+    logger.error(`Prisma Error: ${err.name} - ${code}`);
 
     if (!isDevelopment) {
       res.status(500).json({ message: 'Internal Server Error' });
@@ -119,11 +100,7 @@ export function errorHandler(
     }
   }
 
-  logger.error(`Received Error:`, err);
-
   if (err instanceof ZodError) {
-    logger.error(`Validation Error: ${JSON.stringify(err.issues, null, 2)}`);
-
     res.status(422).json({
       error: err.issues.map((issue) => ({
         path: issue.path.join('.'), // Pobiera pole, np. "date"
@@ -135,8 +112,6 @@ export function errorHandler(
   }
 
   if (err.name === 'ZodError' && typeof err === 'object' && 'issues' in err) {
-    logger.error(`ZodError detected but not instance of ZodError:`, err);
-
     res.status(422).json({
       error: (err as any).issues.map((issue: any) => ({
         path: issue.path.join('.'),
@@ -151,13 +126,15 @@ export function errorHandler(
     if (err.statusCode !== 500) {
       res.status(err.statusCode).json({
         error: {
-          message: err.message,
+          message: !isDevelopment && err.name === ErrorNames.DATABASE_ERROR
+            ? 'Database error'
+            : err.message,
           name: err.name,
         },
       });
       return;
     } else {
-      logger.error(`Error: ${err.name}, ${err.message}, ${err.stack}`);
+      logger.error(isDevelopment ? err.stack || err.message : err.name);
       if (!isDevelopment) {
         res.status(500).json({
           error: {
@@ -175,7 +152,7 @@ export function errorHandler(
       return;
     }
   } else {
-    logger.error(`Error: ${err.name}, ${err.message}, ${err.stack}`);
+    logger.error(isDevelopment ? err.stack || err.message : err.name);
     if (!isDevelopment) {
       res.status(500).json({
         error: {

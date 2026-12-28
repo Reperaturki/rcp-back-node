@@ -5,7 +5,7 @@ import { Roles } from '../../constants/roles';
 
 const router = Router();
 
-router.get('/empty-days', requireAuth(), requireAuth(Roles.ADMIN), AttendanceController.emptyDays);
+router.get('/empty-days', requireAuth(Roles.ADMIN), AttendanceController.emptyDays);
 
 router.post(
     '/bulk-fill',
@@ -85,7 +85,7 @@ router.post(
     }
   }
     */
-    requireAuth([Roles.ADMIN]),
+    requireAuth([Roles.ADMIN], true),
     AttendanceController.registerAttendance,
 );
 router.delete(
@@ -258,7 +258,7 @@ router.get(
       }
     }
   */
-    requireAuth([Roles.ADMIN]),
+    requireAuth([Roles.ADMIN], true),
     AttendanceController.getWorkHours,
 );
 router.get(
@@ -306,7 +306,7 @@ router.get(
       }
     }
   */
-    requireAuth([Roles.ADMIN]),
+    requireAuth([Roles.ADMIN], true),
     AttendanceController.calculateDailyNorm,
 );
 router.get(
@@ -430,7 +430,7 @@ router.get(
     }
   }
 */
-    requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER]),
+    requireAuth([Roles.ADMIN, Roles.LEAVES_MANAGER], true),
     AttendanceController.getMonthlyReport,
 );
 router.get(

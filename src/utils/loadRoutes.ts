@@ -18,7 +18,7 @@ export default async function loadRoutes(app: Express) {
   logger.info(NODE_ENV === 'development' ? 'DEV 🔥' : 'PROD 🚀');
 
   for (const file of routeFiles) {
-    const moduleRoutes = await import(path.resolve(file));
+    const moduleRoutes = require(path.resolve(file));
 
     if (moduleRoutes.default) {
       try {

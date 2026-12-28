@@ -1,5 +1,4 @@
 import { prisma } from '../../../config/database';
-import { hashPassword, verifyPassword } from '../../../utils/passwordUtils';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import {
   GetMeResponse,

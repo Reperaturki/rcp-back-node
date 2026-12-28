@@ -1,4 +1,4 @@
-import { JsonValue } from '@prisma/client/runtime/library';
+import type { Prisma } from '../../generated/prisma/client';
 import { PassThrough } from 'stream';
 
 export interface RegisterAttendanceRequest {
@@ -12,22 +12,22 @@ export interface RegisterAttendanceResponse {
   timestamp: Date;
   card: {
     id: string;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
     key: string;
   };
   reader: {
     id: string;
     type: string;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
     name: string;
   };
   employee: {
     id: string;
     firstName: string;
     lastName: string;
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
   } | null;
-  metadata?: JsonValue;
+  metadata?: Prisma.JsonValue;
 }
 
 export interface DeleteAttendanceResponse {
@@ -41,15 +41,15 @@ export interface GetAttendanceForEmployeeResponse {
     card: {
       id: string;
       key: string;
-      metadata?: JsonValue;
+      metadata?: Prisma.JsonValue;
     };
     reader: {
       id: string;
       name: string;
       type: string;
-      metadata?: JsonValue;
+      metadata?: Prisma.JsonValue;
     };
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
   }[];
   count: number;
   offset: number;
@@ -63,15 +63,15 @@ export interface GetMonthlyAttendanceForEmployeeResponse {
     card: {
       id: string;
       key: string;
-      metadata?: JsonValue;
+      metadata?: Prisma.JsonValue;
     };
     reader: {
       id: string;
       name: string;
       type: string;
-      metadata?: JsonValue;
+      metadata?: Prisma.JsonValue;
     };
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
   }[];
   count: number;
   offset: number;
@@ -189,14 +189,14 @@ export interface GetAttendanceForDateResponse {
     card: {
       id: string;
       key: string;
-      metadata?: JsonValue;
+      metadata?: Prisma.JsonValue;
     };
     reader: {
       id: string;
       name: string;
       type: string;
-      metadata?: JsonValue;
+      metadata?: Prisma.JsonValue;
     };
-    metadata?: JsonValue;
+    metadata?: Prisma.JsonValue;
   }[];
 }

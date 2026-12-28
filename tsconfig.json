@@ -1,9 +1,9 @@
 {
   "compilerOptions": {
-    "target": "ES6",
-    "module": "CommonJS",
+    "target": "ES2022",
+    "module": "Node16",
     "outDir": "./dist",
-    "baseUrl": "./src",
+    "types": ["node", "passport", "express-session"],
     "rootDir": "./",
     "strict": true,
     "esModuleInterop": true,

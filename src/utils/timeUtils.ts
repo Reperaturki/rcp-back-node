@@ -1,5 +1,4 @@
 import Holidays from 'date-holidays';
-import { HolidaysTypes } from 'date-holidays';
 
 export class TimeUtilities {
   static roundTime(

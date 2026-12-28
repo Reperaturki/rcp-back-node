@@ -25,7 +25,7 @@ export const CreateCardReaderSchema = z.object({
     type: z.string().refine((type) => ['ENTRY', 'EXIT', 'BOTH'].includes(type), {
         message: 'Card reader type must be one of: ENTRY, EXIT or BOTH',
     }),
-    readerIp: z.string().ip('Reader IP must be a valid IP address').optional(),
+    readerIp: z.union([z.ipv4(), z.ipv6()], { error: 'Reader IP must be a valid IP address' }).optional(),
 });
 
 export type CreateCardReaderRequest = z.infer<typeof CreateCardReaderSchema>;
@@ -36,7 +36,7 @@ export const UpdateCardReaderSchema = z.object({
     type: z.string().refine((type) => ['ENTRY', 'EXIT', 'BOTH'].includes(type), {
         message: 'Card reader type must be one of: ENTRY, EXIT or BOTH',
     }),
-    readerIp: z.string().ip('Reader IP must be a valid IP address').optional(),
+    readerIp: z.union([z.ipv4(), z.ipv6()], { error: 'Reader IP must be a valid IP address' }).optional(),
 });
 
 export type UpdateCardReaderRequest = z.infer<typeof UpdateCardReaderSchema>;
@@ -54,7 +54,7 @@ export const DeleteCardReaderSchema = z.object({
 export type DeleteCardReaderRequest = z.infer<typeof DeleteCardReaderSchema>;
 
 export const RestartCardReaderSchema = z.object({
-    readerIp: z.string().ip('Reader IP must be a valid IP address'),
+    readerIp: z.union([z.ipv4(), z.ipv6()], { error: 'Reader IP must be a valid IP address' }),
 });
 
 export type RestartCardReaderRequest = z.infer<typeof RestartCardReaderSchema>;
