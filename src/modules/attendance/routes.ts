@@ -18,7 +18,7 @@ router.post(
     /*
   #swagger.tags = ['Attendance']
   #swagger.summary = 'Registers an attendance by reading card data'
-  #swagger.description = 'Endpoint to save a card reading from a specific reader. Used for calculating attendance and working hours.'
+  #swagger.description = 'Reader scans outside the employee department share a monthly limit of two per employee, based on the scan time in Europe/Warsaw. Manual corrections by an administrator without x-reader-id do not consume the limit.'
   #swagger.path = '/attendance/read'
   #swagger.parameters['x-reader-id'] = {
     in: 'header',
@@ -50,7 +50,12 @@ router.post(
           type: "object",
           properties: {
             id: { type: "string", format: "uuid", example: "8df4c8b6-bb62-4b2a-9a1e-39c99132c0de" },
-            timestamp: { type: "integer", example: 1714321231231 },
+            timestamp: { type: "string", format: "date-time" },
+            outsideDepartment: { type: "boolean", example: true },
+            remainingOutsideDepartmentReads: {
+              type: "integer", nullable: true, example: 1,
+              description: "Remaining allowance after this scan, or null when the limit does not apply."
+            },
             card: {
               type: "object",
               properties: {
@@ -79,6 +84,19 @@ router.post(
               }
             },
             metadata: { type: "object" }
+          }
+        }
+      }
+    }
+  }
+  #swagger.responses[422] = {
+    description: 'Invalid input or exhausted allowance. An OutsideDepartmentLimitExceeded error is final and the scan was not recorded.',
+    content: {
+      "application/json": {
+        example: {
+          error: {
+            name: "OutsideDepartmentLimitExceeded",
+            message: "Wykorzystano miesięczny limit odbić poza twoim działem firmy. Odbicie nie zostało zarejestrowane. Skorzystaj z czytnika swojego działu."
           }
         }
       }

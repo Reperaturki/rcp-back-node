@@ -10,6 +10,8 @@ export interface RegisterAttendanceRequest {
 export interface RegisterAttendanceResponse {
   id: string;
   timestamp: Date;
+  outsideDepartment: boolean;
+  remainingOutsideDepartmentReads: number | null;
   card: {
     id: string;
     metadata?: Prisma.JsonValue;

@@ -1,6 +1,6 @@
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import { attendanceRange, attendanceZone, calculateMinutes } from '../../../utils/attendanceTime';
-import { today } from '@internationalized/date';
+import { fromDate, toCalendarDate, today } from '@internationalized/date';
 import { prisma } from '../../../config/database';
 import { HolidayService } from '../../holiday/services/HolidayService';
 import { LeaveService } from '../../leave/services/LeaveService';
@@ -23,6 +23,17 @@ import path from 'path';
 import { PassThrough } from 'stream';
 import { redisClient } from '../../../config/redis';
 import { PDFSectionBuilder } from '../../../utils/pdfUtils';
+
+const OUTSIDE_DEPARTMENT_LIMIT = 2;
+const registeredAttendanceSelect = {
+    id: true,
+    timestamp: true,
+    outsideDepartment: true,
+    card: { select: { id: true, metadata: true, key: true } },
+    reader: { select: { id: true, type: true, metadata: true, name: true } },
+    employee: { select: { id: true, firstName: true, lastName: true, metadata: true } },
+    metadata: true,
+} as const;
 
 async function employmentPeriods(employeeId: string, from: Date, to: Date) {
     const records = await prisma.employmentRecord.findMany({
@@ -87,109 +98,90 @@ export class AttendanceService {
         cardKey: string,
         readerId: string,
         dateTimeRead: number,
+        source: 'reader' | 'manual' = 'reader',
     ): Promise<RegisterAttendanceResponse> {
-        const result = await Promise.allSettled([
-            prisma.card.findFirst({
+        const timestamp = new Date(dateTimeRead);
+        const result = await prisma.$transaction(async (tx) => {
+            const card = await tx.card.findFirst({
                 where: { key: cardKey, deletedAt: null },
-                select: { id: true, employee: { select: { id: true, deletedAt: true } } },
-            }),
-            prisma.cardReader.findUnique({
+                select: { id: true, employeeId: true },
+            });
+            if (!card) return 'CARD_NOT_FOUND';
+
+            // Wszystkie karty i czytniki pracownika korzystają z tej samej blokady.
+            const employeeId = card.employeeId;
+            const [employee] = await tx.$queryRaw<{ departmentId: string | null }[]>`
+                SELECT "departmentId" FROM "Employee"
+                WHERE id = ${employeeId} AND "deletedAt" IS NULL FOR UPDATE
+            `;
+            if (!employee) return 'CARD_NOT_ASSIGNED_TO_EMPLOYEE';
+
+            const reader = await tx.cardReader.findUnique({
                 where: { id: readerId, deletedAt: null },
-            }),
-        ]);
-
-        const cardResult = result[0];
-        const readerResult = result[1];
-
-        if (cardResult.status === 'fulfilled') {
-            if (!cardResult.value || !cardResult.value.employee || cardResult.value.employee.deletedAt) {
-                const date = Date.now();
-                await redisClient.set(
-                    `unregistered_card:${cardKey}:${date}`,
-                    JSON.stringify({
-                        cardKey,
-                        readerId,
-                        timestamp: dateTimeRead,
-                        reason: !cardResult.value
-                            ? 'CARD_NOT_FOUND'
-                            : 'CARD_NOT_ASSIGNED_TO_EMPLOYEE',
-                    }),
-                    { expiration: { type: 'EX', value: 86400 } },
-                );
-
-                throw new AppError(
-                    ErrorNames.RESOURCE_NOT_FOUND,
-                    404,
-                    !cardResult.value ? 'Card not found' : 'Card is not assigned to an employee',
-                );
-            }
-        } else {
-            throw new AppError(
-                ErrorNames.DATABASE_ERROR,
-                500,
-                `Error getting card, promise rejected: ${cardResult.reason}`,
-            );
-        }
-
-        if (readerResult.status === 'fulfilled') {
-            if (!readerResult.value) {
+                select: {
+                    type: true,
+                    departments: { where: { deletedAt: null }, select: { id: true } },
+                },
+            });
+            if (!reader) {
                 throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, 'Reader not found');
             }
-        } else {
-            throw new AppError(
-                ErrorNames.DATABASE_ERROR,
-                500,
-                `Error getting reader, promise rejected: ${readerResult.reason}`,
+
+            const reading = { employeeId, cardId: card.id, readerId, timestamp };
+            // Ponowna wysyłka tego samego odczytu po utracie odpowiedzi API.
+            const existing = source === 'reader' ? await tx.attendance.findFirst({
+                where: { ...reading, deletedAt: null },
+                select: registeredAttendanceSelect,
+            }) : null;
+
+            const outsideDepartment = existing?.outsideDepartment ?? (
+                source === 'reader' && employee.departmentId !== null && reader.departments.length > 0 &&
+                !reader.departments.some(({ id }) => id === employee.departmentId)
             );
-        }
-
-        // Określamy, czy to wejście czy wyjście
-        let action = 'ENTRY'; // domyślnie zakładamy wejście
-
-        if (readerResult.value.type === 'EXIT') {
-            action = 'EXIT';
-        }
-
-        // Zapisujemy odczyt w bazie
-        const attendance = await prisma.attendance.create({
-            data: {
-                timestamp: new Date(dateTimeRead), // Tutaj powinno być wysyłane przez czytnik o której miał miejsce odczyt, na wypadek gdyby była chwilowa przerwa łącza czy coś
-                cardId: cardResult.value.id,
-                readerId: readerResult.value.id,
-                employeeId: cardResult.value.employee.id,
-                metadata: { action }, // Dodatkowe info
-            },
-            select: {
-                id: true,
-                timestamp: true,
-                card: {
-                    select: {
-                        id: true,
-                        metadata: true,
-                        key: true,
+            let remainingOutsideDepartmentReads = null;
+            if (outsideDepartment) {
+                const month = toCalendarDate(fromDate(timestamp, attendanceZone)).set({ day: 1 });
+                const used = await tx.attendance.count({
+                    where: {
+                        employeeId,
+                        timestamp: attendanceRange(month.toString(), 1),
+                        outsideDepartment: true,
+                        deletedAt: null,
                     },
-                },
-                reader: {
-                    select: {
-                        id: true,
-                        type: true,
-                        metadata: true,
-                        name: true,
-                    },
-                },
-                employee: {
-                    select: {
-                        id: true,
-                        firstName: true,
-                        lastName: true,
-                        metadata: true,
-                    },
-                },
-                metadata: true,
-            },
-        });
+                });
+                if (!existing && used >= OUTSIDE_DEPARTMENT_LIMIT) {
+                    throw new AppError(
+                        ErrorNames.OUTSIDE_DEPARTMENT_LIMIT_EXCEEDED,
+                        422,
+                        'Wykorzystano miesięczny limit odbić poza twoim działem firmy. Odbicie nie zostało zarejestrowane. Skorzystaj z czytnika swojego działu.',
+                    );
+                }
+                remainingOutsideDepartmentReads = OUTSIDE_DEPARTMENT_LIMIT - used - (existing ? 0 : 1);
+            }
 
-        return { ...attendance };
+            const attendance = existing ?? await tx.attendance.create({
+                data: {
+                    ...reading,
+                    outsideDepartment,
+                    metadata: { action: reader.type === 'EXIT' ? 'EXIT' : 'ENTRY' },
+                },
+                select: registeredAttendanceSelect,
+            });
+            return { ...attendance, remainingOutsideDepartmentReads };
+        }, { isolationLevel: 'ReadCommitted' });
+
+        if (typeof result !== 'string') return result;
+
+        await redisClient.set(
+            `unregistered_card:${cardKey}:${Date.now()}`,
+            JSON.stringify({ cardKey, readerId, timestamp: dateTimeRead, reason: result }),
+            { expiration: { type: 'EX', value: 86400 } },
+        );
+        throw new AppError(
+            ErrorNames.RESOURCE_NOT_FOUND,
+            404,
+            result === 'CARD_NOT_FOUND' ? 'Card not found' : 'Card is not assigned to an employee',
+        );
     }
 
     static async deleteAttendance(attendanceId: string): Promise<DeleteAttendanceResponse> {

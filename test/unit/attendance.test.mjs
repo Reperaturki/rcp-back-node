@@ -76,13 +76,19 @@ test('Odrzuca niezgodność nagłówka i treści odbicia', async () => {
 });
 
 test('Odczyt offline zachowuje czas czytnika, wycofana karta nie tworzy obecności', async () => {
-    prisma.cardReader = { findUnique: async () => ({ id: readerId, type: 'EXIT' }) };
-    prisma.card = { findFirst: async () => ({ id: 'a', employee: { id: 'b', deletedAt: null } }) };
-    prisma.attendance = { create: async ({ data }) => data };
+    prisma.$transaction = async fn => fn(prisma);
+    prisma.$queryRaw = async () => [{ departmentId: 'home' }];
+    prisma.cardReader = { findUnique: async () => ({
+        id: readerId, type: 'EXIT', departments: [{ id: 'other' }, { id: 'home' }],
+    }) };
+    prisma.card = { findFirst: async () => ({ id: 'a', employeeId: 'b' }) };
+    prisma.attendance = { findFirst: async () => null, create: async ({ data }) => data };
     const time = Date.parse('2026-03-31T22:00Z');
     const record = await AttendanceService.registerAttendance('a', readerId, time);
     assert.equal(record.timestamp.getTime(), time);
     assert.equal(record.metadata.action, 'EXIT');
+    assert.equal(record.outsideDepartment, false);
+    assert.equal(record.remainingOutsideDepartmentReads, null);
     prisma.card.findFirst = async () => null;
     let stored;
     redisClient.set = async (...args) => { stored = args; };

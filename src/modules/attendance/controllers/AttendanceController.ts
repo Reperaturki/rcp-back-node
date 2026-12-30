@@ -53,6 +53,7 @@ export class AttendanceController {
                 validatedData.cardKey,
                 validatedData.readerId,
                 validatedData.dateTimeRead,
+                req.user && !req.headers['x-reader-id'] ? 'manual' : 'reader',
             );
             res.status(201).json(result);
             return;

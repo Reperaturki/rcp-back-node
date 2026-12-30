@@ -80,12 +80,15 @@ model Attendance {
   card       Card       @relation(fields: [cardId], references: [id])
   readerId   String
   reader     CardReader @relation(fields: [readerId], references: [id])
+  outsideDepartment Boolean @default(false)
   metadata   Json?
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   deletedAt  DateTime?
   employee   Employee?  @relation(fields: [employeeId], references: [id])
   employeeId String?
+
+  @@index([employeeId, timestamp])
 }
 
 model CardReader {

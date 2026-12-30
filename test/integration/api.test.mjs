@@ -220,6 +220,59 @@ test('I-DB: employment type CRUD, assignment, schedule and card revocation', asy
     await admin('/card/' + card.id, 200, undefined, 'DELETE')
     await admin('/card/' + card.id, 404)
 })
+async function deviceRead(readerId, cardKey, time) {
+    const response = await fetch(url + '/attendance/read', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-reader-id': readerId },
+        body: JSON.stringify({ readerId, cardKey, dateTimeRead: Date.parse(time) }),
+    })
+    return { status: response.status, body: await response.json() }
+}
+test('I-DB: outside reads share an employee limit across cards, readers and directions in the Warsaw month', async () => {
+    const { employeeId, cardKey } = await worker()
+    const otherKey = cardKey + 'b'
+    await admin('/card/assign', 201, { employeeId, cardKey: otherKey })
+    const other = await prisma.department.create({ data: { name: tag + 'remote' } })
+    const remote = type => admin('/card-reader/create', 201, {
+        name: tag + 'remote' + type, type, departmentIds: [other.id],
+    })
+    const entrance = await remote('ENTRY')
+    const outsideExit = await remote('EXIT')
+    const first = await deviceRead(entrance.id, cardKey, '2026-03-01T10:00:00Z')
+    expect(first).toMatchObject({ status: 201, body: { outsideDepartment: true, remainingOutsideDepartmentReads: 1 } })
+    const retry = await deviceRead(entrance.id, cardKey, '2026-03-01T10:00:00Z')
+    expect(retry.body.id).toBe(first.body.id)
+    await admin('/card-reader/' + entrance.id, 200, {
+        name: entrance.name, type: 'ENTRY', departmentIds: [other.id, department.id],
+    }, 'PATCH')
+    const manual = await admin('/attendance/read', 201, {
+        readerId: outsideExit.id, cardKey, dateTimeRead: Date.parse('2026-03-02T10:00:00Z'),
+    })
+    expect(manual.outsideDepartment).toBe(false)
+    const second = await deviceRead(outsideExit.id, otherKey, '2026-03-31T21:59:58Z')
+    expect(second).toMatchObject({ status: 201, body: { outsideDepartment: true, remainingOutsideDepartmentReads: 0 } })
+    const blocked = await deviceRead(outsideExit.id, cardKey, '2026-03-31T21:59:59Z')
+    expect(blocked).toMatchObject({ status: 422, body: { error: { name: 'OutsideDepartmentLimitExceeded' } } })
+    expect(blocked.body.error.message).toContain('poza twoim działem')
+    expect(await prisma.attendance.count({ where: { employeeId } })).toBe(3)
+    const home = await deviceRead(entrance.id, cardKey, '2026-03-31T21:59:59Z')
+    expect(home).toMatchObject({ status: 201, body: { outsideDepartment: false, remainingOutsideDepartmentReads: null } })
+    const april = await deviceRead(outsideExit.id, cardKey, '2026-03-31T22:00:00Z')
+    expect(april).toMatchObject({ status: 201, body: { remainingOutsideDepartmentReads: 1 } })
+    expect((await deviceRead(outsideExit.id, cardKey, '2026-03-20T09:00:00Z')).status).toBe(422)
+})
+test('I-DB: simultaneous scans cannot both use the last outside read', async () => {
+    const { employeeId, cardKey } = await worker()
+    const other = await prisma.department.create({ data: { name: tag + 'visitor' } })
+    await prisma.employee.update({ where: { id: employeeId }, data: { departmentId: other.id } })
+    expect((await deviceRead(entry.id, cardKey, '2026-06-01T07:00:00Z')).status).toBe(201)
+    const results = await Promise.all([
+        deviceRead(entry.id, cardKey, '2026-06-02T07:00:00Z'),
+        deviceRead(exit.id, cardKey, '2026-06-02T07:00:01Z'),
+    ])
+    expect(results.map(r => r.status).sort()).toEqual([201, 422])
+    expect(await prisma.attendance.count({ where: { employeeId, outsideDepartment: true } })).toBe(2)
+})
 test('I-DB: clock readings, monthly totals, exports and annulment agree', async () => {
     const { employeeId: id, read } = await worker()
     await read(entry, '06:00')
