@@ -14,11 +14,7 @@ export class CardReaderController {
     try {
       const validatedData = CreateCardReaderSchema.parse(req.body);
 
-      const result = await CardReaderService.createReader(
-        validatedData.name,
-        validatedData.type,
-        validatedData.readerIp
-      );
+      const result = await CardReaderService.createReader(validatedData);
 
       res.status(201).json(result);
       return;
@@ -82,12 +78,7 @@ export class CardReaderController {
       };
       const validatedData = UpdateCardReaderSchema.parse(readerData);
 
-      const result = await CardReaderService.updateReader(
-        validatedData.readerId,
-        validatedData.name,
-        validatedData.type,
-        validatedData.readerIp
-      );
+      const result = await CardReaderService.updateReader(validatedData);
       res.status(200).json(result);
       return;
     } catch (error) {

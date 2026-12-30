@@ -1,38 +1,69 @@
 import { prisma } from "../../../config/database";
 import { AppError, ErrorNames } from "../../../errors/errorHandler";
+import { Prisma } from "../../../generated/prisma/client";
+import type {
+  CreateCardReaderRequest,
+  UpdateCardReaderRequest,
+} from "../../../types/schemas/cardReader";
 import {
   CreateCardReaderResponse,
   DeleteCardReaderResponse,
   GetAllCardReadersResponse,
+  GetCardReaderByIdResponse,
   RestartCardReaderResponse,
   UpdateCardReaderResponse,
 } from "../../../types/models/cardReader";
 import { Client } from "ssh2";
 
+const activeDepartments = {
+  where: { deletedAt: null },
+  select: { id: true, name: true },
+  orderBy: { name: "asc" },
+} as const;
+
+const readerSelect = {
+  id: true,
+  name: true,
+  type: true,
+  readerIp: true,
+  departments: activeDepartments,
+  metadata: true,
+  createdAt: true,
+} as const;
+
 export class CardReaderService {
-  static async createReader(
-    name: string,
-    type: string,
-    readerIp?: string
-  ): Promise<CreateCardReaderResponse> {
-    // Sprawdzamy, czy czytnik o takiej nazwie już istnieje
-    const existingReader = await prisma.cardReader.findFirst({
-      where: { name, deletedAt: null },
+  private static async validateReader(
+    tx: Prisma.TransactionClient,
+    { name, departmentIds }: CreateCardReaderRequest,
+    readerId?: string
+  ) {
+    const existingReader = await tx.cardReader.findFirst({
+      where: { name, deletedAt: null, ...(readerId && { NOT: { id: readerId } }) },
+      select: { id: true },
     });
     if (existingReader) {
-      throw new AppError(
-        ErrorNames.CONFLICT,
-        409,
-        "Card reader with this name already exists"
-      );
+      throw new AppError(ErrorNames.CONFLICT, 409, "Card reader with this name already exists");
     }
 
-    // Tworzymy nowy czytnik
-    const reader = await prisma.cardReader.create({
-      data: { name, type, readerIp },
+    const departments = await tx.department.findMany({
+      where: { id: { in: departmentIds }, deletedAt: null },
+      select: { id: true },
     });
+    if (!departments.length || departments.length !== departmentIds.length) {
+      throw new AppError(ErrorNames.VALIDATION_ERROR, 422, "Invalid department selection");
+    }
+    return departments;
+  }
 
-    return { ...reader };
+  static async createReader(data: CreateCardReaderRequest): Promise<CreateCardReaderResponse> {
+    const { name, type, readerIp } = data;
+    return prisma.$transaction(async (tx) => {
+      const departments = await this.validateReader(tx, data);
+      return tx.cardReader.create({
+        data: { name, type, readerIp, departments: { connect: departments } },
+        include: { departments: activeDepartments },
+      });
+    }, { isolationLevel: "Serializable" });
   }
 
   static async getAllReaders(
@@ -46,14 +77,7 @@ export class CardReaderService {
         where: {
           deletedAt: null,
         },
-        select: {
-          id: true,
-          name: true,
-          type: true,
-          readerIp: true,
-          metadata: true,
-          createdAt: true,
-        },
+        select: readerSelect,
         orderBy: { [_orderBy]: sort },
         skip: offset,
         take: limit,
@@ -89,20 +113,12 @@ export class CardReaderService {
       offset,
       count,
     };
-    // Pobieramy listę wszystkich czytników
   }
 
-  static async getReader(readerId: string) {
+  static async getReader(readerId: string): Promise<GetCardReaderByIdResponse> {
     const reader = await prisma.cardReader.findUnique({
       where: { id: readerId, deletedAt: null },
-      select: {
-        id: true,
-        name: true,
-        type: true,
-        readerIp: true,
-        metadata: true,
-        createdAt: true,
-      },
+      select: readerSelect,
     });
 
     if (!reader) {
@@ -131,9 +147,6 @@ export class CardReaderService {
       );
     }
 
-    // Usuwamy czytnik
-    // await prisma.cardReader.delete({ where: { id: readerId } });
-
     await prisma.cardReader.update({
       where: { id: readerId },
       data: {
@@ -144,37 +157,23 @@ export class CardReaderService {
     return { message: "Card reader deleted successfully" };
   }
 
-  static async updateReader(
-    readerId: string,
-    name: string,
-    type: string,
-    readerIp?: string
-  ): Promise<UpdateCardReaderResponse> {
-    // Sprawdzamy, czy czytnik o takiej nazwie już istnieje
-    const existingReader = await prisma.cardReader.findFirst({
-      where: { name, deletedAt: null, NOT: { id: readerId } },
-    });
-    if (existingReader) {
-      throw new AppError(
-        ErrorNames.CONFLICT,
-        409,
-        "Card reader with this name already exists"
-      );
+  static async updateReader(data: UpdateCardReaderRequest): Promise<UpdateCardReaderResponse> {
+    const { readerId, name, type, readerIp } = data;
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const departments = await this.validateReader(tx, data, readerId);
+        return tx.cardReader.update({
+          where: { id: readerId, deletedAt: null },
+          data: { name, type, readerIp, departments: { set: departments } },
+          include: { departments: activeDepartments },
+        });
+      }, { isolationLevel: "Serializable" });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+        throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, "Card reader not found");
+      }
+      throw error;
     }
-
-    const [reader] = await prisma.cardReader.updateManyAndReturn({
-      where: { id: readerId, deletedAt: null },
-      data: { name, type, readerIp },
-    });
-    if (!reader) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Card reader not found"
-      );
-    }
-
-    return reader;
   }
 
   static async restartReader(

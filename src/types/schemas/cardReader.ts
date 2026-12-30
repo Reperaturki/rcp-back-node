@@ -22,6 +22,8 @@ export type GetAllReadersRequest = z.infer<typeof GetAllReadersSchema>;
 
 export const CreateCardReaderSchema = z.object({
     name: z.string().min(1, 'Card reader name is required'),
+    departmentIds: z.array(z.uuid()).min(1, 'At least one department is required')
+        .refine((ids) => new Set(ids).size === ids.length, 'Department IDs must be unique'),
     type: z.string().refine((type) => ['ENTRY', 'EXIT', 'BOTH'].includes(type), {
         message: 'Card reader type must be one of: ENTRY, EXIT or BOTH',
     }),
@@ -30,13 +32,8 @@ export const CreateCardReaderSchema = z.object({
 
 export type CreateCardReaderRequest = z.infer<typeof CreateCardReaderSchema>;
 
-export const UpdateCardReaderSchema = z.object({
+export const UpdateCardReaderSchema = CreateCardReaderSchema.extend({
     readerId: z.string().uuid('Reader id must be UUID'),
-    name: z.string().min(1, 'Card reader name is required'),
-    type: z.string().refine((type) => ['ENTRY', 'EXIT', 'BOTH'].includes(type), {
-        message: 'Card reader type must be one of: ENTRY, EXIT or BOTH',
-    }),
-    readerIp: z.union([z.ipv4(), z.ipv6()], { error: 'Reader IP must be a valid IP address' }).optional(),
 });
 
 export type UpdateCardReaderRequest = z.infer<typeof UpdateCardReaderSchema>;

@@ -24,8 +24,8 @@ beforeAll(async () => {
   await redisClient.connect()
   department = await prisma.department.create({ data: { name: tag } })
   full = await Jobs.createEmploymentType(tag, 8, 15)
-  entry = await Readers.createReader(tag + 'in', 'ENTRY')
-  exit = await Readers.createReader(tag + 'out', 'EXIT')
+  entry = await Readers.createReader({ name: tag + 'in', type: 'ENTRY', departmentIds: [department.id] })
+  exit = await Readers.createReader({ name: tag + 'out', type: 'EXIT', departmentIds: [department.id] })
 })
 afterAll(async () => {
   if (redisClient.isOpen) await redisClient.quit()
@@ -68,8 +68,9 @@ test('I-DB: card key unique among active cards, revoked card cannot register', a
   expect(await prisma.attendance.count({ where: { employeeId: id } })).toBe(0)
 })
 test('I-DB: reader registration, duplicate, list, retire and reject subsequent punch', async () => {
-  const reader = await Readers.createReader(tag + 'office', 'ENTRY')
-  await expect(Readers.createReader(tag + 'office', 'EXIT')).rejects.toMatchObject({ statusCode: 409 })
+  const data = { name: tag + 'office', type: 'ENTRY', departmentIds: [department.id] }
+  const reader = await Readers.createReader(data)
+  await expect(Readers.createReader({ ...data, type: 'EXIT' })).rejects.toMatchObject({ statusCode: 409 })
   expect((await Readers.getReader(reader.id)).name).toBe(tag + 'office')
   expect((await Readers.getAllReaders()).count).toBeGreaterThanOrEqual(3)
   await Readers.deleteReader(reader.id)

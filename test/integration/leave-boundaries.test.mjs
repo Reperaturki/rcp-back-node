@@ -22,7 +22,7 @@ beforeAll(async () => {
   await redisClient.connect()
   department = await prisma.department.create({ data: { name: tag } })
   full = await Jobs.createEmploymentType(tag, 8, 15)
-  entry = await Readers.createReader(tag + 'in', 'ENTRY')
+  entry = await Readers.createReader({ name: tag + 'in', type: 'ENTRY', departmentIds: [department.id] })
 })
 afterAll(async () => {
   if (redisClient.isOpen) await redisClient.quit()

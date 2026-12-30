@@ -93,30 +93,45 @@ export class DepartmentService {
   static async DeleteDepartment(
     departmentId: string
   ): Promise<DeleteDepartmentResponse> {
-    const existingDepartment = await prisma.department.findUnique({
-      where: {
-        id: departmentId,
-      },
-    });
+    return prisma.$transaction(async (tx) => {
+      const existingDepartment = await tx.department.findUnique({
+        where: { id: departmentId, deletedAt: null },
+        select: {
+          cardReaders: {
+            where: {
+              deletedAt: null,
+              departments: { none: { id: { not: departmentId }, deletedAt: null } },
+            },
+            select: { name: true },
+            take: 1,
+          },
+        },
+      });
 
-    if (!existingDepartment) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        'Department with provided id not found'
-      );
-    }
+      if (!existingDepartment) {
+        throw new AppError(
+          ErrorNames.RESOURCE_NOT_FOUND,
+          404,
+          'Department with provided id not found'
+        );
+      }
 
-    await prisma.department.update({
-      where: {
-        id: departmentId,
-      },
-      data: {
-        deletedAt: new Date(),
-      },
-    });
+      const [reader] = existingDepartment.cardReaders;
+      if (reader) {
+        throw new AppError(
+          ErrorNames.CONFLICT,
+          409,
+          `Przed usunięciem działu przypisz czytnik „${reader.name}” do innego działu.`
+        );
+      }
 
-    return { message: 'Department deleted successfully' };
+      await tx.department.update({
+        where: { id: departmentId },
+        data: { deletedAt: new Date() },
+      });
+
+      return { message: 'Department deleted successfully' };
+    }, { isolationLevel: 'Serializable' });
   }
 
   static async UpdateDepartment(

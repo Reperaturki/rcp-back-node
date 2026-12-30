@@ -171,6 +171,7 @@ router.delete(
       }
     }
   }
+  #swagger.responses[409] = { description: 'Department is the only active department of a reader' }
   */
   requireAuth(Roles.ADMIN),
   DepartmentController.DeleteDepartment
