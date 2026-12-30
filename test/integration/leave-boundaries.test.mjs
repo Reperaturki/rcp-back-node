@@ -44,6 +44,34 @@ test('I-DB: data zakończenia zatrudnienia pokrywa cały ostatni dzień, kolejny
   expect(last.startDate.toISOString().slice(0,10)).toBe(day)
   await expect(Leaves.requestForLeave(id, next, next, vacation)).rejects.toMatchObject({ statusCode: 403 })
 })
+test('I-DB: obie daty graniczne etatu zapisanego o północy należą do okresu zatrudnienia', async () => {
+  const { id } = await person()
+  await Jobs.assignEmploymentToEmployee(id, full.id, new Date(day), new Date(next))
+  const item = await Leaves.requestForLeave(id, day, next, vacation)
+  expect((await Leaves.approveLeave(item.id)).isApproved).toBe(true)
+})
+test('I-DB: zmiana wymiaru etatu bez przerwy pozwala na jeden urlop przez oba okresy', async () => {
+  const id = await employed()
+  const half = await Jobs.createEmploymentType(tag + 'half', 4, 0)
+  await Jobs.assignEmploymentToEmployee(id, half.id, new Date('2026-04-01'))
+  const item = await Leaves.requestForLeave(id, '2026-03-30', '2026-04-03', vacation)
+  expect((await Leaves.approveLeave(item.id)).isApproved).toBe(true)
+  expect((await Attendance.getMonthlyReport(id, 2026, 3)).totalLeaveHours).toBe(16)
+  expect((await Attendance.getMonthlyReport(id, 2026, 4)).totalLeaveHours).toBe(12)
+})
+test('I-DB: przerwa w zatrudnieniu przez weekend wymaga osobnych urlopów', async () => {
+  const { id } = await person()
+  const friday = '2026-03-13'
+  const monday = '2026-03-16'
+  await Jobs.assignEmploymentToEmployee(id, full.id, new Date(day), new Date(friday))
+  await Jobs.assignEmploymentToEmployee(id, full.id, new Date(monday))
+  await expect(Leaves.requestForLeave(id, friday, monday, vacation)).rejects.toMatchObject({ statusCode: 403 })
+  const item = await Leaves.addLeave(id, friday, friday, vacation)
+  await expect(Leaves.updateLeaveAdmin(item.id, friday, monday, vacation, Status.APPROVED))
+    .rejects.toMatchObject({ statusCode: 403 })
+  expect((await Leaves.getById(item.id)).endDate).toEqual(item.endDate)
+  expect((await Leaves.addLeave(id, monday, monday, vacation)).isApproved).toBe(true)
+})
 test('I-DB: dodanie zatwierdzonego urlopu nie może obejmować dnia przed początkiem etatu', async () => {
   const id = await employed(next)
   await expect(Leaves.addLeave(id, day, next, vacation)).rejects.toMatchObject({ statusCode: 403 })
@@ -61,6 +89,7 @@ test('I-DB: po przesunięciu początku etatu akceptacja wcześniejszego urlopu j
   const item = await Leaves.requestForLeave(id, day, next, vacation)
   await prisma.employmentRecord.updateMany({ where: { employeeId: id }, data: { startDate: new Date(next) } })
   await expect(Leaves.approveLeave(item.id)).rejects.toMatchObject({ statusCode: 403 })
+  expect(await Leaves.getById(item.id)).toMatchObject({ isApproved: false, rejectedAt: null })
 })
 test('I-DB: ponowne otwarcie odrzuconego wniosku sprawdza aktualność etatu', async () => {
   const id = await employed()
@@ -82,6 +111,8 @@ test('I-DB: edycja bez zmiany daty nie przesuwa końca urlopu po przejściu na c
   const when = '2026-03-30'
   const item = await Leaves.requestForLeave(id, when, when, vacation)
   const updated = await Leaves.updateLeaveAdmin(item.id, when, when, vacation, Status.APPROVED)
+  expect(updated.startDate.toISOString()).toBe(when + 'T00:00:00.000Z')
+  expect(updated.endDate.toISOString()).toBe(when + 'T23:59:59.999Z')
   expect(updated.endDate.toISOString()).toEqual(item.endDate.toISOString())
 })
 test('I-DB: urlop przez granicę miesięcy obniża normę każdego dnia dokładnie raz', async () => {
@@ -101,6 +132,19 @@ test('I-DB: równoczesne wnioski na ten sam dzień nie dublują aktywnego urlopu
   const id = await employed()
   const result = await Promise.allSettled([1, 2].map(() => Leaves.requestForLeave(id, day, day, vacation)))
   expect(result.filter(item => item.status === 'fulfilled')).toHaveLength(1)
+  expect(result.find(item => item.status === 'rejected').reason).toMatchObject({ statusCode: 409 })
+  expect(await prisma.leave.count({ where: { employeeId: id, rejectedAt: null } })).toBe(1)
+})
+test('I-DB: przywrócenie wniosku i dodanie urlopu na wspólny dzień nie mogą jednocześnie się udać', async () => {
+  const id = await employed()
+  const item = await Leaves.requestForLeave(id, day, next, vacation)
+  await Leaves.disapproveLeave(item.id)
+  const result = await Promise.allSettled([
+    Leaves.updateLeaveAdmin(item.id, day, next, vacation, Status.PENDING),
+    Leaves.addLeave(id, next, '2026-03-12', LeaveTypes.BEREAVEMENT, 'syntetyczny'),
+  ])
+  expect(result.filter(row => row.status === 'fulfilled')).toHaveLength(1)
+  expect(result.find(row => row.status === 'rejected').reason).toMatchObject({ statusCode: 409 })
   expect(await prisma.leave.count({ where: { employeeId: id, rejectedAt: null } })).toBe(1)
 })
 // Hipoteza biznesowa do uzgodnienia: korekta oznacza godzinę zegarową względem planu 08:00–16:00.

@@ -14,7 +14,7 @@ import {
   DownloadMonthlyReportOptimaResponse,
   GetAllLeavesForMonthResponse,
 } from "../../../types/models/leave";
-import { Prisma } from "../../../generated/prisma/client";
+import type { Prisma } from "../../../generated/prisma/client";
 import path from "path";
 import fs from "fs";
 import PizZip from "pizzip";
@@ -22,6 +22,132 @@ import Docxtemplater from "docxtemplater";
 import { TimeUtilities } from "../../../utils/timeUtils";
 import { LeaveStatuses } from "../../../constants/leaveStatus";
 import { LeaveTypes, LeaveTypesLabels } from "../../../constants/leaveTypes";
+
+const leaveSelect = {
+  id: true,
+  startDate: true,
+  endDate: true,
+  isApproved: true,
+  metadata: true,
+  type: true,
+  employee: { select: { id: true, firstName: true, lastName: true } },
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.LeaveSelect;
+
+function leaveRange(start: string | Date, end: string | Date) {
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  startDate.setUTCHours(0, 0, 0, 0);
+  endDate.setUTCHours(23, 59, 59, 999);
+  return { startDate, endDate };
+}
+
+async function lockEmployee(tx: Prisma.TransactionClient, employeeId: string) {
+  // Każdy zapis urlopu blokuje tego samego pracownika przed sprawdzeniem kolizji.
+  await tx.$queryRaw`SELECT id FROM "Employee" WHERE id = ${employeeId} FOR UPDATE`;
+}
+
+async function lockLeaveOwner(tx: Prisma.TransactionClient, leaveId: string) {
+  const leave = await tx.leave.findUnique({
+    where: { id: leaveId },
+    select: { employeeId: true },
+  });
+  if (!leave) {
+    throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, "Leave not found.");
+  }
+
+  await lockEmployee(tx, leave.employeeId);
+  return leave.employeeId;
+}
+
+async function getPendingLeaveForUpdate(tx: Prisma.TransactionClient, leaveId: string) {
+  await lockLeaveOwner(tx, leaveId);
+  // W trakcie oczekiwania na blokadę mogły zmienić się daty lub status.
+  const leave = await tx.leave.findUnique({
+    where: { id: leaveId, rejectedAt: null, isApproved: false },
+    select: { employeeId: true, startDate: true, endDate: true },
+  });
+  if (!leave) {
+    throw new AppError(ErrorNames.RESOURCE_NOT_FOUND, 404, "Leave not found.");
+  }
+  return leave;
+}
+
+function utcDay(date: Date) {
+  return Math.floor(date.getTime() / 86400000);
+}
+
+async function validateLeaveRange(
+  tx: Prisma.TransactionClient,
+  employeeId: string,
+  { startDate, endDate }: ReturnType<typeof leaveRange>,
+  leaveId?: string
+) {
+  const conflict = await tx.leave.findFirst({
+    where: {
+      employeeId,
+      ...(leaveId && { id: { not: leaveId } }),
+      rejectedAt: null,
+      startDate: { lte: endDate },
+      endDate: { gte: startDate },
+    },
+    select: { id: true },
+  });
+  if (conflict) {
+    throw new AppError(ErrorNames.CONFLICT, 409, "Leave already exists for this date.");
+  }
+
+  const periods = await tx.employmentRecord.findMany({
+    where: {
+      employeeId,
+      deletedAt: null,
+      startDate: { lte: endDate },
+      OR: [{ endDate: null }, { endDate: { gte: startDate } }],
+    },
+    select: { startDate: true, endDate: true },
+    orderBy: { startDate: "asc" },
+  });
+
+  // Ostatni dzień etatu liczy się w całości, również przy zapisie o północy.
+  let firstUncoveredDay = utcDay(startDate);
+  const lastDay = utcDay(endDate);
+  for (const period of periods) {
+    if (utcDay(period.startDate) > firstUncoveredDay) break;
+    if (!period.endDate || utcDay(period.endDate) >= lastDay) return;
+    firstUncoveredDay = Math.max(firstUncoveredDay, utcDay(period.endDate) + 1);
+  }
+
+  throw new AppError(
+    ErrorNames.FORBIDDEN,
+    403,
+    "Employment must cover the entire leave period."
+  );
+}
+
+async function createLeave(
+  employeeId: string,
+  range: ReturnType<typeof leaveRange>,
+  type: LeaveTypes,
+  isApproved: boolean,
+  reason?: string
+) {
+  return prisma.$transaction(async (tx) => {
+    await lockEmployee(tx, employeeId);
+    await validateLeaveRange(tx, employeeId, range);
+
+    return tx.leave.create({
+      data: {
+        employeeId,
+        ...range,
+        isApproved,
+        type,
+        reason: type === LeaveTypes.BEREAVEMENT ? reason ?? null : null,
+      },
+      select: { ...leaveSelect, reason: true },
+    });
+  });
+}
 
 export class LeaveService {
   static async requestForLeave(
@@ -31,106 +157,13 @@ export class LeaveService {
     type: LeaveTypes,
     reason?: string
   ): Promise<RequestForLeaveResponse> {
-    const startDateFormatted = new Date(startDate);
-    const endDateFormatted = new Date(endDate);
-    endDateFormatted.setUTCHours(23, 59, 59, 999);
-
-    const result = await Promise.allSettled([
-      await prisma.leave.findFirst({
-        where: {
-          employeeId,
-          rejectedAt: null,
-          startDate: { lte: endDateFormatted },
-          endDate: { gte: startDateFormatted },
-        },
-      }),
-      prisma.employmentRecord.findFirst({
-        where: {
-          employeeId,
-          deletedAt: null,
-          OR: [{ endDate: null }, { endDate: { gte: endDateFormatted } }],
-        },
-        select: {
-          id: true,
-          employmentType: {
-            select: {
-              workingHours: true,
-            },
-          },
-        },
-      }),
-    ]);
-
-    if (result[0].status === "rejected") {
-      throw new AppError(
-        ErrorNames.DATABASE_ERROR,
-        400,
-        `Error fetching leaves, promise rejected: ${result[0].reason}`
-      );
-    }
-
-    const existingLeave = result[0].value;
-
-    if (result[1].status === "rejected") {
-      throw new AppError(
-        ErrorNames.DATABASE_ERROR,
-        400,
-        `Error fetching employment record, promise rejected: ${result[1].reason}`
-      );
-    }
-
-    const employmentRecord = result[1].value;
-
-    if (existingLeave) {
-      throw new AppError(
-        ErrorNames.CONFLICT,
-        409,
-        "Leave already exists for this date."
-      );
-    }
-
-    if (!employmentRecord) {
-      throw new AppError(
-        ErrorNames.FORBIDDEN,
-        403,
-        "No active employment for employee, can't assign leave"
-      );
-    }
-
-    const newLeave = await prisma.leave.create({
-      data: {
-        employeeId,
-        startDate: startDateFormatted,
-        endDate: endDateFormatted,
-        type,
-        reason: type === LeaveTypes.BEREAVEMENT ? reason ?? null : null,
-      },
-      select: {
-        id: true,
-        startDate: true,
-        endDate: true,
-        isApproved: true,
-        metadata: true,
-        employee: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-          },
-        },
-        createdAt: true,
-        updatedAt: true,
-        type: true,
-        reason: true,
-      },
-    });
+    const newLeave = await createLeave(
+      employeeId, leaveRange(startDate, endDate), type, false, reason
+    );
 
     const leaveManagers = await prisma.user.findMany({
-      where: {
-        role: {
-          name: "leavesManager",
-        },
-      },
+      where: { role: { name: "leavesManager" } },
+      select: { email: true, username: true },
     });
 
     leaveManagers.forEach((manager) => {
@@ -140,7 +173,7 @@ export class LeaveService {
         "new-leave",
         {
           employeeName: `${newLeave.employee.firstName} ${newLeave.employee.lastName}`,
-          managerName: `${manager.username}`,
+          managerName: manager.username,
         }
       );
     });
@@ -155,100 +188,7 @@ export class LeaveService {
     type: LeaveTypes,
     reason?: string
   ): Promise<AddLeaveResponse> {
-    const startDateFormatted = new Date(startDate);
-    const endDateFormatted = new Date(endDate);
-    endDateFormatted.setUTCHours(23, 59, 59, 999);
-
-    const result = await Promise.allSettled([
-      await prisma.leave.findFirst({
-        where: {
-          employeeId,
-          rejectedAt: null,
-          startDate: { lte: endDateFormatted },
-          endDate: { gte: startDateFormatted },
-        },
-      }),
-      prisma.employmentRecord.findFirst({
-        where: {
-          employeeId,
-          deletedAt: null,
-          OR: [{ endDate: null }, { endDate: { gte: endDateFormatted } }],
-        },
-        select: {
-          id: true,
-          employmentType: {
-            select: {
-              workingHours: true,
-            },
-          },
-        },
-      }),
-    ]);
-
-    if (result[0].status === "rejected") {
-      throw new AppError(
-        ErrorNames.DATABASE_ERROR,
-        400,
-        `Error fetching leaves, promise rejected: ${result[0].reason}`
-      );
-    }
-
-    const existingLeave = result[0].value;
-
-    if (result[1].status === "rejected") {
-      throw new AppError(
-        ErrorNames.DATABASE_ERROR,
-        400,
-        `Error fetching employment record, promise rejected: ${result[1].reason}`
-      );
-    }
-
-    const employmentRecord = result[1].value;
-
-    if (existingLeave) {
-      throw new AppError(
-        ErrorNames.CONFLICT,
-        409,
-        "Leave already exists for this date."
-      );
-    }
-
-    if (!employmentRecord) {
-      throw new AppError(
-        ErrorNames.FORBIDDEN,
-        403,
-        "No active employment for employee, can't assign leave"
-      );
-    }
-
-    return await prisma.leave.create({
-      data: {
-        employeeId,
-        startDate: startDateFormatted,
-        endDate: endDateFormatted,
-        isApproved: true,
-        type,
-        reason: type === LeaveTypes.BEREAVEMENT ? reason ?? null : null,
-      },
-      select: {
-        id: true,
-        startDate: true,
-        endDate: true,
-        isApproved: true,
-        metadata: true,
-        employee: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-          },
-        },
-        createdAt: true,
-        updatedAt: true,
-        type: true,
-        reason: true,
-      },
-    });
+    return createLeave(employeeId, leaveRange(startDate, endDate), type, true, reason);
   }
 
   static async getAllLeaves(
@@ -446,25 +386,7 @@ export class LeaveService {
   static async getById(leaveId: string): Promise<GetLeaveByIdResponse> {
     const leave = await prisma.leave.findUnique({
       where: { id: leaveId },
-      select: {
-        id: true,
-        startDate: true,
-        endDate: true,
-        isApproved: true,
-        metadata: true,
-        type: true,
-        reason: true,
-        employee: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-          },
-        },
-        createdAt: true,
-        updatedAt: true,
-        rejectedAt: true,
-      },
+      select: { ...leaveSelect, reason: true, rejectedAt: true },
     });
 
     if (!leave) {
@@ -481,93 +403,27 @@ export class LeaveService {
   static async disapproveLeave(
     leaveId: string
   ): Promise<DisapproveLeaveResponse> {
-    const leave = await prisma.leave.findUnique({
-      where: { id: leaveId, rejectedAt: null, isApproved: false },
+    return prisma.$transaction(async (tx) => {
+      await getPendingLeaveForUpdate(tx, leaveId);
+      await tx.leave.update({
+        where: { id: leaveId },
+        data: { rejectedAt: new Date() },
+      });
+      return { message: "Leave deleted successfully" };
     });
-
-    if (!leave) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Leave not found."
-      );
-    }
-
-    await prisma.leave.update({
-      where: { id: leaveId },
-      data: {
-        rejectedAt: new Date(),
-      },
-    });
-
-    return { message: "Leave deleted successfully" };
   }
 
   static async approveLeave(leaveId: string): Promise<ApproveLeaveResponse> {
-    const leave = await prisma.leave.findFirst({
-      where: { id: leaveId, rejectedAt: null, isApproved: false },
-    });
+    return prisma.$transaction(async (tx) => {
+      const leave = await getPendingLeaveForUpdate(tx, leaveId);
+      const range = leaveRange(leave.startDate, leave.endDate);
+      await validateLeaveRange(tx, leave.employeeId, range, leaveId);
 
-    if (!leave) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Leave not found."
-      );
-    }
-
-    if (leave.rejectedAt || leave.isApproved) {
-      throw new AppError(
-        ErrorNames.FORBIDDEN,
-        403,
-        "You have no permissions to modify rejected and approved leave"
-      );
-    }
-
-    const employmentRecord = await prisma.employmentRecord.findFirst({
-      where: {
-        employeeId: leave.employeeId,
-        deletedAt: null,
-        OR: [{ endDate: null }, { endDate: { gte: new Date(leave.endDate) } }],
-      },
-      select: {
-        id: true,
-        employmentType: {
-          select: {
-            workingHours: true,
-          },
-        },
-      },
-    });
-
-    if (!employmentRecord) {
-      throw new AppError(
-        ErrorNames.FORBIDDEN,
-        403,
-        "No active employment for employee, can't assign leave"
-      );
-    }
-
-    return await prisma.leave.update({
-      where: { id: leaveId },
-      data: { isApproved: true },
-      select: {
-        id: true,
-        startDate: true,
-        endDate: true,
-        isApproved: true,
-        metadata: true,
-        type: true,
-        employee: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-          },
-        },
-        createdAt: true,
-        updatedAt: true,
-      },
+      return tx.leave.update({
+        where: { id: leaveId },
+        data: { isApproved: true },
+        select: leaveSelect,
+      });
     });
   }
 
@@ -579,11 +435,6 @@ export class LeaveService {
     newStatus: LeaveStatuses,
     reason?: string
   ): Promise<UpdateLeaveAdminResponse> {
-    const startDateFormatted = new Date(startDate);
-    const endDateFormatted = new Date(endDate);
-    endDateFormatted.setHours(23, 59, 59, 999);
-
-    // 🛑 Walidacja statusu
     if (!Object.values(LeaveStatuses).includes(newStatus)) {
       throw new AppError(
         ErrorNames.BAD_REQUEST,
@@ -592,140 +443,25 @@ export class LeaveService {
       );
     }
 
-    // 🧾 Pobranie urlopu, żeby upewnić się że istnieje
-    const leave = await prisma.leave.findUnique({
-      where: { id: leaveId },
-    });
-
-    if (!leave) {
-      throw new AppError(
-        ErrorNames.RESOURCE_NOT_FOUND,
-        404,
-        "Leave not found."
-      );
-    }
-
-    // ✅ Jeśli NIE jest DISAPPROVED, sprawdzamy kolizje i etat
-    if (newStatus !== LeaveStatuses.DISAPPROVED) {
-      const [existingLeaveResult, employmentRecordResult] =
-        await Promise.allSettled([
-          prisma.leave.findFirst({
-            where: {
-              employeeId: leave.employeeId,
-              id: { not: leaveId }, // żeby nie wykrywało samego siebie jako konflikt
-              rejectedAt: null,
-              startDate: { lte: endDateFormatted },
-              endDate: { gte: startDateFormatted },
-            },
-          }),
-          prisma.employmentRecord.findFirst({
-            where: {
-              employeeId: leave.employeeId,
-              deletedAt: null,
-              OR: [{ endDate: null }, { endDate: { gte: endDateFormatted } }],
-            },
-            select: {
-              id: true,
-              employmentType: {
-                select: {
-                  workingHours: true,
-                },
-              },
-            },
-          }),
-        ]);
-
-      if (existingLeaveResult.status === "rejected") {
-        throw new AppError(
-          ErrorNames.DATABASE_ERROR,
-          400,
-          `Error fetching leaves: ${existingLeaveResult.reason}`
-        );
+    const range = leaveRange(startDate, endDate);
+    const rejected = newStatus === LeaveStatuses.DISAPPROVED;
+    return prisma.$transaction(async (tx) => {
+      const employeeId = await lockLeaveOwner(tx, leaveId);
+      if (!rejected) {
+        await validateLeaveRange(tx, employeeId, range, leaveId);
       }
 
-      if (employmentRecordResult.status === "rejected") {
-        throw new AppError(
-          ErrorNames.DATABASE_ERROR,
-          400,
-          `Error fetching employment record: ${employmentRecordResult.reason}`
-        );
-      }
-
-      if (existingLeaveResult.value) {
-        throw new AppError(
-          ErrorNames.CONFLICT,
-          409,
-          "Leave already exists for this date."
-        );
-      }
-
-      if (!employmentRecordResult.value) {
-        throw new AppError(
-          ErrorNames.FORBIDDEN,
-          403,
-          "No active employment for employee, can't assign leave"
-        );
-      }
-    }
-
-    // 📦 Przygotowanie danych do update
-    let data: Prisma.LeaveUpdateInput;
-
-    switch (newStatus) {
-      case LeaveStatuses.APPROVED:
-        data = {
-          rejectedAt: null,
-          isApproved: true,
-          startDate: startDateFormatted,
-          endDate: endDateFormatted,
+      return tx.leave.update({
+        where: { id: leaveId },
+        data: {
+          ...range,
+          rejectedAt: rejected ? new Date() : null,
+          isApproved: newStatus === LeaveStatuses.APPROVED,
           type,
           reason: type === LeaveTypes.BEREAVEMENT ? reason ?? null : null,
-        };
-        break;
-      case LeaveStatuses.PENDING:
-        data = {
-          rejectedAt: null,
-          isApproved: false,
-          startDate: startDateFormatted,
-          endDate: endDateFormatted,
-          type,
-          reason: type === LeaveTypes.BEREAVEMENT ? reason ?? null : null,
-        };
-        break;
-      case LeaveStatuses.DISAPPROVED:
-        data = {
-          rejectedAt: new Date(),
-          isApproved: false,
-          startDate: startDateFormatted,
-          endDate: endDateFormatted,
-          type,
-          reason: type === LeaveTypes.BEREAVEMENT ? reason ?? null : null,
-        };
-        break;
-    }
-
-    // ✅ Update i zwrot
-    return await prisma.leave.update({
-      where: { id: leaveId },
-      data,
-      select: {
-        id: true,
-        startDate: true,
-        endDate: true,
-        isApproved: true,
-        metadata: true,
-        employee: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-          },
         },
-        type: true,
-        reason: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+        select: { ...leaveSelect, reason: true },
+      });
     });
   }
 
