@@ -32,7 +32,7 @@ const registeredAttendanceSelect = {
     timestamp: true,
     outsideDepartment: true,
     travelMinutes: true,
-    card: { select: { id: true, metadata: true, key: true } },
+    card: { select: { id: true, metadata: true, key: true, deletedAt: true } },
     reader: { select: { id: true, type: true, metadata: true, name: true } },
     employee: { select: { id: true, firstName: true, lastName: true, metadata: true } },
     metadata: true,
@@ -105,11 +105,21 @@ export class AttendanceService {
     ): Promise<RegisterAttendanceResponse> {
         const timestamp = new Date(dateTimeRead);
         const result = await prisma.$transaction(async (tx) => {
-            const card = await tx.card.findFirst({
-                where: { key: cardKey, deletedAt: null },
-                select: { id: true, employeeId: true },
+            const assignments = await tx.card.findMany({
+                where: source === 'manual' ? { key: cardKey, deletedAt: null } : { key: cardKey },
+                select: { id: true, employeeId: true, createdAt: true, deletedAt: true },
             });
-            if (!card) return 'CARD_NOT_FOUND';
+            // Zachowaj możliwość uzupełnienia historii przy jedynym aktywnym przypisaniu.
+            // Dla ponownie wydanego UID rozstrzyga wyłącznie przedział [createdAt, deletedAt).
+            const candidates = assignments.length === 1 && !assignments[0].deletedAt
+                ? assignments
+                : assignments.filter(({ createdAt, deletedAt }) =>
+                    createdAt <= timestamp && (!deletedAt || timestamp < deletedAt));
+            if (!candidates.length && !assignments.some(item => !item.deletedAt)) return 'CARD_NOT_FOUND';
+            if (candidates.length !== 1) {
+                throw new AppError(ErrorNames.VALIDATION_ERROR, 422, 'Unresolved card assignment at read time');
+            }
+            const [card] = candidates;
 
             // Blokada chroni przed podwójnym zapisem przy równoczesnej retransmisji odczytu.
             const employeeId = card.employeeId;

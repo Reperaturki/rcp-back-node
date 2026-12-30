@@ -91,7 +91,7 @@ test('Odczyt offline zachowuje czas czytnika, wycofana karta nie tworzy obecnoś
     prisma.cardReader = { findUnique: async () => ({
         id: readerId, type: 'EXIT', departmentId: 'home',
     }) };
-    prisma.card = { findFirst: async () => ({ id: 'a', employeeId: 'b' }) };
+    prisma.card = { findMany: async () => [{ id: 'a', employeeId: 'b', deletedAt: null }] };
     prisma.attendance = { findFirst: async () => null, create: async ({ data }) => data };
     const time = Date.parse('2026-03-31T22:00Z');
     const record = await AttendanceService.registerAttendance('a', readerId, time);
@@ -100,12 +100,34 @@ test('Odczyt offline zachowuje czas czytnika, wycofana karta nie tworzy obecnoś
     assert.equal(record.outsideDepartment, false);
     assert.equal(record.travelMinutes, null);
     assert.equal(record.adjustedTimestamp.getTime(), time);
-    prisma.card.findFirst = async () => null;
+    prisma.card.findMany = async () => [];
     let stored;
     redisClient.set = async (...args) => { stored = args; };
     await assert.rejects(AttendanceService.registerAttendance('a', readerId, time), { statusCode: 404 });
     assert.deepEqual(stored.slice(2), [{ expiration: { type: 'EX', value: 86400 } }]);
     assert.equal(JSON.parse(stored[1]).timestamp, time);
+});
+
+test('Ponowne wydanie karty rozdziela właścicieli, luka i nakładanie blokują zapis', async () => {
+    prisma.$transaction = async fn => fn(prisma);
+    prisma.$queryRaw = async () => [{ departmentId: null }];
+    prisma.cardReader = { findUnique: async () => ({ type: 'ENTRY' }) };
+    const old = { id: 'a', employeeId: 'first', createdAt: new Date(10), deletedAt: new Date(20) };
+    const next = { id: 'b', employeeId: 'second', createdAt: new Date(30), deletedAt: null };
+    prisma.card = { findMany: async ({ where }) => where.deletedAt === null ? [next] : [next, old] };
+    const saved = [];
+    prisma.attendance = { findFirst: async () => null, create: async ({ data }) => {
+        saved.push([data.cardId, data.employeeId]);
+        return data;
+    } };
+    const read = (stamp, source) => AttendanceService.registerAttendance('a', readerId, stamp, source);
+    await read(10);
+    await assert.rejects(read(20), { statusCode: 422 });
+    await read(30);
+    await read(10, 'manual');
+    old.deletedAt = new Date(31);
+    await assert.rejects(read(30), { statusCode: 422 });
+    assert.deepEqual(saved, [['a', 'first'], ['b', 'second'], ['b', 'second']]);
 });
 
 test('Norma i raport obejmują zmianę etatu, urlop, święto ruchome i lukę w zatrudnieniu', async () => {
