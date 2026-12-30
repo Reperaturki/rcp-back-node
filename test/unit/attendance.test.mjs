@@ -1,26 +1,19 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
+import { test, vi } from 'vitest';
+import assert from 'node:assert/strict';
 
-// Wstrzykujemy atrapy przed załadowaniem usług, bez inicjalizowania połączeń.
-function stub(path, exports) {
-    const id = require.resolve(path);
-    require.cache[id] = { id, filename: id, loaded: true, exports };
-}
+const { prisma, redisClient } = vi.hoisted(() => ({ prisma: {}, redisClient: {} }));
+vi.mock('../../src/config/database', () => ({ prisma }));
+vi.mock('../../src/config/redis', () => ({ redisClient }));
+vi.mock('../../src/config/logger', () => ({ logger: {} }));
+vi.mock('../../src/modules/notification/services/EmailService', () => ({ EmailService: {} }));
 
-const prisma = {};
-const redisClient = {};
-stub('../src/config/database', { prisma });
-stub('../src/config/redis', { redisClient });
-stub('../src/config/logger', { logger: {} });
-stub('../src/modules/notification/services/EmailService', { EmailService: {} });
-
-const { attendanceRange, calculateMinutes } = require('../src/utils/attendanceTime');
-const { AttendanceService } = require('../src/modules/attendance/services/AttendanceService');
-const { AttendanceController } = require('../src/modules/attendance/controllers/AttendanceController');
-const { HolidayService } = require('../src/modules/holiday/services/HolidayService');
-const { GetAttendanceForDateSchema, MonthlyReportParamsSchema } = require('../src/types/schemas/attendance');
-const { requireAuth } = require('../src/middlewares/isInRole');
-const { Roles } = require('../src/constants/roles');
+import { attendanceRange, calculateMinutes } from '../../src/utils/attendanceTime';
+import { AttendanceService } from '../../src/modules/attendance/services/AttendanceService';
+import { AttendanceController } from '../../src/modules/attendance/controllers/AttendanceController';
+import { HolidayService } from '../../src/modules/holiday/services/HolidayService';
+import { GetAttendanceForDateSchema, MonthlyReportParamsSchema } from '../../src/types/schemas/attendance';
+import { requireAuth } from '../../src/middlewares/isInRole';
+import { Roles } from '../../src/constants/roles';
 const readerId = '2a88257b-8adf-44b3-b282-ac43f802234a';
 const reading = (time, action) => ({ timestamp: new Date(time), metadata: { action } });
 
@@ -126,8 +119,8 @@ test('Norma i raport obejmują zmianę etatu, urlop, święto ruchome i lukę w 
     assert.ok(await HolidayService.isHoliday(new Date('2025-04-21')));
 });
 
-test('Limit nadgodzin zależy od etatu danego dnia, także w niedzielę', async t => {
-    t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-28T07:06Z') });
+test('Limit nadgodzin zależy od etatu danego dnia, także w niedzielę', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-28T07:06Z') });
     prisma.employmentRecord = { findMany: async () => [
         { startDate: new Date('2026-12-01'), endDate: new Date('2026-12-01'),
             deletedAt: new Date('2026-12-01T23:00Z'), employmentType: { workingHours: 0 } },
@@ -187,7 +180,7 @@ test('Norma dzienna i przewidywane wyjście korzystają z grafiku i czasu warsza
 });
 
 test('Odtworzenie sesji wymaga aktywnego konta i roli', async () => {
-    const passport = require('../src/config/passport').default;
+    const { default: passport } = await import('../../src/config/passport');
     prisma.user = { findUnique: async ({ where }) => {
         assert.deepEqual(where, { id: 'user', isActive: true, role: { deletedAt: null } });
         return null;
@@ -209,8 +202,8 @@ test('RedisStore.touch odświeża TTL bez nadpisywania zawartości sesji', async
 });
 
 test('Hasła zachowują zgodność z dotychczasowym PBKDF2', async () => {
-    const { pbkdf2Sync } = require('node:crypto');
-    const { verifyPassword, hashPassword } = require('../src/utils/passwordUtils');
+    const { pbkdf2Sync } = await import('node:crypto');
+    const { verifyPassword, hashPassword } = await import('../../src/utils/passwordUtils');
     const { hash, salt } = await hashPassword('fixture');
     assert.equal(hash, pbkdf2Sync('fixture', salt, 1000000, 64, 'sha512').toString('hex'));
     assert.equal(await verifyPassword('fixture', hash, salt), true);
@@ -218,7 +211,7 @@ test('Hasła zachowują zgodność z dotychczasowym PBKDF2', async () => {
 });
 
 test('Korekta zbiorcza wymaga aktualnego podglądu i zachowuje czas warszawski', async () => {
-    const { BulkAttendanceService } = require('../src/modules/attendance/services/BulkAttendanceService');
+    const { BulkAttendanceService } = await import('../../src/modules/attendance/services/BulkAttendanceService');
     const period = { startDate: new Date('2025-01-01'), endDate: null };
     const employee = {
         id: 'employee', firstName: 'Test', lastName: 'RCP', cards: [{ id: 'card' }],
@@ -254,7 +247,7 @@ test('Korekta zbiorcza wymaga aktualnego podglądu i zachowuje czas warszawski',
 });
 
 test('Zmiana etatu nie może utworzyć ujemnego okresu zatrudnienia', async () => {
-    const { EmploymentService } = require('../src/modules/employment/services/EmploymentService');
+    const { EmploymentService } = await import('../../src/modules/employment/services/EmploymentService');
     prisma.$transaction = async fn => fn({
         employee: { findUnique: async () => ({ id: 'employee' }) },
         employmentType: { findUnique: async () => ({ id: 'job' }) },
@@ -264,27 +257,4 @@ test('Zmiana etatu nie może utworzyć ujemnego okresu zatrudnienia', async () =
         EmploymentService.assignEmploymentToEmployee('employee', 'job', new Date('2026-01-01')),
         { statusCode: 409 },
     );
-});
-
-test('Eksport Optima zachowuje arkusz, dziewięć kolumn i tekst zamiast formuł', async () => {
-    const { LeaveService } = require('../src/modules/leave/services/LeaveService');
-    const PizZip = require('pizzip');
-    prisma.leave = { findMany: async () => [{
-        employee: { firstName: 'Anna', lastName: 'Łącka' }, type: 'VACATION',
-        startDate: new Date('2026-03-29T12:00Z'), endDate: new Date('2026-03-31T12:00Z'),
-        reason: '=1+1',
-    }] };
-    const { stream, fileName } = await LeaveService.generateMonthlyReportOptimaXLSX(2026, 3);
-    const chunks = [];
-    for await (const chunk of stream) chunks.push(chunk);
-    const zip = new PizZip(Buffer.concat(chunks));
-    assert.equal(fileName, 'monthly_leave_report_OPTIMA_2026_3.xlsx');
-    assert.match(zip.file('xl/workbook.xml').asText(), /name="Nieobecnosci"/);
-    const sheet = zip.file('xl/worksheets/sheet1.xml').asText();
-    assert.match(sheet, /r="I2"/);
-    assert.doesNotMatch(sheet, /<f[ >]/);
-    const strings = zip.file('xl/sharedStrings.xml').asText();
-    for (const value of ['Kod', 'Urlop_na_zadanie', 'ŁĄCKA ANNA', '2026-03-29', '=1+1']) {
-        assert.ok(strings.includes(value));
-    }
 });

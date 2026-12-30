@@ -1,16 +1,16 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const nodemailer = require('nodemailer');
+import { test, vi } from 'vitest';
+import assert from 'node:assert/strict';
+import nodemailer from 'nodemailer';
 
-test('Szablon maila i transport Nodemailer bez SMTP', async (t) => {
+test('Szablon maila i transport Nodemailer bez SMTP', async () => {
     Object.assign(process.env, {
         SMTP_HOST: 'localhost', SMTP_PORT: '1',
         SMTP_LOGIN: 'system@example.org', SMTP_PASSWORD: 'fixture',
         DOTENV_CONFIG_PATH: 'test/no-env',
     });
     const transport = nodemailer.createTransport({ jsonTransport: true });
-    t.mock.method(nodemailer, 'createTransport', () => transport);
-    const { EmailService } = require('../src/modules/notification/services/EmailService');
+    vi.spyOn(nodemailer, 'createTransport').mockImplementation(() => transport);
+    const { EmailService } = await import('../../src/modules/notification/services/EmailService');
     const result = await EmailService.sendEmail('user@example.org', 'Test', 'welcome', {
         username: '<user>',
     });

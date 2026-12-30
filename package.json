@@ -13,10 +13,13 @@
     "build": "tsc && node dist/src/cli/copyStaticAssets.js",
     "start": "node dist/src/server.js",
     "swagger-autogen": "node swagger.js",
-    "test": "node --require ts-node/register --test test/*.test.cjs",
+    "test": "vitest run",
     "prisma-seed-roles": "ts-node src/cli/seedRoles.ts",
     "add-user": "ts-node src/cli/createUser.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run --mode unit",
+    "test:integration": "vitest run --mode integration",
+    "test:coverage": "vitest run --coverage"
   },
   "keywords": [],
   "bin": {
@@ -73,7 +76,9 @@
     "nodemon": "^3.1.9",
     "prisma": "7.10.1",
     "ts-node": "^10.9.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "@vitest/coverage-v8": "5.1.2",
+    "vitest": "5.1.2"
   },
   "overrides": {
     "prisma": {
