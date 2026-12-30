@@ -81,6 +81,7 @@ model Attendance {
   readerId   String
   reader     CardReader @relation(fields: [readerId], references: [id])
   outsideDepartment Boolean @default(false)
+  travelMinutes     Int?
   metadata   Json?
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt

@@ -7,11 +7,15 @@ export interface RegisterAttendanceRequest {
   dateTimeRead: number;
 }
 
-export interface RegisterAttendanceResponse {
+interface AttendanceTime {
   id: string;
   timestamp: Date;
+  adjustedTimestamp: Date;
   outsideDepartment: boolean;
-  remainingOutsideDepartmentReads: number | null;
+  travelMinutes: number | null;
+}
+
+export interface RegisterAttendanceResponse extends AttendanceTime {
   card: {
     id: string;
     metadata?: Prisma.JsonValue;
@@ -37,9 +41,7 @@ export interface DeleteAttendanceResponse {
 }
 
 export interface GetAttendanceForEmployeeResponse {
-  attendances: {
-    id: string;
-    timestamp: Date;
+  attendances: (AttendanceTime & {
     card: {
       id: string;
       key: string;
@@ -52,16 +54,14 @@ export interface GetAttendanceForEmployeeResponse {
       metadata?: Prisma.JsonValue;
     };
     metadata?: Prisma.JsonValue;
-  }[];
+  })[];
   count: number;
   offset: number;
   limit: number;
 }
 
 export interface GetMonthlyAttendanceForEmployeeResponse {
-  attendances: {
-    id: string;
-    timestamp: Date;
+  attendances: (AttendanceTime & {
     card: {
       id: string;
       key: string;
@@ -74,7 +74,7 @@ export interface GetMonthlyAttendanceForEmployeeResponse {
       metadata?: Prisma.JsonValue;
     };
     metadata?: Prisma.JsonValue;
-  }[];
+  })[];
   count: number;
   offset: number;
   limit: number;
@@ -86,6 +86,7 @@ export interface CalculateWorkHoursResponse {
   hoursWorked: number;
   minutesWorked: number;
   shortBreakMinutes: number;
+  travelMinutes: number;
   missingMinutes: number;
   projectedExitTime: string;
   normStatus: string;
@@ -125,6 +126,7 @@ export interface GetMonthlyReportResponse {
     workedHours: number;
     workedMinutes: number;
     shortBreakTime: number;
+    travelMinutes: number;
     startTime: string;
     endTime: string;
     leaveHours: number;
@@ -180,9 +182,7 @@ export interface GetUnregisteredCardReadsResponse {
 }
 
 export interface GetAttendanceForDateResponse {
-  attendances: {
-    id: string;
-    timestamp: Date;
+  attendances: (AttendanceTime & {
     employee: {
       id: string;
       firstName: string;
@@ -200,5 +200,5 @@ export interface GetAttendanceForDateResponse {
       metadata?: Prisma.JsonValue;
     };
     metadata?: Prisma.JsonValue;
-  }[];
+  })[];
 }

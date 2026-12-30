@@ -37,14 +37,14 @@ test('J: December monthly range ends at Warsaw New Year, exclusive', () => {
 })
 test('J: empty shift and lone punch give no hours', () => {
   for (const records of [[], [record(0, 'ENTRY')]])
-    expect(calculateMinutes(records, 15)).toEqual({ breaks: 0, overBreak: 0, worked: 0 })
+    expect(calculateMinutes(records, 15)).toEqual({ breaks: 0, overBreak: 0, travelMinutes: 0, worked: 0 })
 })
 test('J: repeated exit retains first timestamp and unknown metadata is neutral', () => {
   const punches = [record(0, 'ENTRY'), record(60, 'EXIT'), record(63, 'EXIT'), record(65), record(80, 'ENTRY'), record(480, 'EXIT')]
-  expect(calculateMinutes(punches, 15)).toEqual({ breaks: 20, overBreak: 5, worked: 475 })
+  expect(calculateMinutes(punches, 15)).toEqual({ breaks: 20, overBreak: 5, travelMinutes: 0, worked: 475 })
 })
 test('J: several breaks share one allowance, open final exit is not a break', () => {
   const punches = [0, 60, 67, 120, 128, 180].map((t, i) => record(t, i % 2 ? 'EXIT' : 'ENTRY'))
-  expect(calculateMinutes(punches, 15)).toEqual({ breaks: 15, overBreak: 0, worked: 180 })
+  expect(calculateMinutes(punches, 15)).toEqual({ breaks: 15, overBreak: 0, travelMinutes: 0, worked: 180 })
   expect(calculateMinutes(punches, 0).worked).toBe(165)
 })

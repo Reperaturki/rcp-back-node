@@ -68,7 +68,7 @@
           "Attendance"
         ],
         "summary": "Registers an attendance by reading card data",
-        "description": "Reader scans outside the employee department share a monthly limit of two per employee, based on the scan time in Europe/Warsaw. Manual corrections by an administrator without x-reader-id do not consume the limit.",
+        "description": "Each device scan outside the employee department records the configured travel minutes. Manual corrections do not incur travel time. Scans are accepted even when travel time is not configured.",
         "parameters": [
           {
             "name": "x-reader-id",
@@ -99,11 +99,16 @@
                       "type": "boolean",
                       "example": true
                     },
-                    "remainingOutsideDepartmentReads": {
+                    "adjustedTimestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Entry plus travel time or exit minus travel time."
+                    },
+                    "travelMinutes": {
                       "type": "integer",
                       "nullable": true,
-                      "example": 1,
-                      "description": "Remaining allowance after this scan, or null when the limit does not apply."
+                      "example": 15,
+                      "description": "Travel time saved for this scan. Null if no route applies or the route has no configured time."
                     },
                     "card": {
                       "type": "object",
@@ -171,17 +176,7 @@
             }
           },
           "422": {
-            "description": "Invalid input or exhausted allowance. An OutsideDepartmentLimitExceeded error is final and the scan was not recorded.",
-            "content": {
-              "application/json": {
-                "example": {
-                  "error": {
-                    "name": "OutsideDepartmentLimitExceeded",
-                    "message": "Wykorzystano miesięczny limit odbić poza twoim działem firmy. Odbicie nie zostało zarejestrowane. Skorzystaj z czytnika swojego działu."
-                  }
-                }
-              }
-            }
+            "description": "Invalid input"
           }
         },
         "requestBody": {
@@ -354,6 +349,18 @@
                             "type": "string",
                             "format": "date-time"
                           },
+                          "adjustedTimestamp": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "outsideDepartment": {
+                            "type": "boolean"
+                          },
+                          "travelMinutes": {
+                            "type": "integer",
+                            "nullable": true,
+                            "example": 15
+                          },
                           "card": {
                             "type": "object",
                             "properties": {
@@ -473,6 +480,10 @@
                     "shortBreakMinutes": {
                       "type": "number",
                       "example": 3
+                    },
+                    "travelMinutes": {
+                      "type": "integer",
+                      "example": 30
                     },
                     "missingMinutes": {
                       "type": "number",
@@ -741,6 +752,10 @@
                           "shortBreakTime": {
                             "type": "number",
                             "example": "0"
+                          },
+                          "travelMinutes": {
+                            "type": "integer",
+                            "example": 30
                           },
                           "startTime": {
                             "type": "string",
@@ -1211,6 +1226,18 @@
                             "format": "date-time",
                             "example": "2025-07-31T08:15:30Z"
                           },
+                          "adjustedTimestamp": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "outsideDepartment": {
+                            "type": "boolean"
+                          },
+                          "travelMinutes": {
+                            "type": "integer",
+                            "nullable": true,
+                            "example": 15
+                          },
                           "employee": {
                             "oneOf": [
                               {
@@ -1365,6 +1392,18 @@
                           "timestamp": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "adjustedTimestamp": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "outsideDepartment": {
+                            "type": "boolean"
+                          },
+                          "travelMinutes": {
+                            "type": "integer",
+                            "nullable": true,
+                            "example": 15
                           },
                           "card": {
                             "type": "object",

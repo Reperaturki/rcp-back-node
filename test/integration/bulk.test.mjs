@@ -111,6 +111,24 @@ test('I-DB: lone exit generates corresponding entry and a lone entry gets an exi
         expect((await readings()).map(r => [r.metadata.action, r.timestamp.getUTCHours()])).toEqual([['ENTRY', 6], ['EXIT', 14]])
     }
 })
+test('I-DB: bulk fill accounts for travel on existing punches only', async () => {
+    for (const readers of [[entry], [exit], [entry, exit]]) {
+        const { id, punch, readings } = await worker()
+        for (const reader of readers) {
+            const record = await punch(reader, reader === entry ? '06:00' : '14:00')
+            await prisma.attendance.update({
+                where: { id: record.id }, data: { outsideDepartment: true, travelMinutes: 15 },
+            })
+        }
+        const input = params(id, { extendExit: true })
+        await apply(input, await Bulk.fill(input, actor))
+        const [start, end] = await readings()
+        expect((end.timestamp - start.timestamp) / 60000).toBe(480 + readers.length * 15)
+        expect(await Attendance.calculateWorkHours(id, date)).toMatchObject({
+            hoursWorked: 8, minutesWorked: 0, travelMinutes: readers.length * 15,
+        })
+    }
+})
 test('I-DB: moving an exit compensates unpaid break and preserves original timestamp across corrections', async () => {
     const { id, punch, readings } = await worker()
     for (const [reader, time] of [[entry, '06:00'], [exit, '09:00'], [entry, '09:25'], [exit, '13:00']]) await punch(reader, time)

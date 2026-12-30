@@ -3,6 +3,7 @@ import { createHash } from 'crypto';
 import { prisma } from '../../../config/database';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import type { AttendanceRange, BulkAttendanceRequest } from '../../../types/schemas/attendance';
+import { adjustedTimestamp, calculateMinutes } from '../../../utils/attendanceTime';
 import { HolidayService } from '../../holiday/services/HolidayService';
 
 const dayMs = 86400000;
@@ -12,7 +13,7 @@ const clock = new Intl.DateTimeFormat('pl-PL', {
     timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
 
-type Reading = { id: string; timestamp: Date; metadata: Prisma.JsonValue };
+type Reading = { id: string; timestamp: Date; travelMinutes: number | null; metadata: Prisma.JsonValue };
 type Period = { startDate: Date; endDate: Date | null };
 type DayPlan = { reason: string } | { start?: Date; exit?: Date; previous?: Reading };
 
@@ -36,24 +37,21 @@ function planDay(records: Reading[], start: Date | null, minutes: number, allowa
         return { start, exit: new Date(start.getTime() + minutes * minuteMs) };
     }
 
-    let breaks = 0;
     for (const [i, record] of records.entries()) {
         const action = (record.metadata as Prisma.JsonObject | null)?.action;
         if (records.length === 1 && action === 'EXIT') {
-            return { start: new Date(record.timestamp.getTime() - minutes * minuteMs) };
+            return { start: new Date(adjustedTimestamp(record).getTime() - minutes * minuteMs) };
         }
         if (action !== (i % 2 ? 'EXIT' : 'ENTRY')) {
             return { reason: 'Nietypowa kolejność odbić' };
-        }
-        if (i && i % 2 === 0) {
-            breaks += Math.round((record.timestamp.getTime() - records[i - 1].timestamp.getTime()) / minuteMs);
         }
     }
 
     const last = records[records.length - 1];
     const complete = records.length % 2 === 0;
     const elapsed = (last.timestamp.getTime() - records[0].timestamp.getTime()) / minuteMs;
-    const missing = minutes + Math.max(0, breaks - allowance) - Math.round(elapsed);
+    const { overBreak, travelMinutes } = calculateMinutes(records, allowance);
+    const missing = minutes + overBreak + travelMinutes - Math.round(elapsed);
     if (missing <= 0) {
         return { reason: complete ? 'Czas już osiągnięty' : 'Brak wyjścia mimo osiągnięcia czasu' };
     }
@@ -142,7 +140,7 @@ export class BulkAttendanceService {
                     timestamps: {
                         where: readings,
                         orderBy: [{ timestamp: 'asc' }, { id: 'asc' }],
-                        select: { id: true, timestamp: true, metadata: true },
+                        select: { id: true, timestamp: true, travelMinutes: true, metadata: true },
                     },
                 },
             });

@@ -18,7 +18,7 @@ router.post(
     /*
   #swagger.tags = ['Attendance']
   #swagger.summary = 'Registers an attendance by reading card data'
-  #swagger.description = 'Reader scans outside the employee department share a monthly limit of two per employee, based on the scan time in Europe/Warsaw. Manual corrections by an administrator without x-reader-id do not consume the limit.'
+  #swagger.description = 'Each device scan outside the employee department records the configured travel minutes. Manual corrections do not incur travel time. Scans are accepted even when travel time is not configured.'
   #swagger.path = '/attendance/read'
   #swagger.parameters['x-reader-id'] = {
     in: 'header',
@@ -52,9 +52,10 @@ router.post(
             id: { type: "string", format: "uuid", example: "8df4c8b6-bb62-4b2a-9a1e-39c99132c0de" },
             timestamp: { type: "string", format: "date-time" },
             outsideDepartment: { type: "boolean", example: true },
-            remainingOutsideDepartmentReads: {
-              type: "integer", nullable: true, example: 1,
-              description: "Remaining allowance after this scan, or null when the limit does not apply."
+            adjustedTimestamp: { type: "string", format: "date-time", description: "Entry plus travel time or exit minus travel time." },
+            travelMinutes: {
+              type: "integer", nullable: true, example: 15,
+              description: "Travel time saved for this scan. Null if no route applies or the route has no configured time."
             },
             card: {
               type: "object",
@@ -89,19 +90,7 @@ router.post(
       }
     }
   }
-  #swagger.responses[422] = {
-    description: 'Invalid input or exhausted allowance. An OutsideDepartmentLimitExceeded error is final and the scan was not recorded.',
-    content: {
-      "application/json": {
-        example: {
-          error: {
-            name: "OutsideDepartmentLimitExceeded",
-            message: "Wykorzystano miesięczny limit odbić poza twoim działem firmy. Odbicie nie zostało zarejestrowane. Skorzystaj z czytnika swojego działu."
-          }
-        }
-      }
-    }
-  }
+  #swagger.responses[422] = { description: 'Invalid input' }
     */
     requireAuth([Roles.ADMIN], true),
     AttendanceController.registerAttendance,
@@ -191,6 +180,9 @@ router.get(
                   properties: {
                     id: { type: "string", format: "uuid" },
                     timestamp: { type: "string", format: "date-time" },
+                    adjustedTimestamp: { type: "string", format: "date-time" },
+                    outsideDepartment: { type: "boolean" },
+                    travelMinutes: { type: "integer", nullable: true, example: 15 },
                     card: {
                       type: "object",
                       properties: {
@@ -261,6 +253,7 @@ router.get(
               hoursWorked: {type: "number", example: 8},
               minutesWorked: {type: "number", example: 15},
               shortBreakMinutes: {type: "number", example: 3},
+              travelMinutes: { type: "integer", example: 30 },
               missingMinutes: {type: "number", example: 0},
               projectedExitTime: {
                 type: "string",
@@ -415,6 +408,7 @@ router.get(
                   workedHours: { type: "number", example: 7 },
                   workedMinutes: { type: "number", example: 30 },
                   shortBreakTime: { type: "number", example: "0" },
+                  travelMinutes: { type: "integer", example: 30 },
                   startTime: { type: "string", example: "08:05" },
                   endTime: { type: "string", example: "15:35" }
                 }
@@ -711,6 +705,9 @@ router.get(
                 properties: {
                   id: { type: 'string', format: 'uuid', example: '8df4c8b6-bb62-4b2a-9a1e-39c99132c0de' },
                   timestamp: { type: 'string', format: 'date-time', example: '2025-07-31T08:15:30Z' },
+                  adjustedTimestamp: { type: "string", format: "date-time" },
+                  outsideDepartment: { type: "boolean" },
+                  travelMinutes: { type: "integer", nullable: true, example: 15 },
                   employee: {
                     oneOf: [
                       {
@@ -791,6 +788,9 @@ router.get(
                 properties: {
                   id: { type: "string" },
                   timestamp: { type: "string", format: "date-time" },
+                  adjustedTimestamp: { type: "string", format: "date-time" },
+                  outsideDepartment: { type: "boolean" },
+                  travelMinutes: { type: "integer", nullable: true, example: 15 },
                   card: {
                     type: "object",
                     properties: {

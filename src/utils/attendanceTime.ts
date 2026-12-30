@@ -8,13 +8,25 @@ export function attendanceRange(firstDay: string, months = 0) {
     return { gte: start.toDate(attendanceZone), lt: end.toDate(attendanceZone) };
 }
 
-export function calculateMinutes(
-    records: { timestamp: Date; metadata: unknown }[],
-    allowance: number,
-) {
+type Reading = { timestamp: Date; metadata: unknown; travelMinutes: number | null };
+
+export function adjustedTimestamp(record: Reading) {
+    if (!record.travelMinutes) return record.timestamp;
+    const action = (record.metadata as { action?: string } | null)?.action;
+    const offset = action === 'EXIT' ? -record.travelMinutes : record.travelMinutes;
+    return new Date(record.timestamp.getTime() + offset * 60000);
+}
+
+export function withAdjustedTimestamp<T extends Reading>(record: T) {
+    return { ...record, adjustedTimestamp: adjustedTimestamp(record) };
+}
+
+export function calculateMinutes(records: Reading[], allowance: number) {
     let firstExit: number | undefined;
     let breaks = 0;
-    for (const { timestamp, metadata } of records) {
+    let travelMinutes = 0;
+    for (const { timestamp, metadata, travelMinutes: travel } of records) {
+        travelMinutes += travel ?? 0;
         const action = (metadata as { action?: string } | null)?.action;
         if (action === 'EXIT') {
             firstExit ??= timestamp.getTime();
@@ -27,5 +39,7 @@ export function calculateMinutes(
     const elapsed = records.length < 2 ? 0 :
         (records[records.length - 1].timestamp.getTime() - records[0].timestamp.getTime()) / 60000;
     const overBreak = Math.max(0, breaks - allowance);
-    return { breaks, overBreak, worked: Math.max(0, Math.round(elapsed - overBreak)) };
+    // Płatna przerwa obejmuje tylko rzeczywiste przerwy. Każdy dojazd odliczamy w całości.
+    const worked = Math.max(0, Math.round(elapsed) - overBreak - travelMinutes);
+    return { breaks, overBreak, travelMinutes, worked };
 }

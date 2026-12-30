@@ -11,6 +11,12 @@ import { prisma } from '../../../config/database';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import { Roles } from '../../../constants/roles';
 
+// Oba kierunki przejazdu mają wspólny klucz w bazie.
+export function departmentPair(from: string, to: string) {
+  const [departmentAId, departmentBId] = [from, to].sort();
+  return { departmentAId, departmentBId };
+}
+
 export class DepartmentService {
   static async GetTravelTimes(): Promise<GetTravelTimesResponse> {
     const [departments, travelTimes] = await prisma.$transaction([
@@ -28,11 +34,9 @@ export class DepartmentService {
   }
 
   static async UpdateTravelTimes({ travelTimes }: UpdateTravelTimesRequest) {
-    // Oba kierunki przejazdu mają wspólny klucz w bazie.
-    const pairs = travelTimes.map(({ departmentAId, departmentBId, minutes }) => {
-      const [a, b] = [departmentAId, departmentBId].sort();
-      return { departmentAId: a, departmentBId: b, minutes };
-    });
+    const pairs = travelTimes.map(({ departmentAId, departmentBId, minutes }) => ({
+      ...departmentPair(departmentAId, departmentBId), minutes,
+    }));
     const keys = new Set(pairs.map(p => p.departmentAId + ':' + p.departmentBId));
     if (keys.size !== pairs.length) {
       throw new AppError(ErrorNames.VALIDATION_ERROR, 422, 'Duplicate department pair');

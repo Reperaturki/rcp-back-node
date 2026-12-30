@@ -12,7 +12,6 @@ type PrismaError =
 
 export enum ErrorNames {
   VALIDATION_ERROR = 'ValidationError',
-  OUTSIDE_DEPARTMENT_LIMIT_EXCEEDED = 'OutsideDepartmentLimitExceeded',
   AUTHORIZATION_ERROR = 'AuthorizationError',
   AUTHENTICATION_ERROR = 'AuthenticationError',
   RESOURCE_NOT_FOUND = 'ResourceNotFound',

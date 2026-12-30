@@ -1,6 +1,9 @@
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
-import { attendanceRange, attendanceZone, calculateMinutes } from '../../../utils/attendanceTime';
-import { fromDate, toCalendarDate, today } from '@internationalized/date';
+import {
+    adjustedTimestamp, attendanceRange, attendanceZone, calculateMinutes, withAdjustedTimestamp,
+} from '../../../utils/attendanceTime';
+import { departmentPair } from '../../department/services/DepartmentService';
+import { today } from '@internationalized/date';
 import { prisma } from '../../../config/database';
 import { HolidayService } from '../../holiday/services/HolidayService';
 import { LeaveService } from '../../leave/services/LeaveService';
@@ -24,11 +27,11 @@ import { PassThrough } from 'stream';
 import { redisClient } from '../../../config/redis';
 import { PDFSectionBuilder } from '../../../utils/pdfUtils';
 
-const OUTSIDE_DEPARTMENT_LIMIT = 2;
 const registeredAttendanceSelect = {
     id: true,
     timestamp: true,
     outsideDepartment: true,
+    travelMinutes: true,
     card: { select: { id: true, metadata: true, key: true } },
     reader: { select: { id: true, type: true, metadata: true, name: true } },
     employee: { select: { id: true, firstName: true, lastName: true, metadata: true } },
@@ -108,7 +111,7 @@ export class AttendanceService {
             });
             if (!card) return 'CARD_NOT_FOUND';
 
-            // Wszystkie karty i czytniki pracownika korzystają z tej samej blokady.
+            // Blokada chroni przed podwójnym zapisem przy równoczesnej retransmisji odczytu.
             const employeeId = card.employeeId;
             const [employee] = await tx.$queryRaw<{ departmentId: string | null }[]>`
                 SELECT "departmentId" FROM "Employee"
@@ -134,43 +137,33 @@ export class AttendanceService {
                 select: registeredAttendanceSelect,
             }) : null;
 
-            const outsideDepartment = existing?.outsideDepartment ?? (
-                source === 'reader' && employee.departmentId !== null && reader.departmentId !== null &&
-                reader.departmentId !== employee.departmentId
-            );
-            let remainingOutsideDepartmentReads = null;
-            if (outsideDepartment) {
-                const month = toCalendarDate(fromDate(timestamp, attendanceZone)).set({ day: 1 });
-                const used = await tx.attendance.count({
-                    where: {
-                        employeeId,
-                        timestamp: attendanceRange(month.toString(), 1),
-                        outsideDepartment: true,
-                        deletedAt: null,
-                    },
-                });
-                if (!existing && used >= OUTSIDE_DEPARTMENT_LIMIT) {
-                    throw new AppError(
-                        ErrorNames.OUTSIDE_DEPARTMENT_LIMIT_EXCEEDED,
-                        422,
-                        'Wykorzystano miesięczny limit odbić poza twoim działem firmy. Odbicie nie zostało zarejestrowane. Skorzystaj z czytnika swojego działu.',
-                    );
-                }
-                remainingOutsideDepartmentReads = OUTSIDE_DEPARTMENT_LIMIT - used - (existing ? 0 : 1);
-            }
+            if (existing) return existing;
 
-            const attendance = existing ?? await tx.attendance.create({
+            const pair = source === 'reader' && employee.departmentId && reader.departmentId &&
+                employee.departmentId !== reader.departmentId
+                ? departmentPair(employee.departmentId, reader.departmentId)
+                : null;
+            const route = pair ? await tx.departmentTravelTime.findUnique({
+                where: {
+                    departmentAId_departmentBId: pair,
+                    departmentA: { deletedAt: null },
+                    departmentB: { deletedAt: null },
+                },
+                select: { minutes: true },
+            }) : null;
+
+            return tx.attendance.create({
                 data: {
                     ...reading,
-                    outsideDepartment,
+                    outsideDepartment: pair !== null,
+                    travelMinutes: route?.minutes ?? null,
                     metadata: { action: reader.type === 'EXIT' ? 'EXIT' : 'ENTRY' },
                 },
                 select: registeredAttendanceSelect,
             });
-            return { ...attendance, remainingOutsideDepartmentReads };
         }, { isolationLevel: 'ReadCommitted' });
 
-        if (typeof result !== 'string') return result;
+        if (typeof result !== 'string') return withAdjustedTimestamp(result);
 
         await redisClient.set(
             `unregistered_card:${cardKey}:${Date.now()}`,
@@ -205,6 +198,8 @@ export class AttendanceService {
                 select: {
                     id: true,
                     timestamp: true,
+                    outsideDepartment: true,
+                    travelMinutes: true,
                     card: {
                         select: {
                             id: true,
@@ -239,7 +234,7 @@ export class AttendanceService {
             );
         }
 
-        const attendances = result[0].value;
+        const attendances = result[0].value.map(withAdjustedTimestamp);
 
         if (result[1].status === 'rejected') {
             throw new AppError(
@@ -280,6 +275,8 @@ export class AttendanceService {
                 select: {
                     id: true,
                     timestamp: true,
+                    outsideDepartment: true,
+                    travelMinutes: true,
                     card: {
                         select: {
                             id: true,
@@ -318,7 +315,7 @@ export class AttendanceService {
             );
         }
 
-        const attendances = result[0].value;
+        const attendances = result[0].value.map(withAdjustedTimestamp);
 
         if (result[1].status === 'rejected') {
             throw new AppError(
@@ -507,7 +504,7 @@ export class AttendanceService {
         // Pobranie odczytów czasu pracy
         const exit = new Date(attendanceRecords[attendanceRecords.length - 1].timestamp);
 
-        const { worked: totalMinutes, overBreak: overBreakTime } = calculateMinutes(
+        const { worked: totalMinutes, overBreak: overBreakTime, travelMinutes } = calculateMinutes(
             attendanceRecords, employment.employmentType.breakTimeMinutes,
         );
 
@@ -544,15 +541,16 @@ export class AttendanceService {
                 hour: '2-digit',
                 minute: '2-digit',
                 timeZone: 'Europe/Warsaw',
-            }).format(new Date(attendanceRecords[0].timestamp)),
+            }).format(adjustedTimestamp(attendanceRecords[0])),
             exit: new Intl.DateTimeFormat('pl-PL', {
                 hour: '2-digit',
                 minute: '2-digit',
                 timeZone: 'Europe/Warsaw',
-            }).format(new Date(attendanceRecords[attendanceRecords.length - 1].timestamp)),
+            }).format(adjustedTimestamp(attendanceRecords[attendanceRecords.length - 1])),
             hoursWorked: Math.floor(totalMinutes / 60),
             minutesWorked: Number(Math.round(totalMinutes % 60)),
             shortBreakMinutes: Number(Math.round(overBreakTime)),
+            travelMinutes,
             missingMinutes,
             projectedExitTime: projectedExitTimeString,
             normStatus,
@@ -742,8 +740,8 @@ export class AttendanceService {
 
         const leaveDays = this.leaveDaysForMonth(leaves, year, month);
 
-        const workMap = new Map<string, any[]>();
-        workRecords.forEach((record: { timestamp: Date }) => {
+        const workMap = new Map<string, typeof workRecords>();
+        workRecords.forEach((record) => {
             const dateKey = record.timestamp.toLocaleDateString('pl-PL', { timeZone: attendanceZone });
             if (!workMap.has(dateKey)) workMap.set(dateKey, []);
             workMap.get(dateKey)?.push(record);
@@ -758,11 +756,10 @@ export class AttendanceService {
             const workingHours = currentEmployment?.employmentType.workingHours ?? 0;
             const allowedBreakTime = currentEmployment?.employmentType.breakTimeMinutes ?? 0;
             let dayType = 'Workday';
-            let shortBreakMinutes = 0;
             const attendanceRecords = workMap.get(dateKey) || [];
             const adjustedEndTime: Date | number =
                 attendanceRecords.length >= 2
-                    ? attendanceRecords[attendanceRecords.length - 1].timestamp
+                    ? adjustedTimestamp(attendanceRecords[attendanceRecords.length - 1])
                     : 0;
             const holiday = holidays.find((h) => h.date === dateKey);
             const { requiredMinutes, leaveMinutes } = dailyNorm(
@@ -775,14 +772,8 @@ export class AttendanceService {
 
             totalRequiredMinutes += requiredMinutes;
 
-            // 🎯 Pobieramy obecność
-            let workedMinutes = 0;
-
-            if (attendanceRecords.length >= 2) {
-                const minutes = calculateMinutes(attendanceRecords, allowedBreakTime);
-                shortBreakMinutes = minutes.breaks;
-                workedMinutes = minutes.worked;
-            }
+            const minutes = calculateMinutes(attendanceRecords, allowedBreakTime);
+            let workedMinutes = minutes.worked;
 
             // Cut more than 4 hours overtime on weekdays - made for request in order to avoid unpleasant situations
             // like worker doing e.g. 8 hours overtime each day and not showing up whole last week of the month
@@ -813,14 +804,15 @@ export class AttendanceService {
                 requiredMinutes: requiredMinutes % 60,
                 workedHours: Math.floor(workedMinutes / 60),
                 workedMinutes: workedMinutes % 60,
-                shortBreakTime: shortBreakMinutes,
+                shortBreakTime: minutes.breaks,
+                travelMinutes: minutes.travelMinutes,
                 startTime:
                     attendanceRecords.length > 0
                         ? new Intl.DateTimeFormat('pl-PL', {
                               hour: '2-digit',
                               minute: '2-digit',
                               timeZone: 'Europe/Warsaw',
-                          }).format(attendanceRecords[0].timestamp)
+                          }).format(adjustedTimestamp(attendanceRecords[0]))
                         : '-',
                 endTime:
                     attendanceRecords.length >= 2
@@ -890,6 +882,8 @@ export class AttendanceService {
                 { id: 'endTime', title: 'Zakończenie pracy' },
                 { id: 'requiredHours', title: 'Wymagana liczba godzin' },
                 { id: 'workedHours', title: 'Przepracowane godziny' },
+                { id: 'workedMinutes', title: 'Przepracowane minuty' },
+                { id: 'travelMinutes', title: 'Dojazdy (minuty)' },
                 { id: 'shortBreakTime', title: 'Przerwy (minuty)' },
                 { id: 'shouldStart', title: 'Preferowana godzina rozpoczęcia pracy' },
             ],
@@ -1122,6 +1116,8 @@ export class AttendanceService {
                 select: {
                     id: true,
                     timestamp: true,
+                    outsideDepartment: true,
+                    travelMinutes: true,
                     card: {
                         select: {
                             id: true,
@@ -1157,7 +1153,7 @@ export class AttendanceService {
             );
         }
 
-        const attendances = result[0].value;
+        const attendances = result[0].value.map(withAdjustedTimestamp);
 
         return {
             attendances,

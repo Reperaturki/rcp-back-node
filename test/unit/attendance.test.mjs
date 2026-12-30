@@ -38,12 +38,22 @@ test('Walidacja dat kalendarzowych i pełnego miesiąca', () => {
 test('Czas pracy uwzględnia rzeczywisty upływ minut i nadwyżkę przerw', () => {
     const records = [reading(0, 'ENTRY'), reading(600000, 'EXIT'),
         reading(900000, 'EXIT'), reading(1800000, 'ENTRY'), reading(28800000, 'EXIT')];
-    assert.deepEqual(calculateMinutes(records, 15), { breaks: 20, overBreak: 5, worked: 475 });
+    assert.deepEqual(calculateMinutes(records, 15), { breaks: 20, overBreak: 5, travelMinutes: 0, worked: 475 });
     assert.equal(calculateMinutes([reading(0, 'ENTRY')], 0).worked, 0);
     assert.equal(calculateMinutes([
         reading('2026-10-25T02:30:00+02:00', 'ENTRY'),
         reading('2026-10-25T02:30:00+01:00', 'EXIT'),
     ], 0).worked, 60);
+});
+
+test('Każdy dojazd odlicza się osobno, również przy płatnej przerwie', () => {
+    const records = [0, 180, 190, 480].map((minute, i) => ({
+        ...reading(minute * 60000, i % 2 ? 'EXIT' : 'ENTRY'), travelMinutes: 15,
+    }));
+    assert.deepEqual(calculateMinutes(records, 15), {
+        breaks: 10, overBreak: 0, travelMinutes: 60, worked: 420,
+    });
+    assert.equal(calculateMinutes(records.slice(1, 3), 15).worked, 0);
 });
 
 test('Czytnik nie dziedziczy praw administratora, błędy bazy trafiają do next', async () => {
@@ -88,7 +98,8 @@ test('Odczyt offline zachowuje czas czytnika, wycofana karta nie tworzy obecnoś
     assert.equal(record.timestamp.getTime(), time);
     assert.equal(record.metadata.action, 'EXIT');
     assert.equal(record.outsideDepartment, false);
-    assert.equal(record.remainingOutsideDepartmentReads, null);
+    assert.equal(record.travelMinutes, null);
+    assert.equal(record.adjustedTimestamp.getTime(), time);
     prisma.card.findFirst = async () => null;
     let stored;
     redisClient.set = async (...args) => { stored = args; };
