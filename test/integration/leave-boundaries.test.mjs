@@ -5,9 +5,7 @@ import { AttendanceService as Attendance } from '../../src/modules/attendance/se
 import { EmployeeService as Employees } from '../../src/modules/employee/services/EmployeeService'
 import { CardReaderService as Readers } from '../../src/modules/cardReader/services/CardReaderService'
 import { EmploymentService as Jobs } from '../../src/modules/employment/services/EmploymentService'
-import { PreferredWorkingHoursService as Schedule } from '../../src/modules/employment/services/PreferredWorkingHoursService'
 import { LeaveService as Leaves } from '../../src/modules/leave/services/LeaveService'
-import { SpecialWorkdayAdjustmentService as Adjustments } from '../../src/modules/workdayAdjustment/services/SpecialWorkdayAdjustmentService'
 import { LeaveStatuses as Status } from '../../src/constants/leaveStatus'
 import { LeaveTypes } from '../../src/constants/leaveTypes'
 const tag = 'lab' + Date.now().toString(36)
@@ -146,28 +144,6 @@ test('I-DB: przywrócenie wniosku i dodanie urlopu na wspólny dzień nie mogą 
   expect(result.filter(row => row.status === 'fulfilled')).toHaveLength(1)
   expect(result.find(row => row.status === 'rejected').reason).toMatchObject({ statusCode: 409 })
   expect(await prisma.leave.count({ where: { employeeId: id, rejectedAt: null } })).toBe(1)
-})
-// Hipoteza biznesowa do uzgodnienia: korekta oznacza godzinę zegarową względem planu 08:00–16:00.
-test('I-DB: skrócenie zmiany do 13:30 nie podnosi normy ponad etat i zachowuje pół godziny', async () => {
-  const id = await employed()
-  await Schedule.setPreferredWorkingHours(id, '08:00', new Date('2026-02-01'))
-  const a = await Adjustments.createAdjustment(day, 'EARLY_END', '13:30', tag)
-  try {
-    const daily = await Attendance.calculateDailyNorm(id, new Date(day))
-    const monthly = await Attendance.calculateMonthlyNorm(id, 2026, 3)
-    expect(daily.adjustedEndTime).toMatch(/^13:30/)
-    expect(monthly.days[dayKey(day)].requiredMinutes).toBe(330)
-  } finally { await Adjustments.deleteAdjustment(a.id) }
-})
-test('I-DB: rozpoczęcie o 09:15 przy końcu o 16:00 zachowuje 405 minut', async () => {
-  const id = await employed()
-  await Schedule.setPreferredWorkingHours(id, '08:00', new Date('2026-02-01'))
-  const a = await Adjustments.createAdjustment(next, 'LATE_START', '09:15', tag)
-  try {
-    const daily = await Attendance.calculateDailyNorm(id, new Date(next))
-    expect(daily.adjustedStartTime).toBe('09:15')
-    expect((await Attendance.calculateMonthlyNorm(id, 2026, 3)).days[dayKey(next)].requiredMinutes).toBe(405)
-  } finally { await Adjustments.deleteAdjustment(a.id) }
 })
 test('I-DB: odczyt niezarejestrowanej karty zachowuje czas urządzenia przy opóźnieniu transmisji', async () => {
   const key = tag + 'offline'

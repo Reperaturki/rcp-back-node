@@ -100,7 +100,6 @@ test('Norma i raport obejmują zmianę etatu, urlop, święto ruchome i lukę w 
         job('2025-04-01', '2025-04-09', 8), job('2025-04-11', null, 6),
     ] };
     prisma.holiday = { findMany: async () => [], findFirst: async () => null };
-    prisma.specialWorkdayAdjustment = { findMany: async () => [] };
     prisma.leave = { findMany: async () => [{
         startDate: new Date('2025-04-11'), endDate: new Date('2025-04-11T23:59Z'),
     }] };
@@ -127,7 +126,6 @@ test('Limit nadgodzin zależy od etatu danego dnia, także w niedzielę', async 
         { startDate: new Date('2026-12-02'), endDate: null, employmentType: { workingHours: 4 } },
     ] };
     prisma.holiday = { findMany: async () => [] };
-    prisma.specialWorkdayAdjustment = { findMany: async () => [] };
     prisma.leave = { findMany: async () => [] };
     prisma.attendance = { findMany: async () => ['01', '02', '05', '06'].flatMap(day => [
         reading(`2026-12-${day}T07:00Z`, 'ENTRY'), reading(`2026-12-${day}T16:00Z`, 'EXIT'),
@@ -143,7 +141,6 @@ test('Historia etatu uwzględnia datę usunięcia, pierwszeństwo i konflikty', 
     };
     const active = { ...archived, deletedAt: null, employmentType: { workingHours: 8 } };
     prisma.holiday = { findMany: async () => [] };
-    prisma.specialWorkdayAdjustment = { findMany: async () => [] };
     prisma.leave = { findMany: async () => [] };
     const norm = (...records) => {
         prisma.employmentRecord = { findMany: async () => records };
@@ -166,7 +163,6 @@ test('Norma dzienna i przewidywane wyjście korzystają z grafiku i czasu warsza
         employmentType: { workingHours: 8, breakTimeMinutes: 15 },
     }] };
     prisma.preferredWorkingHours = { findFirst: async () => ({ startTime: '07:30' }) };
-    prisma.specialWorkdayAdjustment = { findFirst: async () => null };
     prisma.holiday = { findFirst: async () => null };
     prisma.leave = { findFirst: async () => null };
     prisma.attendance = { findMany: async () => [
@@ -221,7 +217,6 @@ test('Korekta zbiorcza wymaga aktualnego podglądu i zachowuje czas warszawski',
     const writes = [];
     const tx = {
         holiday: { findMany: async () => [] },
-        specialWorkdayAdjustment: { findMany: async () => [] },
         cardReader: { findMany: async () => [{ id: 'a', type: 'ENTRY' }, { id: 'b', type: 'EXIT' }] },
         employee: { findMany: async () => [employee] },
         attendance: { createMany: async ({ data }) => writes.push(...data) },

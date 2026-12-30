@@ -295,8 +295,8 @@ router.get(
             properties: {
               requiredMinutes: {type: 'number', example: 0},
               requiredHours: {type: "number", example: 6},
-              adjustedStartTime: {type: "string", example: "08:00", description: "Estimated start time, based on preferred start time of the employee, and different day adjustments"},
-              adjustedEndTime: {type: "string", example: "14:00", description: "Estimated end time, based on preferred start time and employment type hours of the employee, also different day adjustments"},
+              adjustedStartTime: {type: "string", example: "08:00", description: "Estimated start time, based on preferred start time of the employee"},
+              adjustedEndTime: {type: "string", example: "14:00", description: "Estimated end time, based on preferred start time and employment type hours of the employee"},
               isHoliday: {type: "boolean", example: false},
               isWeekend: {type: "boolean", example: false},
               totalLeaveMinutes: {type: "number", example: 120, description: "Leave minutes assigned to employee for the date"}
@@ -314,7 +314,7 @@ router.get(
     /*
   #swagger.tags = ['Attendance']
   #swagger.summary = "Get monthly norm for employee"
-  #swagger.description = "Returns expected working time for each day of the month, considering holidays, leaves, and special adjustments."
+  #swagger.description = "Returns expected working time for each day of the month, considering working hours, holidays and approved leaves."
   #swagger.path = '/attendance/monthly-norm/{employeeId}/{year}/{month}'
   #swagger.parameters["employeeId"] = {
     in: "path", required: true, type: "string", example: "e9bed270-80fc-4420-8dfe-192e4f92fe47"
@@ -343,15 +343,7 @@ router.get(
                   type: { type: "string", example: "Workday" },
                   requiredMinutes: { type: "number", example: 480 },
                   requiredHours: { type: "string", example: "8.00" },
-                  leaveMinutes: { type: "number", example: 0 },
-                  adjustment: {
-                    type: "object",
-                    nullable: true,
-                    properties: {
-                      type: { type: "string", example: "LATE_START" },
-                      time: { type: "string", example: "10:00" }
-                    }
-                  }
+                  leaveMinutes: { type: "number", example: 0 }
                 }
               }
             }

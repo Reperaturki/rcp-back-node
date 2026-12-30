@@ -4,7 +4,6 @@ import { today } from '@internationalized/date';
 import { prisma } from '../../../config/database';
 import { HolidayService } from '../../holiday/services/HolidayService';
 import { LeaveService } from '../../leave/services/LeaveService';
-import { SpecialWorkdayAdjustmentService } from '../../workdayAdjustment/services/SpecialWorkdayAdjustmentService';
 import {
     RegisterAttendanceResponse,
     DeleteAttendanceResponse,
@@ -55,6 +54,13 @@ function employmentForDay(
         throw new AppError(ErrorNames.CONFLICT, 409, 'Overlapping employment records');
     }
     return candidates[0];
+}
+
+function dailyNorm(dayOfWeek: number, workingHours: number, isHoliday: boolean, onLeave: boolean) {
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    const scheduledMinutes = isWeekend || isHoliday ? 0 : Math.max(0, workingHours * 60);
+    const leaveMinutes = onLeave ? scheduledMinutes : 0;
+    return { isWeekend, scheduledMinutes, leaveMinutes, requiredMinutes: scheduledMinutes - leaveMinutes };
 }
 
 export class AttendanceService {
@@ -356,7 +362,6 @@ export class AttendanceService {
                     OR: [{ endDate: null }, { endDate: { gte: date } }],
                 },
             }),
-            SpecialWorkdayAdjustmentService.getAdjustmentForDate(date),
             HolidayService.isHoliday(date),
             LeaveService.getLeaveForDate(employeeId, dateString),
         ]);
@@ -385,31 +390,21 @@ export class AttendanceService {
             throw new AppError(
                 ErrorNames.DATABASE_ERROR,
                 400,
-                `Error fetching special day adjustments, promise rejected: ${result[2].reason}`,
+                `Error fetching holidays, promise rejected: ${result[2].reason}`,
             );
         }
 
-        const adjustment = result[2].value;
+        const isHoliday = result[2].value;
 
         if (result[3].status === 'rejected') {
             throw new AppError(
                 ErrorNames.DATABASE_ERROR,
                 400,
-                `Error fetching holidays, promise rejected: ${result[3].reason}`,
+                `Error fetching leaves, promise rejected: ${result[3].reason}`,
             );
         }
 
-        const isHoliday = result[3].value;
-
-        if (result[4].status === 'rejected') {
-            throw new AppError(
-                ErrorNames.DATABASE_ERROR,
-                400,
-                `Error fetching leaves, promise rejected: ${result[4].reason}`,
-            );
-        }
-
-        const leave = result[4].value;
+        const leave = result[3].value;
 
         if (!employment) {
             throw new AppError(
@@ -419,24 +414,14 @@ export class AttendanceService {
             );
         }
 
-        const dayOfWeek = date.getUTCDay();
-        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-        let requiredMinutes = isHoliday || isWeekend ? 0 : employment.employmentType.workingHours * 60;
-        const start = preferredHours?.startTime || '08:00';
-        const adjustedStartTime = adjustment?.type === 'LATE_START' ? adjustment.time : start;
-        const [hour, minute] = start.split(':').map(Number);
+        const { isWeekend, scheduledMinutes, requiredMinutes, leaveMinutes } = dailyNorm(
+            date.getUTCDay(), employment.employmentType.workingHours, isHoliday, Boolean(leave),
+        );
+        const adjustedStartTime = preferredHours?.startTime || '08:00';
+        const [hour, minute] = adjustedStartTime.split(':').map(Number);
         const adjustedEndTime = new Date(date);
-        adjustedEndTime.setUTCHours(hour, minute + requiredMinutes, 0, 0);
-        if (adjustment?.type === 'EARLY_END') {
-            const [h, m] = adjustment.time.split(':').map(Number);
-            adjustedEndTime.setUTCHours(h, m, 0, 0);
-        }
         if (isHoliday || isWeekend) adjustedEndTime.setUTCHours(0, 0, 0, 0);
-
-        const totalLeaveMinutes = leave ? requiredMinutes : 0;
-        requiredMinutes -= totalLeaveMinutes;
-
-        if (requiredMinutes < 0) requiredMinutes = 0;
+        else adjustedEndTime.setUTCHours(hour, minute + scheduledMinutes, 0, 0);
 
         return {
             requiredMinutes: requiredMinutes % 60,
@@ -445,7 +430,7 @@ export class AttendanceService {
             adjustedEndTime: adjustedEndTime.toLocaleTimeString('pl-PL', { timeZone: 'UTC' }),
             isHoliday,
             isWeekend,
-            totalLeaveMinutes,
+            totalLeaveMinutes: leaveMinutes,
         };
     }
 
@@ -467,7 +452,6 @@ export class AttendanceService {
             }),
             employmentPeriods(employeeId, startOfDay, endOfDay),
             HolidayService.isHoliday(startOfDay),
-            SpecialWorkdayAdjustmentService.getAdjustmentForDate(startOfDay),
             LeaveService.getLeaveForDate(employeeId, date),
         ] as const);
 
@@ -496,25 +480,16 @@ export class AttendanceService {
                 `Error fetching holiday status: ${result[2].reason}`,
             );
         }
-        const isHoliday = result[2].value as boolean;
+        const isHoliday = result[2].value;
 
         if (result[3].status === 'rejected') {
             throw new AppError(
                 ErrorNames.DATABASE_ERROR,
                 400,
-                `Error fetching workday adjustments: ${result[3].reason}`,
+                `Error fetching leave records: ${result[3].reason}`,
             );
         }
-        const adjustment = result[3].value;
-
-        if (result[4].status === 'rejected') {
-            throw new AppError(
-                ErrorNames.DATABASE_ERROR,
-                400,
-                `Error fetching leave records: ${result[4].reason}`,
-            );
-        }
-        const leaves = result[4].value;
+        const leave = result[3].value;
 
         if (!Array.isArray(attendanceRecords) || attendanceRecords.length < 2) {
             throw new AppError(
@@ -532,32 +507,10 @@ export class AttendanceService {
             );
         }
 
-        let requiredMinutes = employment.employmentType.workingHours * 60;
-
-        // Sprawdzenie, czy dzień jest wolny od pracy (święta)
-
-        if (isHoliday) {
-            requiredMinutes = 0;
-        }
-
-        // Sprawdzenie, czy jest to sobota
-        const dayOfWeek = startOfDay.getUTCDay(); // 0 - Niedziela, 6 - Sobota
-        if (dayOfWeek === 6) {
-            requiredMinutes = 0; // Sobota nie liczy się do normy
-        }
-
-        // Sprawdzenie, czy dzień ma specjalne dostosowania (np. późniejszy start)
-        if (adjustment && requiredMinutes > 0) {
-            if (adjustment.type === 'EARLY_END') {
-                const [h, m] = adjustment.time.split(':').map(Number);
-                requiredMinutes = h * 60 + m;
-            }
-        }
-
-        // Sprawdzenie, czy pracownik ma urlop na ten dzień
-        const totalLeaveMinutes = leaves ? requiredMinutes : 0;
-        requiredMinutes -= totalLeaveMinutes;
-        if (requiredMinutes < 0) requiredMinutes = 0;
+        const dayOfWeek = startOfDay.getUTCDay();
+        const { requiredMinutes } = dailyNorm(
+            dayOfWeek, employment.employmentType.workingHours, isHoliday, Boolean(leave),
+        );
 
         // Pobranie odczytów czasu pracy
         const exit = new Date(attendanceRecords[attendanceRecords.length - 1].timestamp);
@@ -631,7 +584,6 @@ export class AttendanceService {
 
         const result = await Promise.allSettled([
             HolidayService.getHolidaysForMonth(year, month),
-            SpecialWorkdayAdjustmentService.getAdjustmentsForMonth(year, month),
             LeaveService.getEmployeeLeavesForMonth(employeeId, year, month),
             employmentPeriods(employeeId, startOfMonth, endOfMonth),
         ]);
@@ -650,31 +602,21 @@ export class AttendanceService {
             throw new AppError(
                 ErrorNames.DATABASE_ERROR,
                 400,
-                `Error fetching workday adjustments, promise rejected: ${result[1].reason}`,
+                `Error fetching leaves, promise rejected: ${result[1].reason}`,
             );
         }
 
-        const adjustments = result[1].value;
+        const leaves = result[1].value;
 
         if (result[2].status === 'rejected') {
             throw new AppError(
                 ErrorNames.DATABASE_ERROR,
                 400,
-                `Error fetching leaves, promise rejected: ${result[2].reason}`,
+                `Error fetching employment records, promise rejected: ${result[2].reason}`,
             );
         }
 
-        const leaves = result[2].value;
-
-        if (result[3].status === 'rejected') {
-            throw new AppError(
-                ErrorNames.DATABASE_ERROR,
-                400,
-                `Error fetching employment records, promise rejected: ${result[3].reason}`,
-            );
-        }
-
-        const employment = result[3].value;
+        const employment = result[2].value;
 
         if (!employment.length) {
             throw new AppError(
@@ -688,18 +630,6 @@ export class AttendanceService {
 
         const leaveDays = this.leaveDaysForMonth(leaves, year, month);
 
-        const adjustmentMap = new Map<string, { type: string; time: string }>();
-        adjustments.forEach((adjustment: { date: Date | string; type: string; time: string }) => {
-            const dateKey =
-                typeof adjustment.date === 'string'
-                    ? adjustment.date
-                    : adjustment.date.toLocaleDateString('pl-PL', { timeZone: 'UTC' });
-            adjustmentMap.set(dateKey, {
-                type: adjustment.type,
-                time: adjustment.time,
-            });
-        });
-
         const dayDetails: Record<string, any> = {};
 
         // Iterujemy po dniach miesiąca, biorąc pod uwagę wszystkie wyjątki
@@ -709,53 +639,23 @@ export class AttendanceService {
             const dayOfWeek = currentDate.getUTCDay(); // 0 = Niedziela, 6 = Sobota
 
             const job = employmentForDay(employment, currentDate);
-            let dailyRequiredMinutes = (job?.employmentType.workingHours ?? 0) * 60;
+            const isHoliday = holidays.some((h) => h.date === dateKey);
+            const { requiredMinutes, leaveMinutes } = dailyNorm(
+                dayOfWeek, job?.employmentType.workingHours ?? 0, isHoliday, leaveDays.has(dateKey),
+            );
             let dayType = 'Workday';
+            if (dayOfWeek === 6) dayType = 'Saturday';
+            else if (isHoliday) dayType = 'Holiday';
+            else if (dayOfWeek === 0) dayType = 'Sunday';
+            else if (leaveMinutes > 0) dayType = 'Leave';
 
-            // 🔹 Jeśli to **święto lub niedziela**, nie liczymy do normy.
-            if (holidays.some((h) => h.date === dateKey) || dayOfWeek === 0) {
-                dayType = holidays.some((h) => h.date === dateKey) ? 'Holiday' : 'Sunday';
-                dailyRequiredMinutes = 0;
-            }
-
-            // 🔹 Jeśli to **sobota**, norma = 0h (wszystko co przepracowane to nadgodziny).
-            if (dayOfWeek === 6) {
-                dayType = 'Saturday';
-                dailyRequiredMinutes = 0;
-            }
-
-            // 🔹 Jeśli pracownik ma urlop, zmniejszamy wymaganą liczbę godzin.
-            const leaveMinutes = leaveDays.has(dateKey) ? dailyRequiredMinutes : 0;
-            if (leaveMinutes > 0) {
-                dayType = 'Leave';
-            }
-            dailyRequiredMinutes -= leaveMinutes;
-
-            // 🔹 Sprawdzamy czy są **firmowe zmiany godzin pracy**.
-            const adjustment = adjustmentMap.get(dateKey);
-            let adjustmentInfo: { type: string; time: string } | null = null;
-            if (adjustment && dailyRequiredMinutes > 0) {
-                adjustmentInfo = { type: adjustment.type, time: adjustment.time };
-                if (adjustment.type === 'LATE_START') {
-                    const hoursLost = parseInt(adjustment.time.split(':')[0]) * 60;
-                    dailyRequiredMinutes -= hoursLost;
-                } else if (adjustment.type === 'EARLY_END') {
-                    dailyRequiredMinutes = parseInt(adjustment.time.split(':')[0]) * 60;
-                }
-            }
-
-            // 🔹 Zapewniamy, że wartość nie spadnie poniżej 0.
-            dailyRequiredMinutes = Math.max(dailyRequiredMinutes, 0);
-            totalRequiredMinutes += dailyRequiredMinutes;
-
-            // 🔹 Zapisujemy szczegóły dnia
+            totalRequiredMinutes += requiredMinutes;
             dayDetails[dateKey] = {
-                day: day,
+                day,
                 type: dayType,
-                requiredMinutes: dailyRequiredMinutes,
-                requiredHours: (dailyRequiredMinutes / 60).toFixed(2),
-                leaveMinutes: leaveMinutes,
-                adjustment: adjustmentInfo,
+                requiredMinutes,
+                requiredHours: (requiredMinutes / 60).toFixed(2),
+                leaveMinutes,
             };
         }
 
@@ -783,7 +683,6 @@ export class AttendanceService {
             HolidayService.getHolidaysForMonth(year, month),
             LeaveService.getEmployeeLeavesForMonth(employeeId, year, month),
             employmentPeriods(employeeId, startOfMonth, endOfMonth),
-            SpecialWorkdayAdjustmentService.getAdjustmentsForMonth(year, month),
             prisma.attendance.findMany({
                 where: {
                     employeeId,
@@ -828,21 +727,11 @@ export class AttendanceService {
             throw new AppError(
                 ErrorNames.DATABASE_ERROR,
                 400,
-                `Error fetching adjustments, promise rejected: ${result[3].reason}`,
+                `Error fetching attendances, promise rejected: ${result[3].reason}`,
             );
         }
 
-        const adjustments = result[3].value;
-
-        if (result[4].status === 'rejected') {
-            throw new AppError(
-                ErrorNames.DATABASE_ERROR,
-                400,
-                `Error fetching attendances, promise rejected: ${result[4].reason}`,
-            );
-        }
-
-        const workRecords = result[4].value;
+        const workRecords = result[3].value;
 
         if (employment.length < 1) {
             throw new AppError(
@@ -861,15 +750,6 @@ export class AttendanceService {
 
         const leaveDays = this.leaveDaysForMonth(leaves, year, month);
 
-        const adjustmentMap = new Map<string, { type: string; time: string }>();
-        adjustments.forEach((adjustment: { date: Date; type: string; time: string }) => {
-            const dateKey = adjustment.date.toLocaleDateString('pl-PL', { timeZone: 'UTC' });
-            adjustmentMap.set(dateKey, {
-                type: adjustment.type,
-                time: adjustment.time,
-            });
-        });
-
         const workMap = new Map<string, any[]>();
         workRecords.forEach((record: { timestamp: Date }) => {
             const dateKey = record.timestamp.toLocaleDateString('pl-PL', { timeZone: attendanceZone });
@@ -884,7 +764,6 @@ export class AttendanceService {
             const dayOfWeek = d.getUTCDay();
             const currentEmployment = employmentForDay(employment, d);
             const workingHours = currentEmployment?.employmentType.workingHours ?? 0;
-            let requiredMinutes = workingHours * 60;
             const allowedBreakTime = currentEmployment?.employmentType.breakTimeMinutes ?? 0;
             let dayType = 'Workday';
             let shortBreakMinutes = 0;
@@ -893,30 +772,15 @@ export class AttendanceService {
                 attendanceRecords.length >= 2
                     ? attendanceRecords[attendanceRecords.length - 1].timestamp
                     : 0;
-            let leaveMinutes = leaveDays.has(dateKey) ? requiredMinutes : 0;
             const holiday = holidays.find((h) => h.date === dateKey);
+            const { requiredMinutes, leaveMinutes } = dailyNorm(
+                dayOfWeek, workingHours, Boolean(holiday), leaveDays.has(dateKey),
+            );
+            if (holiday) dayType = holiday.name;
+            else if (dayOfWeek === 0) dayType = 'Sunday';
+            else if (dayOfWeek === 6) dayType = 'Saturday';
+            else if (leaveMinutes > 0) dayType = 'Leave';
 
-            if (holiday || dayOfWeek === 0 || dayOfWeek === 6) {
-                dayType = holiday ? holiday.name : dayOfWeek === 0 ? 'Sunday' : 'Saturday';
-                leaveMinutes = 0;
-                requiredMinutes = 0;
-            } else {
-                if (leaveMinutes > 0) dayType = 'Leave';
-                requiredMinutes -= leaveMinutes;
-            }
-
-            // 🎯 Uwzględniamy firmowe dostosowania godzin pracy
-            const adjustment = adjustmentMap.get(dateKey);
-            if (adjustment && requiredMinutes > 0) {
-                if (adjustment.type === 'LATE_START') {
-                    const hoursLost = parseInt(adjustment.time.split(':')[0]) * 60;
-                    requiredMinutes -= hoursLost;
-                } else if (adjustment.type === 'EARLY_END') {
-                    requiredMinutes = parseInt(adjustment.time.split(':')[0]) * 60;
-                }
-            }
-
-            requiredMinutes = Math.max(requiredMinutes, 0);
             totalRequiredMinutes += requiredMinutes;
 
             // 🎯 Pobieramy obecność

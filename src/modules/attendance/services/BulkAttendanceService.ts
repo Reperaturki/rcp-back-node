@@ -123,10 +123,6 @@ export class BulkAttendanceService {
                 deletedAt: null, startDate: { lt: range.lt },
                 OR: [{ endDate: null }, { endDate: { gte: range.gte } }],
             };
-            const adjustments = await tx.specialWorkdayAdjustment.findMany({
-                where: { date: range, deletedAt: null, type: 'LATE_START' },
-            });
-            const lateStarts = new Map(adjustments.map((item) => [calendar.format(item.date), item.time]));
             const readers = await tx.cardReader.findMany({
                 where: { deletedAt: null }, orderBy: { createdAt: 'asc' },
             });
@@ -186,7 +182,7 @@ export class BulkAttendanceService {
                     let start = null;
                     if (!records.length) {
                         const schedule = person.preferredWorkingHours.find((period) => covers(period, day));
-                        start = scheduledStart(day, lateStarts.get(date) ?? schedule?.startTime ?? '');
+                        start = scheduledStart(day, schedule?.startTime ?? '');
                     }
                     const plan = planDay(records, start, minutes, job?.breakTimeMinutes ?? 0, data.extendExit);
                     if ('reason' in plan) {

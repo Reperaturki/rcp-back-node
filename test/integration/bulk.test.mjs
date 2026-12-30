@@ -11,7 +11,6 @@ import { EmploymentService as Jobs } from '../../src/modules/employment/services
 import { PreferredWorkingHoursService as Schedule } from '../../src/modules/employment/services/PreferredWorkingHoursService'
 import { LeaveService as Leaves } from '../../src/modules/leave/services/LeaveService'
 import { HolidayService as Holidays } from '../../src/modules/holiday/services/HolidayService'
-import { SpecialWorkdayAdjustmentService as Adjustments } from '../../src/modules/workdayAdjustment/services/SpecialWorkdayAdjustmentService'
 import { StatisticsService as Stats } from '../../src/modules/statistics/services/StatisticsService'
 import { LeaveTypes } from '../../src/constants/leaveTypes'
 
@@ -90,17 +89,16 @@ test('I-DB: skip reasons distinguish disabled fill, no job, missing schedule, mi
         expect(plan.rows[0]).toMatchObject({ skipped: true, description: expect.stringMatching(reason) })
     }
 })
-test('I-DB: late opening and summer time applied before storing UTC readings', async () => {
-    const { id, readings } = await worker()
+test('I-DB: preferred start and summer time applied before storing UTC readings', async () => {
+    const { id, readings } = await worker({ start: '09:15' })
     const day = '2026-07-14'
-    const change = await Adjustments.createAdjustment(day, 'LATE_START', '09:15', tag)
-    try {
-        const input = params(id, { from: day, to: day, minutes: 240 })
-        const preview = await Bulk.fill(input, actor)
-        expect(preview.rows[0].description).toMatch(/09:15.*13:15/)
-        await apply(input, preview)
-        expect((await readings()).map(r => r.timestamp.getUTCHours())).toEqual([7, 11])
-    } finally { await Adjustments.deleteAdjustment(change.id) }
+    const input = params(id, { from: day, to: day, minutes: 240 })
+    const preview = await Bulk.fill(input, actor)
+    expect(preview.rows[0].description).toMatch(/09:15.*13:15/)
+    await apply(input, preview)
+    expect((await readings()).map(r => r.timestamp.toISOString())).toEqual([
+        '2026-07-14T07:15:00.000Z', '2026-07-14T11:15:00.000Z',
+    ])
 })
 test('I-DB: lone exit generates corresponding entry and a lone entry gets an exit', async () => {
     for (const [reader, time] of [[exit, '14:00'], [entry, '06:00']]) {

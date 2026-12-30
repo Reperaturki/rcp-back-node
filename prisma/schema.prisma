@@ -164,18 +164,6 @@ model Holiday {
   deletedAt DateTime?
 }
 
-model SpecialWorkdayAdjustment {
-  id        String    @id @default(uuid())
-  date      DateTime
-  type      String // "LATE_START" lub "EARLY_END"
-  time      String // Godzina rozpoczęcia lub zakończenia np. "12:00"
-  reason    String?
-  metadata  Json?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-}
-
 model Invite {
   id         String    @id @default(uuid())
   email      String    @unique

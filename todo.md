@@ -2,4 +2,4 @@
 - [x] - Return proper responses when missing required parameters or body content
 - [ ] - Better protect prisma errors to not expose database to end users
 - [ ] - Check if there already is holiday for specified day (maximum holidays per year are days in year, no need for pagination as there would be no more than that)
-- [ ] - Removed @unique from Card(key), CardReader(name), EmploymentType(name), Holiday(date), SpecialWorkdayAdjustment(date) add checking in code if code doesn't exist (can exist on record with deletedAt)
+- [ ] - Removed @unique from Card(key), CardReader(name), EmploymentType(name), Holiday(date) add checking in code if code doesn't exist (can exist on record with deletedAt)

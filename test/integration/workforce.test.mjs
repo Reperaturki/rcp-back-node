@@ -9,7 +9,6 @@ import { EmploymentService as Jobs } from '../../src/modules/employment/services
 import { PreferredWorkingHoursService as Schedule } from '../../src/modules/employment/services/PreferredWorkingHoursService'
 import { LeaveService as Leaves } from '../../src/modules/leave/services/LeaveService'
 import { HolidayService as Holidays } from '../../src/modules/holiday/services/HolidayService'
-import { SpecialWorkdayAdjustmentService as Adjustments } from '../../src/modules/workdayAdjustment/services/SpecialWorkdayAdjustmentService'
 import { LeaveTypes } from '../../src/constants/leaveTypes'
 const tag = 'lab' + Date.now().toString(36)
 let department, full, entry, exit
@@ -169,11 +168,33 @@ test('I-DB: holiday appears in its month and disappears after removal', async ()
   await Holidays.deleteHoliday(holiday.id)
   expect(await ids()).not.toContain(holiday.id)
 })
-test('I-DB: temporary adjustment affects only target month and can be retired', async () => {
-  const item = await Adjustments.createAdjustment('2026-03-04', 'EARLY_END', '13:00', tag)
-  expect((await Adjustments.getById(item.id)).time).toBe('13:00')
-  expect((await Adjustments.getAdjustmentsForMonth(2026, 3)).map(x => x.id)).toContain(item.id)
-  expect((await Adjustments.getAdjustmentsForMonth(2026, 2)).map(x => x.id)).not.toContain(item.id)
-  await Adjustments.deleteAdjustment(item.id)
-  await expect(Adjustments.getById(item.id)).rejects.toMatchObject({ statusCode: 404 })
+test.each([8, 4])('I-DB: daily norm, punches and monthly report agree for a %i-hour shift', async hours => {
+  const id = await employed()
+  const day = '2026-03-10'
+  if (hours === 4) {
+    const half = await Jobs.createEmploymentType(tag + 'half', 4, 0)
+    await Jobs.assignEmploymentToEmployee(id, half.id, new Date(day))
+  }
+  await Schedule.setPreferredWorkingHours(id, '07:15', new Date(day))
+  const key = tag + 'norm' + hours
+  await Cards.assignCard(id, key)
+  const start = Date.parse(day + 'T06:15:00Z')
+  await Attendance.registerAttendance(key, entry.id, start)
+  await Attendance.registerAttendance(key, exit.id, start + hours * 3600000)
+
+  const daily = await Attendance.calculateDailyNorm(id, new Date(day))
+  expect(daily).toMatchObject({
+    adjustedStartTime: '07:15', adjustedEndTime: (7 + hours) + ':15:00',
+    requiredHours: hours, requiredMinutes: 0,
+  })
+  expect((await Attendance.calculateWorkHours(id, day)).missingMinutes).toBe(0)
+  const monthly = await Attendance.calculateMonthlyNorm(id, 2026, 3)
+  const report = await Attendance.getMonthlyReport(id, 2026, 3)
+  const date = new Date(day).toLocaleDateString('pl-PL', { timeZone: 'UTC' })
+  expect(monthly.days[date].requiredMinutes).toBe(hours * 60)
+  expect(report.reportData.find(row => row.date === date)).toMatchObject({
+    requiredHours: hours, requiredMinutes: 0, workedHours: hours, workedMinutes: 0,
+  })
+  expect(report.requiredMonthlyHours).toBe(monthly.requiredMonthlyHours)
+  expect(report.requiredMonthlyMinutes).toBe(monthly.requiredMonthlyMinutes)
 })

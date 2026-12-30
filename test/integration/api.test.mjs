@@ -265,27 +265,13 @@ test('I-DB: leave request, approval, DOCX and XLSX, status edit and rejection', 
     const pending = await requester('/leave/request', 201, { ...body, startDate: '2026-02-16', endDate: '2026-02-16' })
     await admin('/leave/' + pending.id, 200, undefined, 'DELETE')
 })
-test('I-DB: holiday and temporary adjustment CRUD', async () => {
+test('I-DB: added holiday appears in its year and can be removed', async () => {
     const holiday = await admin('/holiday/add', 201, { name: tag, date: '2026-05-22', isFixed: false })
-    try { await admin('/holiday/2026') } finally { await admin('/holiday/' + holiday.id, 204, undefined, 'DELETE') }
-    const day = await admin('/workday-adjustment', 201, { date: '2026-05-22', type: 'EARLY_END', time: '12:30', reason: tag })
-    const path = '/workday-adjustment/' + day.id
+    const ids = async () => (await admin('/holiday/2026')).map(item => item.id)
     try {
-        expect((await admin(path)).time).toBe('12:30')
-        await admin('/workday-adjustment')
-        await admin('/workday-adjustment/2026/5')
-    } finally { await admin(path, 204, undefined, 'DELETE') }
-})
-test('I-DB: rejected time adjustment never persists unsupported enum', async () => {
-    const data = { date: '2026-07-07', time: '10:00', type: 'UNKNOWN', reason: tag }
-    const before = await prisma.specialWorkdayAdjustment.count({ where: { reason: tag, deletedAt: null } })
-    try {
-        await admin('/workday-adjustment', 422, data)
-    } finally {
-        const created = await prisma.specialWorkdayAdjustment.findMany({ where: { reason: tag, deletedAt: null } })
-        for (const row of created) await admin('/workday-adjustment/' + row.id, 204, undefined, 'DELETE')
-        expect.soft(created.length).toBe(before)
-    }
+        expect(await ids()).toContain(holiday.id)
+    } finally { await admin('/holiday/' + holiday.id, 204, undefined, 'DELETE') }
+    expect(await ids()).not.toContain(holiday.id)
 })
 test('I-DB: malformed contract hours should never create an employment type', async () => {
     const data = { name: tag + 'negative', workingHours: -1, breakTimeMinutes: -20 }
@@ -328,7 +314,7 @@ test('I-DB: invalid report intervals do not start an export or a bulk write', as
 })
 test('I-DB: unknown entities, invalid reader address and malformed card events return client errors', async () => {
     const missing = '824cee1a-81ac-4a14-9dae-4df326372782'
-    for (const prefix of ['/card-reader/', '/card/', '/department/', '/employee/', '/leave/', '/workday-adjustment/', '/auth/invite/'])
+    for (const prefix of ['/card-reader/', '/card/', '/department/', '/employee/', '/leave/', '/auth/invite/'])
         await admin(prefix + missing, 404)
     await admin('/attendance/read', 422, { cardKey: 'fixture' })
     await admin('/card-reader/restart', 422, { readerIp: 'invalid' })

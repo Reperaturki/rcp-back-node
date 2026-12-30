@@ -49,10 +49,6 @@ const doc = {
       description: 'Routes for user API',
     },
     {
-      name: 'Workday adjustment',
-      description: 'Routes for workday adjustment API',
-    },
-    {
       name: 'Department',
       description: 'Routes for department API',
     },
@@ -76,7 +72,6 @@ const endpointsFiles = [
   './src/modules/leave/routes.ts',
   './src/modules/statistics/routes.ts',
   './src/modules/user/routes.ts',
-  './src/modules/workdayAdjustment/routes.ts',
 ];
 
 swaggerAutogen(outputFile, endpointsFiles, doc);
