@@ -13,13 +13,16 @@
     "build": "tsc && node dist/src/cli/copyStaticAssets.js",
     "start": "node dist/src/server.js",
     "swagger-autogen": "node swagger.js",
-    "test": "vitest run",
+    "test": "node test/docker/run.mjs local",
+    "test:all": "node test/docker/run.mjs all",
     "prisma-seed-roles": "ts-node src/cli/seedRoles.ts",
     "add-user": "ts-node src/cli/createUser.ts",
     "typecheck": "tsc --noEmit",
-    "test:unit": "vitest run --mode unit",
-    "test:integration": "vitest run --mode integration",
-    "test:coverage": "vitest run --coverage"
+    "test:unit": "node test/docker/run.mjs unit",
+    "test:integration": "node test/docker/run.mjs integration",
+    "test:coverage": "node test/docker/run.mjs coverage",
+    "test:pair": "node test/docker/run.mjs pair",
+    "test:e2e": "node test/docker/run.mjs e2e"
   },
   "keywords": [],
   "bin": {

@@ -1,0 +1,77 @@
+services:
+  db:
+    image: postgres:16
+    network_mode: none
+    environment:
+      POSTGRES_DB: wed
+      POSTGRES_USER: tester
+      # Only the test containers share this loopback device.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql/data:size=768m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tester", "-d", "wed"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  redis:
+    image: redis:7
+    network_mode: service:db
+    command: ["redis-server", "--bind", "127.0.0.1", "--save", "", "--appendonly", "no"]
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 40
+
+  api:
+    build:
+      context: .
+      dockerfile: test/docker/Dockerfile
+      target: suite
+    network_mode: service:db
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    user: node
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - session:/session
+    environment:
+      TEST_DB: "1"
+      TEST_SESSION_FILE: /session/fixture.json
+      REDIS_URL: redis://127.0.0.1:6379
+      BULLMQ_REDIS_URL: redis://127.0.0.1:6379/1
+      COOKIE_DOMAIN: localhost
+      PROD_API_URL: http://127.0.0.1:4000
+      DEV_API_URL: http://127.0.0.1:4000
+      DEV_FRONTEND_URL: http://127.0.0.1:5000
+      PROD_FRONTEND_URL: http://127.0.0.1:5000
+      PORT: "4000"
+      DEV_PORT: "4000"
+      PROD_PORT: "4000"
+      DEV_API_PORT: "4000"
+      PROD_API_PORT: "4000"
+      UPLOADS_ROOT_PATH: /tmp/wed/uploads
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "2525"
+      SMTP_LOGIN: test@example.invalid
+      SMTP_FROM_ADDRESS: test@example.invalid
+      NOTIFICATION_EMAILS_RECIPIENTS: test@example.invalid
+    entrypoint: ["node", "test/docker/entry.mjs"]
+    command: ["serve"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('fs').accessSync('/session/fixture.json')"]
+      interval: 1s
+      timeout: 4s
+      retries: 60
+
+volumes:
+  session:
