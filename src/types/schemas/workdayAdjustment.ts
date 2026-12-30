@@ -23,11 +23,14 @@ export const GetAllAdjustmentsSchema = z.object({
 export type GetAllAdjusmentsRequest = z.infer<typeof GetAllAdjustmentsSchema>;
 
 export const GetAdjustmentsByMonthSchema = z.object({
-  year: z.number({ message: "Year must be number" }),
+  year: z
+    .string()
+    .regex(/^\d{4}$/, "Year must have four digits")
+    .transform(Number),
   month: z
-    .number({ message: "Month must be number" })
-    .min(1, "Month must be greater or equal 1")
-    .max(12, "Month must be less or equal 12"),
+    .string()
+    .regex(/^(0?[1-9]|1[0-2])$/, "Month must be between 1 and 12")
+    .transform(Number),
 });
 
 export type GetAdjustmentsByMonthRequest = z.infer<
@@ -51,11 +54,9 @@ export const CreateAdjustmentSchema = z.object({
       new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
       "Invalid date format, expected: YYYY-MM-DD"
     ),
-  type: z
-    .string({ message: "Type must be string" })
-    .refine((type) => type === "EARLY_END" || "LATE_START", {
-      message: "Type must be either 'EARLY_END' or 'LATE_START'",
-    }),
+  type: z.enum(["EARLY_END", "LATE_START"], {
+    message: "Type must be either 'EARLY_END' or 'LATE_START'",
+  }),
   time: z
     .string()
     .min(5, "Time is too short")

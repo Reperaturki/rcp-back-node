@@ -2,41 +2,27 @@ import { z } from "zod";
 import { LeaveTypes } from "../../constants/leaveTypes";
 import { LeaveStatuses } from "../../constants/leaveStatus";
 
+const leaveDates = z.object({
+  startDate: z.iso.date("Invalid start date, expected: YYYY-MM-DD"),
+  endDate: z.iso.date("Invalid end date, expected: YYYY-MM-DD"),
+});
+const validLeaveRange = ({ startDate, endDate }: z.infer<typeof leaveDates>) =>
+  startDate <= endDate;
+const rangeError = {
+  message: "Start date must be before end date",
+  path: ["startDate"],
+};
+
 export const RequestForLeaveSchema = z
   .object({
     employeeId: z
       .string({ message: "Employee id must be string" })
       .uuid("Employee id must be uuid"),
-    startDate: z
-      .string({ message: "Date must be string" })
-      .min(10, "Start date it too short")
-      .max(10, "Start Date is too long")
-      .regex(
-        new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
-        "Invalid start date format, expected: YYYY-MM-DD"
-      ),
-    endDate: z
-      .string({ message: "Date must be string" })
-      .min(10, "End date it too short")
-      .max(10, "End date is too long")
-      .regex(
-        new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
-        "Invalid end date format, expected: YYYY-MM-DD"
-      ),
+    ...leaveDates.shape,
     type: z.nativeEnum(LeaveTypes),
     reason: z.string({ message: "Reason must be string" }).optional(),
   })
-  .refine(
-    (data) => {
-      const start = new Date(data.startDate);
-      const end = new Date(data.endDate);
-      return start <= end;
-    },
-    {
-      message: "Start date must be before end date",
-      path: ["startDate"],
-    }
-  )
+  .refine(validLeaveRange, rangeError)
   .superRefine((data, ctx) => {
     if (data.type === LeaveTypes.BEREAVEMENT && !data.reason) {
       ctx.addIssue({
@@ -55,36 +41,11 @@ export const AddLeaveSchema = z
     employeeId: z
       .string({ message: "Employee id must be string" })
       .uuid("Employee id must be uuid"),
-    startDate: z
-      .string({ message: "Date must be string" })
-      .min(10, "Start date it too short")
-      .max(10, "Start Date is too long")
-      .regex(
-        new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
-        "Invalid start date format, expected: YYYY-MM-DD"
-      ),
-    endDate: z
-      .string({ message: "Date must be string" })
-      .min(10, "End date it too short")
-      .max(10, "End date is too long")
-      .regex(
-        new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
-        "Invalid end date format, expected: YYYY-MM-DD"
-      ),
+    ...leaveDates.shape,
     type: z.nativeEnum(LeaveTypes),
     reason: z.string({ message: "Reason must be string" }).optional(),
   })
-  .refine(
-    (data) => {
-      const start = new Date(data.startDate);
-      const end = new Date(data.endDate);
-      return start <= end;
-    },
-    {
-      message: "Start date must be before end date",
-      path: ["startDate"],
-    }
-  )
+  .refine(validLeaveRange, rangeError)
   .superRefine((data, ctx) => {
     if (data.type === LeaveTypes.BEREAVEMENT && !data.reason) {
       ctx.addIssue({
@@ -126,37 +87,12 @@ export const UpdateLeaveAdminSchema = z
     leaveId: z
       .string({ message: "Leave id must be string" })
       .uuid("Leave id must be UUID"),
-    startDate: z
-      .string({ message: "Date must be string" })
-      .min(10, "Start date it too short")
-      .max(10, "Start Date is too long")
-      .regex(
-        new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
-        "Invalid start date format, expected: YYYY-MM-DD"
-      ),
-    endDate: z
-      .string({ message: "Date must be string" })
-      .min(10, "End date it too short")
-      .max(10, "End date is too long")
-      .regex(
-        new RegExp(/^(?:\d{4})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/),
-        "Invalid end date format, expected: YYYY-MM-DD"
-      ),
+    ...leaveDates.shape,
     newType: z.nativeEnum(LeaveTypes),
     newReason: z.string({ message: "Reason must be string" }).optional(),
     newStatus: z.nativeEnum(LeaveStatuses),
   })
-  .refine(
-    (data) => {
-      const start = new Date(data.startDate);
-      const end = new Date(data.endDate);
-      return start <= end;
-    },
-    {
-      message: "Start date must be before end date",
-      path: ["startDate"],
-    }
-  )
+  .refine(validLeaveRange, rangeError)
   .superRefine((data, ctx) => {
     if (data.newType === LeaveTypes.BEREAVEMENT && !data.newReason) {
       ctx.addIssue({

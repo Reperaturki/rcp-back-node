@@ -162,17 +162,19 @@ export class CardReaderService {
       );
     }
 
-    // Updatujemy czytnik
-    const reader = await prisma.cardReader.update({
-      where: { id: readerId },
-      data: {
-        name: name,
-        type: type,
-        readerIp: readerIp,
-      },
+    const [reader] = await prisma.cardReader.updateManyAndReturn({
+      where: { id: readerId, deletedAt: null },
+      data: { name, type, readerIp },
     });
+    if (!reader) {
+      throw new AppError(
+        ErrorNames.RESOURCE_NOT_FOUND,
+        404,
+        "Card reader not found"
+      );
+    }
 
-    return { ...reader };
+    return reader;
   }
 
   static async restartReader(

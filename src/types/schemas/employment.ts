@@ -2,10 +2,8 @@ import { z } from 'zod';
 
 export const CreateEmploymentTypeSchema = z.object({
   name: z.string().min(1, 'Employment type name is required'),
-  workingHours: z.number({ message: 'Working hours must a nuber' }),
-  breakTimeMinutes: z.number({
-    message: 'Break time minutes must be a number',
-  }),
+  workingHours: z.int32().nonnegative('Working hours cannot be negative'),
+  breakTimeMinutes: z.int32().nonnegative('Break time minutes cannot be negative'),
 });
 
 export type CreateEmploymentTypeRequest = z.infer<typeof CreateEmploymentTypeSchema>;
