@@ -5,9 +5,27 @@ import {
   DeleteDepartmentSchema,
   GetDepartmentDetailsSchema,
   UpdateDepartmentSchema,
+  UpdateTravelTimesSchema,
 } from '../../../types/schemas/department';
 
 export class DepartmentController {
+  static async GetTravelTimes(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.status(200).json(await DepartmentService.GetTravelTimes());
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  static async UpdateTravelTimes(req: Request, res: Response, next: NextFunction) {
+    try {
+      await DepartmentService.UpdateTravelTimes(UpdateTravelTimesSchema.parse(req.body));
+      res.status(204).end();
+    } catch (e) {
+      next(e);
+    }
+  }
+
   static async GetAllDepartments(req: Request, res: Response, next: NextFunction) {
     try {
       const departments = await DepartmentService.GetAllDepartments();

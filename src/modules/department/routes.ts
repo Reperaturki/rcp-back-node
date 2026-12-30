@@ -6,6 +6,57 @@ import { Roles } from '../../constants/roles';
 const router = Router();
 
 router.get(
+  '/travel-times',
+  /*
+  #swagger.tags = ['Department']
+  #swagger.summary = 'Get active departments and symmetric travel times in minutes'
+  #swagger.path = '/department/travel-times'
+  #swagger.responses[200] = {
+    description: 'One travel time per configured pair',
+    content: { 'application/json': { schema: { type: 'object', properties: {
+      departments: { type: 'array', items: { type: 'object', properties: {
+        id: { type: 'string', format: 'uuid' }, name: { type: 'string' }
+      } } },
+      travelTimes: { type: 'array', items: { type: 'object', properties: {
+        departmentAId: { type: 'string', format: 'uuid' },
+        departmentBId: { type: 'string', format: 'uuid' },
+        minutes: { type: 'integer', minimum: 0 }
+      } } }
+    } } } }
+  }
+  */
+  requireAuth(Roles.ADMIN),
+  DepartmentController.GetTravelTimes
+);
+router.patch(
+  '/travel-times',
+  /*
+  #swagger.tags = ['Department']
+  #swagger.summary = 'Update selected travel times in both directions. Use null to clear a pair.'
+  #swagger.path = '/department/travel-times'
+  #swagger.requestBody = {
+    required: true,
+    content: { 'application/json': { schema: {
+      type: 'object', required: ['travelTimes'], properties: {
+        travelTimes: { type: 'array', minItems: 1, items: {
+          type: 'object', required: ['departmentAId', 'departmentBId', 'minutes'],
+          properties: {
+            departmentAId: { type: 'string', format: 'uuid' },
+            departmentBId: { type: 'string', format: 'uuid' },
+            minutes: { type: 'integer', minimum: 0, nullable: true }
+          }
+        } }
+      }
+    } } }
+  }
+  #swagger.responses[204] = { description: 'Travel times updated' }
+  #swagger.responses[422] = { description: 'Invalid minutes, inactive department or invalid pair' }
+  */
+  requireAuth(Roles.ADMIN),
+  DepartmentController.UpdateTravelTimes
+);
+
+router.get(
   '/',
   /* 
   #swagger.tags = ['Department']

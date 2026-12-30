@@ -68,7 +68,7 @@ beforeAll(async () => {
     department = await prisma.department.create({ data: { name: tag } })
     job = await prisma.employmentType.create({ data: { name: tag, workingHours: 8, breakTimeMinutes: 15 } })
     const reader = type => prisma.cardReader.create({ data: {
-        type, name: tag + type, departments: { connect: { id: department.id } },
+        type, name: tag + type, departmentId: department.id,
     } })
     entry = await reader('ENTRY')
     exit = await reader('EXIT')
@@ -183,27 +183,52 @@ test('I-DB: employee CRUD, scoped department list and pagination', async () => {
     await admin(path, 204, undefined, 'DELETE')
     await admin(path, 404)
 })
-test('I-DB: create, edit, list and retire a reader with active departments', async () => {
+test('I-DB: create, edit, list and retire a reader with one active department', async () => {
     const other = await prisma.department.create({ data: { name: tag + 'other' } })
-    const data = { name: tag + 'reader', type: 'BOTH', readerIp: '127.0.0.1', departmentIds: [department.id, other.id] }
+    const data = { name: tag + 'reader', type: 'BOTH', readerIp: '127.0.0.1', departmentId: department.id }
     await admin('/card-reader/create', 422, { ...data, readerIp: 'bad' })
-    for (const departmentIds of [undefined, [], [department.id, department.id], [department.id, job.id]]) {
-        await admin('/card-reader/create', 422, { ...data, departmentIds })
+    for (const departmentId of [undefined, null, [department.id], job.id]) {
+        await admin('/card-reader/create', 422, { ...data, departmentId })
     }
     const reader = await admin('/card-reader/create', 201, data)
-    expect(reader.departments.map(d => d.id).sort()).toEqual([...data.departmentIds].sort())
+    expect(reader.department.id).toBe(department.id)
     const path = '/card-reader/' + reader.id
-    await admin(path, 422, { ...data, departmentIds: [] }, 'PATCH')
-    const updated = await admin(path, 200, { ...data, name: tag + 'updated', type: 'EXIT', departmentIds: [other.id] }, 'PATCH')
-    const departments = [{ id: other.id, name: other.name }]
-    expect(updated.departments).toEqual(departments)
-    expect(await admin(path)).toMatchObject({ type: 'EXIT', departments })
-    expect((await admin('/card-reader/list')).readers.find(r => r.id === reader.id).departments).toEqual(departments)
+    await admin(path, 422, { ...data, departmentId: null }, 'PATCH')
+    const updated = await admin(path, 200, { ...data, name: tag + 'updated', type: 'EXIT', departmentId: other.id }, 'PATCH')
+    const assigned = { id: other.id, name: other.name }
+    expect(updated.department).toEqual(assigned)
+    expect(await admin(path)).toMatchObject({ type: 'EXIT', department: assigned })
+    expect((await admin('/card-reader/list')).readers.find(r => r.id === reader.id).department).toEqual(assigned)
     await admin('/department/' + other.id, 409, undefined, 'DELETE')
     await admin(path, 200, undefined, 'DELETE')
     await admin(path, 404)
     await admin('/department/' + other.id, 200, undefined, 'DELETE')
-    await admin('/card-reader/create', 422, data)
+    await admin('/card-reader/create', 422, { ...data, departmentId: other.id })
+})
+test('I-DB: one travel time per pair, admin only, validate changes before saving', async () => {
+    const path = '/department/travel-times'
+    const other = await prisma.department.create({ data: { name: tag + 'route' } })
+    const pair = { departmentAId: department.id, departmentBId: other.id, minutes: 15 }
+    const reverse = { departmentAId: other.id, departmentBId: department.id, minutes: 0 }
+    const patch = (travelTimes, status = 204) => admin(path, status, { travelTimes }, 'PATCH')
+    const times = async () => (await admin(path)).travelTimes.filter(t =>
+        t.departmentAId === other.id || t.departmentBId === other.id)
+    await viewer(path, 403)
+    await viewer(path, 403, { travelTimes: [pair] }, 'PATCH')
+    await patch([pair])
+    expect((await times()).map(t => t.minutes)).toEqual([15])
+    await patch([reverse])
+    expect((await times()).map(t => t.minutes)).toEqual([0])
+    await patch([pair, reverse], 422)
+    await patch([{ ...pair, departmentBId: department.id }], 422)
+    await patch([{ ...pair, minutes: -1 }], 422)
+    await patch([{ ...pair, minutes: 1.5 }], 422)
+    await patch([pair, { ...pair, departmentBId: job.id }], 422)
+    expect((await times()).map(t => t.minutes)).toEqual([0])
+    await patch([{ ...pair, minutes: null }])
+    expect(await times()).toEqual([])
+    await admin('/department/' + other.id, 200, undefined, 'DELETE')
+    await patch([pair], 422)
 })
 test('I-DB: employment type CRUD, assignment, schedule and card revocation', async () => {
     const kind = await admin('/employment/employment-type', 201, { name: tag + 'type', workingHours: 4, breakTimeMinutes: 5 })
@@ -234,7 +259,7 @@ test('I-DB: outside reads share an employee limit across cards, readers and dire
     await admin('/card/assign', 201, { employeeId, cardKey: otherKey })
     const other = await prisma.department.create({ data: { name: tag + 'remote' } })
     const remote = type => admin('/card-reader/create', 201, {
-        name: tag + 'remote' + type, type, departmentIds: [other.id],
+        name: tag + 'remote' + type, type, departmentId: other.id,
     })
     const entrance = await remote('ENTRY')
     const outsideExit = await remote('EXIT')
@@ -243,7 +268,7 @@ test('I-DB: outside reads share an employee limit across cards, readers and dire
     const retry = await deviceRead(entrance.id, cardKey, '2026-03-01T10:00:00Z')
     expect(retry.body.id).toBe(first.body.id)
     await admin('/card-reader/' + entrance.id, 200, {
-        name: entrance.name, type: 'ENTRY', departmentIds: [other.id, department.id],
+        name: entrance.name, type: 'ENTRY', departmentId: department.id,
     }, 'PATCH')
     const manual = await admin('/attendance/read', 201, {
         readerId: outsideExit.id, cardKey, dateTimeRead: Date.parse('2026-03-02T10:00:00Z'),
@@ -408,5 +433,5 @@ test('I-DB: leave editing conflicts with another approved period, rejecting remo
     expect(summary.totalLeaveHours).toBe(8)
 })
 test('I-DB: update of a missing reader returns a resource error', async () => {
-    await admin('/card-reader/824cee1a-81ac-4a14-9dae-4df326372782', 404, { name: tag, type: 'EXIT', departmentIds: [department.id] }, 'PATCH')
+    await admin('/card-reader/824cee1a-81ac-4a14-9dae-4df326372782', 404, { name: tag, type: 'EXIT', departmentId: department.id }, 'PATCH')
 })

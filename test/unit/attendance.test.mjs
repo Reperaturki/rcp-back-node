@@ -79,7 +79,7 @@ test('Odczyt offline zachowuje czas czytnika, wycofana karta nie tworzy obecnoś
     prisma.$transaction = async fn => fn(prisma);
     prisma.$queryRaw = async () => [{ departmentId: 'home' }];
     prisma.cardReader = { findUnique: async () => ({
-        id: readerId, type: 'EXIT', departments: [{ id: 'other' }, { id: 'home' }],
+        id: readerId, type: 'EXIT', departmentId: 'home',
     }) };
     prisma.card = { findFirst: async () => ({ id: 'a', employeeId: 'b' }) };
     prisma.attendance = { findFirst: async () => null, create: async ({ data }) => data };

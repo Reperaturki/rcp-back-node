@@ -3,13 +3,65 @@ import {
   DeleteDepartmentResponse,
   GetAllDepartmentsResponse,
   GetDepartmentDetailsResponse,
+  GetTravelTimesResponse,
   UpdateDepartmentResponse,
 } from '../../../types/models/department';
+import type { UpdateTravelTimesRequest } from '../../../types/schemas/department';
 import { prisma } from '../../../config/database';
 import { AppError, ErrorNames } from '../../../errors/errorHandler';
 import { Roles } from '../../../constants/roles';
 
 export class DepartmentService {
+  static async GetTravelTimes(): Promise<GetTravelTimesResponse> {
+    const [departments, travelTimes] = await prisma.$transaction([
+      prisma.department.findMany({
+        where: { deletedAt: null },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      }),
+      prisma.departmentTravelTime.findMany({
+        where: { departmentA: { deletedAt: null }, departmentB: { deletedAt: null } },
+        select: { departmentAId: true, departmentBId: true, minutes: true },
+      }),
+    ]);
+    return { departments, travelTimes };
+  }
+
+  static async UpdateTravelTimes({ travelTimes }: UpdateTravelTimesRequest) {
+    // Oba kierunki przejazdu mają wspólny klucz w bazie.
+    const pairs = travelTimes.map(({ departmentAId, departmentBId, minutes }) => {
+      const [a, b] = [departmentAId, departmentBId].sort();
+      return { departmentAId: a, departmentBId: b, minutes };
+    });
+    const keys = new Set(pairs.map(p => p.departmentAId + ':' + p.departmentBId));
+    if (keys.size !== pairs.length) {
+      throw new AppError(ErrorNames.VALIDATION_ERROR, 422, 'Duplicate department pair');
+    }
+
+    const ids = new Set(pairs.flatMap(p => [p.departmentAId, p.departmentBId]));
+    await prisma.$transaction(async (tx) => {
+      const count = await tx.department.count({
+        where: { id: { in: [...ids] }, deletedAt: null },
+      });
+      if (count !== ids.size) {
+        throw new AppError(ErrorNames.VALIDATION_ERROR, 422, 'Invalid department selection');
+      }
+
+      for (const { departmentAId, departmentBId, minutes } of pairs) {
+        const pair = { departmentAId, departmentBId };
+        if (minutes === null) {
+          await tx.departmentTravelTime.deleteMany({ where: pair });
+        } else {
+          await tx.departmentTravelTime.upsert({
+            where: { departmentAId_departmentBId: pair },
+            create: { ...pair, minutes },
+            update: { minutes },
+          });
+        }
+      }
+    }, { isolationLevel: 'Serializable' });
+  }
+
   static async GetAllDepartments(
     _orderBy: string = 'createdAt',
     sort: string = 'desc'
@@ -98,10 +150,7 @@ export class DepartmentService {
         where: { id: departmentId, deletedAt: null },
         select: {
           cardReaders: {
-            where: {
-              deletedAt: null,
-              departments: { none: { id: { not: departmentId }, deletedAt: null } },
-            },
+            where: { deletedAt: null },
             select: { name: true },
             take: 1,
           },

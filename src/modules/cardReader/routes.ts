@@ -18,10 +18,10 @@ router.post(
       "application/json": {
         schema: {
           type: "object",
-          required: ["name", "type", "departmentIds"],
+          required: ["name", "type", "departmentId"],
           properties: {
             name: { type: "string", example: "Wejście główne" },
-            departmentIds: { type: "array", minItems: 1, uniqueItems: true, items: { type: "string", format: "uuid" } },
+            departmentId: { type: 'string', format: 'uuid' },
             type: {
               type: "string",
               enum: ["ENTRY", "EXIT", "BOTH"],
@@ -44,9 +44,9 @@ router.post(
           properties: {
             id: { type: "string" },
             name: { type: "string" },
-            departments: { type: "array", items: { type: "object", properties: {
+            department: { type: 'object', nullable: true, properties: {
               id: { type: "string", format: "uuid" }, name: { type: "string" }
-            } } },
+            } },
             type: { type: "string" },
             readerIp: { type: "string", nullable: true },
             metadata: { type: "object", nullable: true },
@@ -83,9 +83,9 @@ router.get(
                 properties: {
                   id: { type: "string" },
                   name: { type: "string" },
-                  departments: { type: "array", items: { type: "object", properties: {
+                  department: { type: 'object', nullable: true, properties: {
                     id: { type: "string", format: "uuid" }, name: { type: "string" }
-                  } } },
+                  } },
                   type: { type: "string", enum: ["ENTRY", "EXIT", "BOTH"] },
                   readerIp: { type: "string", nullable: true },
                   metadata: { type: "object", nullable: true },
@@ -127,9 +127,9 @@ router.get(
           properties: {
             id: { type: "string" },
             name: { type: "string" },
-            departments: { type: "array", items: { type: "object", properties: {
+            department: { type: 'object', nullable: true, properties: {
               id: { type: "string", format: "uuid" }, name: { type: "string" }
-            } } },
+            } },
             type: { type: "string", enum: ["ENTRY", "EXIT", "BOTH"] },
             readerIp: { type: "string", nullable: true },
             metadata: { type: "object", nullable: true },
@@ -237,11 +237,11 @@ router.patch(
           type: 'object',
           properties: {
             name: { type: 'string', example: 'Main Entrance Reader' },
-            departmentIds: { type: 'array', minItems: 1, uniqueItems: true, items: { type: 'string', format: 'uuid' } },
+            departmentId: { type: 'string', format: 'uuid' },
             type: { type: 'string', enum: ['ENTRY', 'EXIT', 'BOTH'], example: 'BOTH' },
             readerIp: { type: 'string', nullable: true, example: '192.168.1.20' }
           },
-          required: ['name', 'type', 'departmentIds']
+          required: ['name', 'type', 'departmentId']
         }
       }
     }
@@ -255,9 +255,9 @@ router.patch(
           properties: {
             id: { type: 'string', format: 'uuid', example: 'd9e2a99b-4321-4abc-afdd-112233445566' },
             name: { type: 'string', example: 'Main Entrance Reader' },
-            departments: { type: 'array', items: { type: 'object', properties: {
+            department: { type: 'object', nullable: true, properties: {
               id: { type: 'string', format: 'uuid' }, name: { type: 'string' }
-            } } },
+            } },
             type: { type: 'string', enum: ['ENTRY', 'EXIT', 'BOTH'], example: 'BOTH' },
             readerIp: { type: 'string', nullable: true, example: '192.168.1.20' },
             metadata: { type: 'object', nullable: true },

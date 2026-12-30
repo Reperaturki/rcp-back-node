@@ -120,7 +120,7 @@ export class AttendanceService {
                 where: { id: readerId, deletedAt: null },
                 select: {
                     type: true,
-                    departments: { where: { deletedAt: null }, select: { id: true } },
+                    departmentId: true,
                 },
             });
             if (!reader) {
@@ -135,8 +135,8 @@ export class AttendanceService {
             }) : null;
 
             const outsideDepartment = existing?.outsideDepartment ?? (
-                source === 'reader' && employee.departmentId !== null && reader.departments.length > 0 &&
-                !reader.departments.some(({ id }) => id === employee.departmentId)
+                source === 'reader' && employee.departmentId !== null && reader.departmentId !== null &&
+                reader.departmentId !== employee.departmentId
             );
             let remainingOutsideDepartmentReads = null;
             if (outsideDepartment) {

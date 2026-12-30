@@ -1,16 +1,19 @@
--- CreateTable
-CREATE TABLE "_CardReaderToDepartment" (
-    "A" TEXT NOT NULL,
-    "B" TEXT NOT NULL,
+ALTER TABLE "CardReader" ADD COLUMN "departmentId" TEXT;
+CREATE INDEX "CardReader_departmentId_idx" ON "CardReader"("departmentId");
+ALTER TABLE "CardReader" ADD CONSTRAINT "CardReader_departmentId_fkey"
+    FOREIGN KEY ("departmentId") REFERENCES "Department"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
-    CONSTRAINT "_CardReaderToDepartment_AB_pkey" PRIMARY KEY ("A","B")
+CREATE TABLE "DepartmentTravelTime" (
+    "departmentAId" TEXT NOT NULL,
+    "departmentBId" TEXT NOT NULL,
+    "minutes" INTEGER NOT NULL,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "DepartmentTravelTime_pkey" PRIMARY KEY ("departmentAId", "departmentBId"),
+    CONSTRAINT "DepartmentTravelTime_order_check" CHECK ("departmentAId" COLLATE "C" < "departmentBId"),
+    CONSTRAINT "DepartmentTravelTime_minutes_check" CHECK ("minutes" >= 0),
+    CONSTRAINT "DepartmentTravelTime_departmentAId_fkey" FOREIGN KEY ("departmentAId") REFERENCES "Department"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "DepartmentTravelTime_departmentBId_fkey" FOREIGN KEY ("departmentBId") REFERENCES "Department"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
--- CreateIndex
-CREATE INDEX "_CardReaderToDepartment_B_index" ON "_CardReaderToDepartment"("B");
-
--- AddForeignKey
-ALTER TABLE "_CardReaderToDepartment" ADD CONSTRAINT "_CardReaderToDepartment_A_fkey" FOREIGN KEY ("A") REFERENCES "CardReader"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "_CardReaderToDepartment" ADD CONSTRAINT "_CardReaderToDepartment_B_fkey" FOREIGN KEY ("B") REFERENCES "Department"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+CREATE INDEX "DepartmentTravelTime_departmentBId_idx" ON "DepartmentTravelTime"("departmentBId");

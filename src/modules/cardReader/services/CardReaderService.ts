@@ -15,18 +15,14 @@ import {
 } from "../../../types/models/cardReader";
 import { Client } from "ssh2";
 
-const activeDepartments = {
-  where: { deletedAt: null },
-  select: { id: true, name: true },
-  orderBy: { name: "asc" },
-} as const;
+const department = { select: { id: true, name: true } } as const;
 
 const readerSelect = {
   id: true,
   name: true,
   type: true,
   readerIp: true,
-  departments: activeDepartments,
+  department,
   metadata: true,
   createdAt: true,
 } as const;
@@ -34,7 +30,7 @@ const readerSelect = {
 export class CardReaderService {
   private static async validateReader(
     tx: Prisma.TransactionClient,
-    { name, departmentIds }: CreateCardReaderRequest,
+    { name, departmentId }: CreateCardReaderRequest,
     readerId?: string
   ) {
     const existingReader = await tx.cardReader.findFirst({
@@ -45,23 +41,22 @@ export class CardReaderService {
       throw new AppError(ErrorNames.CONFLICT, 409, "Card reader with this name already exists");
     }
 
-    const departments = await tx.department.findMany({
-      where: { id: { in: departmentIds }, deletedAt: null },
+    const activeDepartment = await tx.department.findUnique({
+      where: { id: departmentId, deletedAt: null },
       select: { id: true },
     });
-    if (!departments.length || departments.length !== departmentIds.length) {
+    if (!activeDepartment) {
       throw new AppError(ErrorNames.VALIDATION_ERROR, 422, "Invalid department selection");
     }
-    return departments;
   }
 
   static async createReader(data: CreateCardReaderRequest): Promise<CreateCardReaderResponse> {
-    const { name, type, readerIp } = data;
+    const { name, type, readerIp, departmentId } = data;
     return prisma.$transaction(async (tx) => {
-      const departments = await this.validateReader(tx, data);
+      await this.validateReader(tx, data);
       return tx.cardReader.create({
-        data: { name, type, readerIp, departments: { connect: departments } },
-        include: { departments: activeDepartments },
+        data: { name, type, readerIp, departmentId },
+        include: { department },
       });
     }, { isolationLevel: "Serializable" });
   }
@@ -158,14 +153,14 @@ export class CardReaderService {
   }
 
   static async updateReader(data: UpdateCardReaderRequest): Promise<UpdateCardReaderResponse> {
-    const { readerId, name, type, readerIp } = data;
+    const { readerId, name, type, readerIp, departmentId } = data;
     try {
       return await prisma.$transaction(async (tx) => {
-        const departments = await this.validateReader(tx, data, readerId);
+        await this.validateReader(tx, data, readerId);
         return tx.cardReader.update({
           where: { id: readerId, deletedAt: null },
-          data: { name, type, readerIp, departments: { set: departments } },
-          include: { departments: activeDepartments },
+          data: { name, type, readerIp, departmentId },
+          include: { department },
         });
       }, { isolationLevel: "Serializable" });
     } catch (error) {
